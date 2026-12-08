@@ -22,6 +22,7 @@ import { assemblePiece, deletePiece, generatePieceCopy } from "../../content-act
 import { TakeUploadForm } from "./TakeUploadForm";
 import { TakeDetails } from "./TakeDetails";
 import { AiTakeForm } from "./AiTakeForm";
+import { GenerateAllForm } from "./GenerateAllForm";
 import { VIDEO_PROVIDERS, sceneVideoPrompt } from "@/lib/videoGen";
 import { availableVideoProviderIds } from "@/lib/videoGen/credentials";
 import { recommendProvider } from "@/lib/videoGen/recommend";
@@ -90,6 +91,22 @@ export default async function ContentPiecePage({
     };
   };
 
+  // "Generar todo con IA": scenes without a usable take, and which video AI
+  // to preselect (Settings preference, else the best for most scenes).
+  const missingCount = content.escenas.filter((s) => {
+    const t = takeByScene.get(s.numero);
+    return !t || t.status === "error" || isTakeStalled(t);
+  }).length;
+  const bestVotes = new Map<string, number>();
+  for (const s of content.escenas) {
+    const best = recommendProvider({ scene: s, platforms: business.mainPlatforms, available: availableVideo, providerIds }).best;
+    if (best) bestVotes.set(best, (bestVotes.get(best) ?? 0) + 1);
+  }
+  const wholePieceProvider =
+    business.videoAiProvider && availableVideo.includes(business.videoAiProvider)
+      ? business.videoAiProvider
+      : ([...bestVotes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null);
+
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
       {(assembling || takesProcessing) && <AutoRefresh />}
@@ -143,6 +160,25 @@ export default async function ContentPiecePage({
           Graba cada escena como un video separado con el celular en vertical y súbela aquí, o genera con IA
           las que no puedas grabar. Revisamos cada toma y te avisamos si conviene volver a grabarla.
         </p>
+
+        <Card className="mt-4 p-4">
+          <p className="flex items-center gap-1.5 font-medium">
+            <Sparkles className="size-4 text-brand" /> Generar el video completo con IA
+          </p>
+          <p className="mt-1 mb-3 text-sm text-muted">
+            Sin grabar nada: {textAi ?? "la IA de texto"} describe cada escena y la IA de video la genera con la voz del
+            guion. Luego se arma como siempre, con subtítulos, hook y logo.
+          </p>
+          <GenerateAllForm
+            businessId={id}
+            pieceId={pieceId}
+            providers={VIDEO_PROVIDERS.map((p) => ({ id: p.id, label: p.label, available: availableVideo.includes(p.id) }))}
+            defaultProvider={wholePieceProvider}
+            textAi={textAi}
+            sceneCount={content.escenas.length}
+            missingCount={missingCount}
+          />
+        </Card>
 
         <div className="mt-4 space-y-4">
           {content.escenas.map((scene) => {

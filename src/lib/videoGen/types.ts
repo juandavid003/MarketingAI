@@ -33,7 +33,7 @@ export type KeyCheck = { status: "ok" | "invalid" | "unknown"; message?: string 
 
 // Which saved key a provider runs on. "openai" = any OpenAI key the business
 // already has (text, images or transcription).
-export type KeySource = "gemini" | "fal" | "openai";
+export type KeySource = "gemini" | "fal" | "higgsfield" | "openai";
 
 export interface VideoGenProvider {
   id: string;

@@ -33,8 +33,8 @@ export type Recommendation = {
   upgradeHint: string | null; // when a provider they lack would do better
 };
 
-const BASE: Record<string, number> = { gemini: 3, fal: 3, openai: 2 };
-const NAME: Record<string, string> = { gemini: "Gemini Omni", fal: "Kling (fal.ai)", openai: "OpenAI imagen + movimiento" };
+const BASE: Record<string, number> = { higgsfield: 3, gemini: 3, fal: 3, openai: 2 };
+const NAME: Record<string, string> = { higgsfield: "Higgsfield", gemini: "Gemini Omni", fal: "Kling (fal.ai)", openai: "OpenAI imagen + movimiento" };
 
 export function recommendProvider(input: {
   scene: Pick<PieceScene, "queMostrar" | "comoGrabar">;
@@ -60,16 +60,26 @@ export function recommendProvider(input: {
       }
     } else {
       if (kind === "action") {
-        score += id === "fal" ? 1.5 : 1;
-        reasons.push(id === "fal" ? "Kling cuida mejor el movimiento de personas y manos." : "Muestra movimiento real.");
+        score += id === "fal" || id === "higgsfield" ? 1.5 : 1;
+        reasons.push(
+          id === "fal"
+            ? "Kling cuida mejor el movimiento de personas y manos."
+            : id === "higgsfield"
+              ? "Seedance y Kling dan movimiento cinematográfico de personas y manos."
+              : "Muestra movimiento real."
+        );
       } else if (kind === "still") {
         reasons.push("Da movimiento real, aunque para un producto quieto una imagen basta.");
       } else {
         reasons.push("Movimiento real para lo que pasa en la escena.");
       }
-      if (id === "gemini" && shortVertical) {
+      if ((id === "gemini" || id === "higgsfield") && shortVertical) {
         score += 0.5;
-        reasons.push("Trae sonido ambiente propio, que en Reels, TikTok y Shorts se nota.");
+        reasons.push(
+          id === "higgsfield"
+            ? "Genera la voz y el sonido en el mismo clip, que en Reels, TikTok y Shorts se nota."
+            : "Trae sonido ambiente propio, que en Reels, TikTok y Shorts se nota."
+        );
       }
     }
     return { id, score, reasons, available: input.available.includes(id) };
@@ -116,9 +126,9 @@ export const RECOMMENDED_STACK: {
   },
   {
     job: "Escenas IA con acción o personas",
-    pick: "Kling (fal.ai) o Gemini Omni",
-    why: "Movimiento real. Gemini además genera el sonido; Kling cuida más las manos y las personas.",
-    needs: ["fal", "gemini"],
+    pick: "Higgsfield, Kling (fal.ai) o Gemini Omni",
+    why: "Movimiento real. Higgsfield (Seedance) y Gemini generan también la voz y el sonido; Kling cuida más las manos y las personas.",
+    needs: ["higgsfield", "fal", "gemini"],
   },
   {
     job: "Escenas IA de producto, platos o lugar",

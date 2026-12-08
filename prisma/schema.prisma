@@ -70,12 +70,14 @@ model Business {
 
   // AI video generation for scenes the owner doesn't record (lib/videoGen).
   // Each provider runs on a key saved elsewhere (Gemini → geminiApiKey,
-  // OpenAI → any OpenAI key) except fal, which has its own. videoAiProvider
+  // OpenAI → any OpenAI key) except fal and Higgsfield, which have their own
+  // (Higgsfield's is "KEY_ID:KEY_SECRET"). videoAiProvider
   // is the preferred one (null = follow the per-scene recommendation);
   // videoAiModels is JSON {providerId: modelId} — a new model is a settings
   // change, not a migration.
   videoAiProvider    String?
   falApiKeyEncrypted String?
+  higgsfieldApiKeyEncrypted String?
   videoAiModels      String?
 
   // Sample business created for a new account (lib/demoBusiness.ts) — real

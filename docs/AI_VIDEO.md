@@ -11,6 +11,10 @@ En cada escena de un guion (*Contenido → Guiones → guion*), además de **Sub
 3. Opcional: **“Mejorar con Claude”** (o GPT: la IA de texto del negocio) reescribe la descripción como la leen mejor los modelos de imagen y video: un sujeto, una acción, cámara, luz. No genera nada, solo propone el texto.
 4. **Generar.** El clip **entra como una toma más**: se le quitan silencios, se transcribe, se revisa y se arma con las demás escenas (subtítulos, hook, logo, 9:16 / 4:5 / 1:1). La toma muestra “Generada con IA”. Creativos, calendario y publicaciones no distinguen si una escena se grabó o se generó.
 
+### Todo el video de una vez (Claude + Higgsfield) — 2026-12-08
+
+Arriba de las escenas, **“Generar el video completo con IA”**: se elige la IA de video (preseleccionada la preferida de Configuración o la recomendada para la mayoría de escenas — con key de Higgsfield, Higgsfield) y, si el negocio tiene Claude (o GPT) como IA de texto, **Claude escribe la descripción de cada escena viendo el guion completo**, para que todas compartan lugar, luz y estilo (`improveVisualPrompt` en `src/lib/videoGen/improve.ts`, el mismo de “Mejorar con Claude”). Luego cada escena se genera en paralelo con la voz del guion y sigue el flujo normal; cuando todas están listas se arma el video. Solo toca escenas sin toma (o con error); “reemplazar” regenera también las listas. Si Claude falla en una escena, esa sale con la descripción del guion. Acción: `generateAllScenesWithAi` en `content-actions.ts`.
+
 Decisiones:
 - **La IA rellena escenas, no reemplaza el flujo.** Grabar sigue siendo lo principal (más barato y más auténtico).
 - **Sin texto en el clip.** Textos y logo los pone el armado en el color de marca.
@@ -24,6 +28,7 @@ Decisiones:
 | Proveedor | Key que usa | Modelo por defecto | Bueno para |
 |---|---|---|---|
 | **OpenAI imagen + movimiento + voz** (`openai`) | cualquier key de OpenAI ya guardada (texto, imágenes o transcripción) | `gpt-image-2` + voz `gpt-4o-mini-tts` | Producto, platos, local, detalles. Imagen vertical con movimiento de cámara (ffmpeg) y voz IA. **No muestra acción.** Es lo que funciona con solo Claude + OpenAI. |
+| **Higgsfield** (`higgsfield`) | key propia (ID + secreto de su consola, guardada como `ID:SECRETO`) | `bytedance/seedance-2.0/text-to-video` (720p, con sonido) | Movimiento real cinematográfico con voz y sonido en el mismo clip, 4–15 s; también Kling 3.0 y Happy Horse con la misma key. |
 | **Google Gemini** (`gemini`) | la key de Gemini de la revisión visual | `gemini-omni-1.2-flash` | Movimiento real con sonido propio, 3–15 s. |
 | **fal.ai** (`fal`) | key propia de fal | `fal-ai/kling-video/o3/standard/text-to-video` | Varios modelos con una key; Kling cuida más personas y manos. |
 
@@ -34,7 +39,7 @@ Decisiones:
 | Guiones, hooks y textos por red | Claude (OpenAI también sirve) |
 | Subtítulos y revisión de lo dicho | OpenAI Whisper |
 | Revisión visual de tomas | Gemini |
-| Escenas IA con acción o personas | Kling (fal) o Gemini Omni |
+| Escenas IA con acción o personas | Higgsfield, Kling (fal) o Gemini Omni |
 | Escenas IA de producto, platos o lugar | OpenAI imagen + movimiento |
 
 Más una guía corta por red (Reels, TikTok, Shorts, Facebook) en `PLATFORM_TIPS`.
@@ -45,6 +50,8 @@ Descartados / por vencer:
 - **TTS de OpenAI** (`gpt-4o-mini-tts`): se apaga el **2027-01-06** y OpenAI aún no nombra reemplazo para este endpoint. Cambiarlo es `OPENAI_TTS_MODEL` en el servidor; `src/lib/videoGen/openaiSpeech.ts` es el único archivo que lo conoce.
 
 Este mercado cambia cada pocos meses: por eso la app nunca llama a un modelo directamente.
+
+Higgsfield (docs: https://docs.higgsfield.ai/docs/api-reference/overview): `POST https://api.higgsfield.ai/<modelo>` con `Authorization: Key ID:SECRETO` y cuerpo JSON plano → `status_url` → estados `queued | in_progress | completed | failed | nsfw | canceled`, video en `video.url` (se guarda 7 días; lo descargamos). Saldo insuficiente es **403**, no 402. `failed`/`nsfw` no se cobran. Los campos cambian por familia (`higgsfieldBody`): Seedance `resolution` + `generate_audio`; Kling 3.0 `sound: "on"`; Happy Horse sin audio. Los parámetros de Kling 3.0 vienen de un resumen de la doc: verificarlos con la primera key real.
 
 ## Cómo cambiarlo
 
@@ -92,6 +99,8 @@ Vendorizadas en `.claude/skills/` (la CLI `npx skills add` exige Node 22; el equ
 Para actualizarlas: clonar los repos y copiar las carpetas otra vez (o, con Node 22, `npx skills add fal-ai-community/skills` / `npx skills add remotion-dev/skills`).
 
 ## Pendiente
+
+- Probar Higgsfield con la key real del fundador (Seedance 2.0 por defecto); confirmar campos de Kling 3.0 y si conviene 1080p.
 
 - Probar con keys reales: OpenAI primero (es lo que tiene el fundador, 2026-11-22); Gemini y fal con el primer cliente que las tenga. Ajustar `recommend.ts` con lo que se vea.
 - Imagen → video real (animar la foto del producto con Kling/Gemini): falta el campo de imagen en el contrato y la UI.

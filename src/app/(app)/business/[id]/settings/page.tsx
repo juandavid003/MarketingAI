@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import AiSettingsForm, { GeminiKeyForm } from "./AiSettingsForm";
 import { VideoAiForm } from "./VideoAiForm";
-import { clearFalKey } from "./video-ai-actions";
+import { clearFalKey, clearHiggsfieldKey } from "./video-ai-actions";
 import { VIDEO_PROVIDERS, parseVideoModels, resolveVideoModel } from "@/lib/videoGen";
 import { availableVideoProviderIds, encryptedKeyFor } from "@/lib/videoGen/credentials";
 import { stackStatus, PLATFORM_TIPS } from "@/lib/videoGen/recommend";
@@ -21,6 +21,7 @@ const KEY_WHERE = {
   gemini: "usa la key de Gemini (arriba)",
   openai: "usa tu key de OpenAI (arriba)",
   fal: "necesita su key (abajo)",
+  higgsfield: "necesita su key (abajo)",
 } as const;
 import { Notice } from "@/components/ui/Notice";
 
@@ -60,6 +61,7 @@ export default async function AiSettingsPage({
       videoAiProvider: true,
       videoAiModels: true,
       falApiKeyEncrypted: true,
+      higgsfieldApiKeyEncrypted: true,
     },
   });
 
@@ -74,6 +76,7 @@ export default async function AiSettingsPage({
     openai: encryptedKeyFor("openai", business) != null,
     gemini: business.geminiApiKeyEncrypted != null,
     fal: business.falApiKeyEncrypted != null,
+    higgsfield: business.higgsfieldApiKeyEncrypted != null,
   });
 
   // Gemini spike: what the visual reviews have cost so far.
@@ -188,6 +191,9 @@ export default async function AiSettingsPage({
           Para las escenas que no puedes grabar. En cada escena eliges con qué IA hacerla y te recomendamos la mejor
           según lo que muestra y las redes donde publicas. Usa tus propias keys; cada proveedor te cobra lo que generes.
         </p>
+        {business.higgsfieldApiKeyEncrypted && (
+          <ConfiguredRow label="Higgsfield: key guardada" onClear={clearHiggsfieldKey.bind(null, business.id)} />
+        )}
         {business.falApiKeyEncrypted && (
           <ConfiguredRow label="fal.ai: key guardada" onClear={clearFalKey.bind(null, business.id)} />
         )}
@@ -195,6 +201,7 @@ export default async function AiSettingsPage({
           businessId={business.id}
           preferred={business.videoAiProvider}
           hasFalKey={business.falApiKeyEncrypted != null}
+          hasHiggsfieldKey={business.higgsfieldApiKeyEncrypted != null}
           providers={VIDEO_PROVIDERS.map((p) => ({
             id: p.id,
             label: p.label,

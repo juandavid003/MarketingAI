@@ -27,11 +27,13 @@ export function VideoAiForm({
   providers,
   preferred,
   hasFalKey,
+  hasHiggsfieldKey,
 }: {
   businessId: string;
   providers: VideoProviderOption[];
   preferred: string | null;
   hasFalKey: boolean;
+  hasHiggsfieldKey: boolean;
 }) {
   const [state, formAction, pending] = useActionState(saveVideoAiSettings.bind(null, businessId), {} as AiSettingsState);
 
@@ -69,6 +71,26 @@ export function VideoAiForm({
                 ))}
               </datalist>
             </div>
+            {p.id === "higgsfield" && (
+              <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                <p className="text-xs text-muted sm:col-span-2">
+                  Key de Higgsfield {hasHiggsfieldKey && "(guardada; pega otra para cambiarla)"}: créala en la consola de
+                  Higgsfield (API keys); te da un ID y un secreto.
+                </p>
+                <div className="space-y-1">
+                  <Label htmlFor="higgsfieldKeyId" className="text-xs">
+                    ID de la key
+                  </Label>
+                  <Input id="higgsfieldKeyId" name="higgsfieldKeyId" autoComplete="off" placeholder="KEY_ID" />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="higgsfieldKeySecret" className="text-xs">
+                    Secreto
+                  </Label>
+                  <Input id="higgsfieldKeySecret" name="higgsfieldKeySecret" type="password" autoComplete="off" placeholder="KEY_SECRET" />
+                </div>
+              </div>
+            )}
             {p.id === "fal" && (
               <div className="mt-2 space-y-1">
                 <Label htmlFor="falKey" className="text-xs">

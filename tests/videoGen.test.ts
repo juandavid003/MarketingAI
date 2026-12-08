@@ -51,6 +51,7 @@ const noKeys: VideoKeyFields = {
   openaiTranscriptionKeyEncrypted: null,
   geminiApiKeyEncrypted: null,
   falApiKeyEncrypted: null,
+  higgsfieldApiKeyEncrypted: null,
   videoAiModels: null,
 };
 
@@ -137,7 +138,7 @@ describe("recommendation", () => {
   });
 
   it("marks which recommended jobs the business can already do", () => {
-    const s = stackStatus({ anthropic: true, openai: true, gemini: false, fal: false });
+    const s = stackStatus({ anthropic: true, openai: true, gemini: false, fal: false, higgsfield: false });
     expect(s.find((r) => r.job.startsWith("Guiones"))?.ready).toBe(true);
     expect(s.find((r) => r.job.startsWith("Revisión visual"))?.ready).toBe(false);
     expect(s.find((r) => r.job.includes("producto"))?.ready).toBe(true);
@@ -228,6 +229,84 @@ describe("fal provider", () => {
   it("rejects model ids that aren't fal endpoint paths", async () => {
     vi.stubGlobal("fetch", vi.fn());
     await expect(fal.generate(req, { apiKey: "k", model: "../../etc" })).rejects.toBeInstanceOf(VideoGenError);
+  });
+});
+
+describe("higgsfield provider", () => {
+  const hf = getVideoProvider("higgsfield")!;
+
+  it("submits top-level JSON with the Key id:secret header, polls and downloads video.url", async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        json({ status: "queued", request_id: "r1", status_url: "https://api.higgsfield.ai/requests/r1/status" })
+      )
+      .mockResolvedValueOnce(json({ status: "in_progress", request_id: "r1" }))
+      .mockResolvedValueOnce(new Response("busy", { status: 503 }))
+      .mockResolvedValueOnce(json({ status: "completed", request_id: "r1", video: { url: "https://cdn/out.mp4" } }))
+      .mockResolvedValueOnce(new Response(mp4));
+    vi.stubGlobal("fetch", fetchMock);
+    const done = hf.generate({ ...req, durationSeconds: 6 }, { apiKey: "kid:ksecret", model: "/bytedance/seedance-2.0/text-to-video" });
+    await vi.runAllTimersAsync();
+    const out = await done;
+    expect(out.data.equals(mp4)).toBe(true);
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe("https://api.higgsfield.ai/bytedance/seedance-2.0/text-to-video");
+    expect((init.headers as Record<string, string>).Authorization).toBe("Key kid:ksecret");
+    const body = JSON.parse(String(init.body));
+    expect(body).toMatchObject({ aspect_ratio: "9:16", duration: 6, resolution: "720p", generate_audio: true });
+    expect(body.prompt).toContain("off-camera narrator");
+    expect(body.input).toBeUndefined();
+    expect(fetchMock.mock.calls[1][0]).toBe("https://api.higgsfield.ai/requests/r1/status");
+    // The CDN download never carries our key.
+    expect((fetchMock.mock.calls[4][1] as RequestInit).headers).toEqual({});
+  });
+
+  it("sends only the fields each model family documents", async () => {
+    const { higgsfieldBody } = await import("@/lib/videoGen/providers/higgsfield");
+    const r = { ...req, durationSeconds: 5 };
+    expect(higgsfieldBody(r, "kling-video/v3.0/pro/text-to-video")).toMatchObject({ sound: "on" });
+    expect(higgsfieldBody(r, "kling-video/v3.0/pro/text-to-video")).not.toHaveProperty("generate_audio");
+    expect(Object.keys(higgsfieldBody(r, "some/new-model"))).toEqual(["prompt", "duration", "aspect_ratio"]);
+  });
+
+  it("clamps durations per family", () => {
+    expect(hf.clampDuration(2, "bytedance/seedance-2.0/text-to-video")).toBe(4);
+    expect(hf.clampDuration(20, "bytedance/seedance-2.0/text-to-video")).toBe(15);
+    expect(hf.clampDuration(8, "kling-video/v2.5-turbo/pro/text-to-video")).toBe(10);
+    expect(hf.clampDuration(3, "kling-video/v3.0/std/text-to-video")).toBe(3);
+  });
+
+  it("turns nsfw, failure and no balance into owner-readable errors", async () => {
+    vi.useFakeTimers();
+    const submit = () => json({ status: "queued", request_id: "r1", status_url: "https://api.higgsfield.ai/requests/r1/status" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(submit()).mockResolvedValueOnce(json({ status: "nsfw", request_id: "r1" })));
+    let p = hf.generate(req, { apiKey: "a:b", model: "bytedance/seedance-2.0/text-to-video" });
+    const nsfw = expect(p).rejects.toThrow(/contenido sensible/);
+    await vi.runAllTimersAsync();
+    await nsfw;
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(submit()).mockResolvedValueOnce(json({ status: "failed", error: "Generation failed" })));
+    p = hf.generate(req, { apiKey: "a:b", model: "bytedance/seedance-2.0/text-to-video" });
+    const failed = expect(p).rejects.toThrow(/Generation failed/);
+    await vi.runAllTimersAsync();
+    await failed;
+    vi.stubGlobal("fetch", vi.fn(async () => json({ detail: "Insufficient balance" }, 403)));
+    await expect(hf.generate(req, { apiKey: "a:b", model: "bytedance/seedance-2.0/text-to-video" })).rejects.toThrow(/saldo/);
+    await expect(hf.generate(req, { apiKey: "a:b", model: "../../etc" })).rejects.toBeInstanceOf(VideoGenError);
+  });
+
+  it("joins the key id and secret, also pasted together", async () => {
+    const { joinHiggsfieldKey } = await import("@/lib/videoGen/providers/higgsfield");
+    expect(joinHiggsfieldKey(" abcd1234 ", " s3cr3tvalue ")).toBe("abcd1234:s3cr3tvalue");
+    expect(joinHiggsfieldKey("abcd1234:s3cr3tvalue", "")).toBe("abcd1234:s3cr3tvalue");
+    expect(joinHiggsfieldKey("abcd1234", "")).toBeNull();
+  });
+
+  it("is recommended for action scenes when the business has its key", () => {
+    const rec = recommendProvider({ scene, platforms: ["tiktok"], available: ["higgsfield", "openai"], providerIds: ids });
+    expect(rec.best).toBe("higgsfield");
+    expect(businessVideoAi({ ...noKeys, higgsfieldApiKeyEncrypted: null }, "higgsfield")).toBeNull();
   });
 });
 

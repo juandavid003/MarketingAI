@@ -10,7 +10,7 @@ import { requireBusinessAccess } from "@/lib/dal";
 import { uploadBlockedReason } from "@/lib/usageServer";
 import { businessAi } from "@/lib/aiCredentials";
 import { toAiBusiness } from "@/lib/businessContext";
-import { callProvider, resolveModel, type GeneratedCampaign } from "@/lib/ai";
+import type { GeneratedCampaign } from "@/lib/ai";
 import {
   generateContentPiece,
   postMetricsSummary,
@@ -26,8 +26,9 @@ import {
 import { storageKey, saveUpload, deleteStored, fileSize } from "@/lib/storage";
 import { processSceneTake, isTakeStalled } from "@/lib/jobs/processTake";
 import { generateSceneTake } from "@/lib/jobs/generateTake";
-import { businessVideoAi } from "@/lib/videoGen/credentials";
-import { getVideoProvider } from "@/lib/videoGen";
+import { businessVideoAi, type VideoAi } from "@/lib/videoGen/credentials";
+import { getVideoProvider, sceneVideoPrompt } from "@/lib/videoGen";
+import { improveVisualPrompt } from "@/lib/videoGen/improve";
 import { parseStrategy } from "@/lib/distribution";
 import { generatePlatformCopy, copyPlatformsFor } from "@/lib/platformCopy";
 import { assembleContentPiece, isAssemblyStalled } from "@/lib/jobs/assemblePiece";
@@ -286,36 +287,21 @@ export async function uploadSceneTake(
   return { ok: true };
 }
 
-// "Generar esta escena con IA": instead of recording, the business's video
-// provider (lib/videoGen) makes the clip from the (editable) scene prompt.
-// The result becomes this scene's take, like an upload.
-export async function generateTakeWithAi(
+// Creates (or replaces) a scene's main take as an AI take in "generating";
+// the caller starts generateSceneTake. null = the scene is busy.
+async function startAiTake(
   businessId: string,
   pieceId: string,
   sceneNumber: number,
-  _prev: UploadTakeState,
-  formData: FormData
-): Promise<UploadTakeState> {
-  const { business } = await requireBusinessAccess(businessId);
-  const piece = await prisma.contentPiece.findFirst({ where: { id: pieceId, businessId } });
-  if (!piece) return { error: "No encontramos este guion." };
-  if (piece.assemblyStatus === "assembling") {
-    return { error: "Espera a que termine de armarse el video antes de cambiar una toma." };
-  }
-  const content = JSON.parse(piece.content) as GeneratedContentPiece;
-  if (!content.escenas.some((s) => s.numero === sceneNumber)) return { error: "Esa escena no existe." };
-  const videoAi = businessVideoAi(business, String(formData.get("provider") ?? ""));
-  if (!videoAi) return { error: "Elige una IA para la que tengas key (Negocio → Inteligencia artificial)." };
-
-  const prompt = String(formData.get("prompt") ?? "").trim().slice(0, 4000);
-  if (prompt.length < 10) return { error: "Describe la escena que quieres generar." };
-  const narration = String(formData.get("narration") ?? "").trim().slice(0, 1000);
-
+  videoAi: VideoAi,
+  prompt: string,
+  narration: string
+): Promise<string | null> {
   const slot = "main";
   const uniqueTake = { contentPieceId_sceneNumber_slot: { contentPieceId: pieceId, sceneNumber, slot } };
   const previous = await prisma.sceneTake.findUnique({ where: uniqueTake });
   if (previous && ["generating", "uploaded", "processing"].includes(previous.status) && !isTakeStalled(previous)) {
-    return { error: "Esta escena ya se está procesando. Espera a que termine." };
+    return null;
   }
 
   const takeId = randomUUID();
@@ -344,6 +330,37 @@ export async function generateTakeWithAi(
   if (previous) {
     await deleteStored(storageKey(businessId, "pieces", pieceId, "takes", previous.id)).catch(() => {});
   }
+
+  return takeId;
+}
+
+// "Generar esta escena con IA": instead of recording, the business's video
+// provider (lib/videoGen) makes the clip from the (editable) scene prompt.
+// The result becomes this scene's take, like an upload.
+export async function generateTakeWithAi(
+  businessId: string,
+  pieceId: string,
+  sceneNumber: number,
+  _prev: UploadTakeState,
+  formData: FormData
+): Promise<UploadTakeState> {
+  const { business } = await requireBusinessAccess(businessId);
+  const piece = await prisma.contentPiece.findFirst({ where: { id: pieceId, businessId } });
+  if (!piece) return { error: "No encontramos este guion." };
+  if (piece.assemblyStatus === "assembling") {
+    return { error: "Espera a que termine de armarse el video antes de cambiar una toma." };
+  }
+  const content = JSON.parse(piece.content) as GeneratedContentPiece;
+  if (!content.escenas.some((s) => s.numero === sceneNumber)) return { error: "Esa escena no existe." };
+  const videoAi = businessVideoAi(business, String(formData.get("provider") ?? ""));
+  if (!videoAi) return { error: "Elige una IA para la que tengas key (Negocio → Inteligencia artificial)." };
+
+  const prompt = String(formData.get("prompt") ?? "").trim().slice(0, 4000);
+  if (prompt.length < 10) return { error: "Describe la escena que quieres generar." };
+  const narration = String(formData.get("narration") ?? "").trim().slice(0, 1000);
+
+  const takeId = await startAiTake(businessId, pieceId, sceneNumber, videoAi, prompt, narration);
+  if (!takeId) return { error: "Esta escena ya se está procesando. Espera a que termine." };
 
   after(() => generateSceneTake(takeId));
   revalidatePath(piecePath(businessId, pieceId));
@@ -374,25 +391,83 @@ export async function improveScenePrompt(
 
   const current = String(formData.get("prompt") ?? "").trim().slice(0, 4000);
   const provider = getVideoProvider(String(formData.get("provider") ?? ""));
-  const stillOnly = provider ? !provider.realMotion : false;
-  const instruction = `You write prompts for AI ${stillOnly ? "image" : "video"} models for short vertical social videos of a local business.
-Rewrite the scene description below into one prompt in English, max 110 words, as plain text (no lists, no quotes, no preamble).
-Rules: one clear subject; ${stillOnly ? "a single photographable moment that a slow camera push-in can bring alive (no action that needs motion)" : "one concrete physical action with a beginning and an end that fits the clip"}; a motivated camera (angle, lens, movement); light and color; texture details that make it look real and local to ${business.location}.
-Keep: vertical 9:16 framing, no on-screen text, letters, logos or watermarks, no recognizable real people or brands. Do not include dialogue.
-
-Business: ${business.name}, ${business.industry}. Brand tone: ${business.brandTone ?? "not specified"}. Brand colors: ${business.brandColors ?? "not specified"}.
-Script scene — what we see: ${scene.queMostrar}. How it was meant to be filmed: ${scene.comoGrabar}.
-Current description:
-${current || "(empty)"}`;
-
   try {
-    const model = resolveModel(ai.provider, ai.model);
-    const text = (await callProvider(ai.provider, ai.apiKey, model, instruction, 600)).trim();
-    if (text.length < 20) return { error: "La IA no devolvió una descripción. Intenta de nuevo." };
-    return { visual: text.replace(/^["“]|["”]$/g, "").slice(0, 4000), by: ai.provider === "anthropic" ? "Claude" : "OpenAI" };
+    const visual = await improveVisualPrompt({ ai, business, scene, current, stillOnly: provider ? !provider.realMotion : false });
+    return { visual, by: ai.provider === "anthropic" ? "Claude" : "OpenAI" };
   } catch (err) {
     return { error: err instanceof Error ? err.message.slice(0, 300) : "No se pudo mejorar la descripción." };
   }
+}
+
+// "Generar todas las escenas con IA": every scene without a usable take is
+// generated with the chosen video AI (e.g. Higgsfield). With a text AI
+// configured, Claude (or GPT) first rewrites each scene's description for
+// the video model, seeing the whole script so all clips share one look;
+// if that fails the scene still goes out with the script's description.
+// Takes then follow the normal pipeline and the video is assembled as usual.
+export type GenerateAllState = { error?: string; started?: number; skipped?: number; improvedBy?: string | null };
+
+export async function generateAllScenesWithAi(
+  businessId: string,
+  pieceId: string,
+  _prev: GenerateAllState,
+  formData: FormData
+): Promise<GenerateAllState> {
+  const { business } = await requireBusinessAccess(businessId);
+  const piece = await prisma.contentPiece.findFirst({ where: { id: pieceId, businessId }, include: { takes: true } });
+  if (!piece) return { error: "No encontramos este guion." };
+  if (piece.assemblyStatus === "assembling") return { error: "Espera a que termine de armarse el video." };
+  const videoAi = businessVideoAi(business, String(formData.get("provider") ?? ""));
+  if (!videoAi) return { error: "Elige una IA de video para la que tengas key (Negocio → Inteligencia artificial)." };
+  const replaceReady = formData.get("replace") === "on";
+  const textAi = formData.get("improve") === "on" ? businessAi(business) : null;
+
+  const content = JSON.parse(piece.content) as GeneratedContentPiece;
+  const takeByScene = new Map(piece.takes.filter((t) => t.slot === "main").map((t) => [t.sceneNumber, t]));
+  const todo = content.escenas.filter((scene) => {
+    const take = takeByScene.get(scene.numero);
+    if (!take || take.status === "error" || isTakeStalled(take)) return true;
+    return take.status === "ready" && replaceReady;
+  });
+  if (todo.length === 0) {
+    return { error: "Todas las escenas ya tienen su toma (o se están procesando). Marca “reemplazar” para generarlas de nuevo." };
+  }
+
+  const started: { takeId: string; scene: (typeof todo)[number] }[] = [];
+  for (const scene of todo) {
+    const { visual, narration } = sceneVideoPrompt(scene, business);
+    const takeId = await startAiTake(businessId, pieceId, scene.numero, videoAi, visual, narration);
+    if (takeId) started.push({ takeId, scene });
+  }
+
+  after(() =>
+    Promise.all(
+      started.map(async ({ takeId, scene }) => {
+        if (textAi) {
+          try {
+            const visual = await improveVisualPrompt({
+              ai: textAi,
+              business,
+              scene,
+              current: sceneVideoPrompt(scene, business).visual,
+              stillOnly: !videoAi.provider.realMotion,
+              piece: content,
+            });
+            await prisma.sceneTake.updateMany({ where: { id: takeId, status: "generating" }, data: { aiPrompt: visual } });
+          } catch (err) {
+            console.error(`[generateAllScenesWithAi ${takeId}] prompt not improved`, err);
+          }
+        }
+        await generateSceneTake(takeId);
+      })
+    )
+  );
+  revalidatePath(piecePath(businessId, pieceId));
+  return {
+    started: started.length,
+    skipped: content.escenas.length - started.length,
+    improvedBy: textAi ? (textAi.provider === "anthropic" ? "Claude" : "OpenAI") : null,
+  };
 }
 
 export async function retryTake(businessId: string, pieceId: string, takeId: string) {
