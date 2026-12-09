@@ -50,7 +50,6 @@ const noKeys: VideoKeyFields = {
   openaiImageKeyEncrypted: null,
   openaiTranscriptionKeyEncrypted: null,
   geminiApiKeyEncrypted: null,
-  falApiKeyEncrypted: null,
   higgsfieldApiKeyEncrypted: null,
   videoAiModels: null,
 };
@@ -69,27 +68,23 @@ describe("registry and models", () => {
   });
 
   it("business model > env default > built-in default", () => {
-    const fal = getVideoProvider("fal")!;
-    expect(resolveVideoModel(fal, null)).toBe(fal.defaultModel);
-    vi.stubEnv("VIDEO_AI_DEFAULT_MODEL_FAL", "fal-ai/new-model/text-to-video");
-    expect(resolveVideoModel(fal, "  ")).toBe("fal-ai/new-model/text-to-video");
-    expect(resolveVideoModel(fal, "fal-ai/mine")).toBe("fal-ai/mine");
+    const hf = getVideoProvider("higgsfield")!;
+    expect(resolveVideoModel(hf, null)).toBe(hf.defaultModel);
+    vi.stubEnv("VIDEO_AI_DEFAULT_MODEL_HIGGSFIELD", "kling-video/v3.0/pro/text-to-video");
+    expect(resolveVideoModel(hf, "  ")).toBe("kling-video/v3.0/pro/text-to-video");
+    expect(resolveVideoModel(hf, "alibaba/mine")).toBe("alibaba/mine");
   });
 
   it("parses the per-provider model map defensively", () => {
-    expect(parseVideoModels('{"fal":"fal-ai/x","gemini":"  ","openai":3}')).toEqual({ fal: "fal-ai/x" });
+    expect(parseVideoModels('{"higgsfield":"a/x","gemini":"  ","openai":3}')).toEqual({ higgsfield: "a/x" });
     expect(parseVideoModels("not json")).toEqual({});
     expect(parseVideoModels("[1]")).toEqual({});
   });
 
   it("clamps durations to what each model accepts", () => {
     const gemini = getVideoProvider("gemini")!;
-    const fal = getVideoProvider("fal")!;
     expect(gemini.clampDuration(1, gemini.defaultModel)).toBe(3);
     expect(gemini.clampDuration(40, gemini.defaultModel)).toBe(15);
-    expect(fal.clampDuration(6, "fal-ai/kling-video/v2.1/standard/text-to-video")).toBe(5);
-    expect(fal.clampDuration(9, "fal-ai/kling-video/v2.1/standard/text-to-video")).toBe(10);
-    expect(fal.clampDuration(2, "fal-ai/seedance-2/fast/text-to-video")).toBe(4);
   });
 });
 
@@ -106,13 +101,14 @@ describe("keys per provider", () => {
     expect(encryptedKeyFor("openai", { ...noKeys, aiProvider: "openai", aiApiKeyEncrypted: "text" })).toBe("text");
   });
 
-  it("Gemini reuses the review key, fal needs its own, model overrides apply", () => {
+  it("Gemini reuses the review key, Higgsfield needs its own, model overrides apply", () => {
     const b = { ...noKeys, geminiApiKeyEncrypted: encryptSecret("AIza-review"), videoAiModels: '{"gemini":"gemini-next"}' };
     expect(availableVideoProviderIds(b)).toEqual(["gemini"]);
     const ai = businessVideoAi(b, "gemini");
     expect(ai?.apiKey).toBe("AIza-review");
     expect(ai?.model).toBe("gemini-next");
-    expect(businessVideoAi(b, "fal")).toBeNull();
+    expect(businessVideoAi(b, "higgsfield")).toBeNull();
+    expect(businessVideoAi(b, "fal")).toBeNull(); // removed provider
   });
 });
 
@@ -138,7 +134,7 @@ describe("recommendation", () => {
   });
 
   it("marks which recommended jobs the business can already do", () => {
-    const s = stackStatus({ anthropic: true, openai: true, gemini: false, fal: false, higgsfield: false });
+    const s = stackStatus({ anthropic: true, openai: true, gemini: false, higgsfield: false });
     expect(s.find((r) => r.job.startsWith("Guiones"))?.ready).toBe(true);
     expect(s.find((r) => r.job.startsWith("Revisión visual"))?.ready).toBe(false);
     expect(s.find((r) => r.job.includes("producto"))?.ready).toBe(true);
@@ -199,36 +195,6 @@ describe("gemini provider", () => {
     await expect(gemini.generate(req, { apiKey: "k", model: "m" })).rejects.toBeInstanceOf(VideoGenError);
     vi.stubGlobal("fetch", vi.fn(async () => json({ error: { message: "API key not valid" } }, 403)));
     await expect(gemini.generate(req, { apiKey: "k", model: "m" })).rejects.toThrow(/rechazó la API key/);
-  });
-});
-
-describe("fal provider", () => {
-  const fal = getVideoProvider("fal")!;
-
-  it("submits to the queue, polls the status URL and downloads the result", async () => {
-    vi.useFakeTimers();
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(json({ request_id: "r1", status_url: "https://q/status", response_url: "https://q/result" }))
-      .mockResolvedValueOnce(json({ status: "IN_PROGRESS" }))
-      .mockResolvedValueOnce(json({ status: "COMPLETED" }))
-      .mockResolvedValueOnce(json({ video: { url: "https://cdn/out.mp4", content_type: "video/mp4" } }))
-      .mockResolvedValueOnce(new Response(mp4));
-    vi.stubGlobal("fetch", fetchMock);
-    const done = fal.generate({ ...req, durationSeconds: 5 }, { apiKey: "id:secret", model: "fal-ai/kling-video/o3/standard/text-to-video" });
-    await vi.runAllTimersAsync();
-    const out = await done;
-    expect(out.data.equals(mp4)).toBe(true);
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe("https://queue.fal.run/fal-ai/kling-video/o3/standard/text-to-video");
-    expect((init.headers as Record<string, string>).Authorization).toBe("Key id:secret");
-    expect(JSON.parse(String(init.body))).toMatchObject({ aspect_ratio: "9:16", duration: "5", generate_audio: true });
-    expect(fetchMock.mock.calls[1][0]).toBe("https://q/status");
-  });
-
-  it("rejects model ids that aren't fal endpoint paths", async () => {
-    vi.stubGlobal("fetch", vi.fn());
-    await expect(fal.generate(req, { apiKey: "k", model: "../../etc" })).rejects.toBeInstanceOf(VideoGenError);
   });
 });
 

@@ -33,8 +33,8 @@ export type Recommendation = {
   upgradeHint: string | null; // when a provider they lack would do better
 };
 
-const BASE: Record<string, number> = { higgsfield: 3, gemini: 3, fal: 3, openai: 2 };
-const NAME: Record<string, string> = { higgsfield: "Higgsfield", gemini: "Gemini Omni", fal: "Kling (fal.ai)", openai: "OpenAI imagen + movimiento" };
+const BASE: Record<string, number> = { higgsfield: 3, gemini: 3, openai: 2 };
+const NAME: Record<string, string> = { higgsfield: "Higgsfield", gemini: "Gemini Omni", openai: "OpenAI imagen + movimiento" };
 
 export function recommendProvider(input: {
   scene: Pick<PieceScene, "queMostrar" | "comoGrabar">;
@@ -60,13 +60,11 @@ export function recommendProvider(input: {
       }
     } else {
       if (kind === "action") {
-        score += id === "fal" || id === "higgsfield" ? 1.5 : 1;
+        score += id === "higgsfield" ? 1.5 : 1;
         reasons.push(
-          id === "fal"
-            ? "Kling cuida mejor el movimiento de personas y manos."
-            : id === "higgsfield"
-              ? "Seedance y Kling dan movimiento cinematográfico de personas y manos."
-              : "Muestra movimiento real."
+          id === "higgsfield"
+            ? "Seedance y Kling dan movimiento cinematográfico de personas y manos."
+            : "Muestra movimiento real."
         );
       } else if (kind === "still") {
         reasons.push("Da movimiento real, aunque para un producto quieto una imagen basta.");
@@ -126,9 +124,9 @@ export const RECOMMENDED_STACK: {
   },
   {
     job: "Escenas IA con acción o personas",
-    pick: "Higgsfield, Kling (fal.ai) o Gemini Omni",
-    why: "Movimiento real. Higgsfield (Seedance) y Gemini generan también la voz y el sonido; Kling cuida más las manos y las personas.",
-    needs: ["higgsfield", "fal", "gemini"],
+    pick: "Higgsfield (o Gemini Omni)",
+    why: "Movimiento real con la voz y el sonido en el mismo clip. Con Kling 3.0 en Higgsfield, más cuidado en manos y personas.",
+    needs: ["higgsfield", "gemini"],
   },
   {
     job: "Escenas IA de producto, platos o lugar",

@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import AiSettingsForm, { GeminiKeyForm } from "./AiSettingsForm";
 import { VideoAiForm } from "./VideoAiForm";
-import { clearFalKey, clearHiggsfieldKey } from "./video-ai-actions";
+import { clearHiggsfieldKey } from "./video-ai-actions";
 import { VIDEO_PROVIDERS, parseVideoModels, resolveVideoModel } from "@/lib/videoGen";
 import { availableVideoProviderIds, encryptedKeyFor } from "@/lib/videoGen/credentials";
 import { stackStatus, PLATFORM_TIPS } from "@/lib/videoGen/recommend";
@@ -20,7 +20,6 @@ import { stackStatus, PLATFORM_TIPS } from "@/lib/videoGen/recommend";
 const KEY_WHERE = {
   gemini: "usa la key de Gemini (arriba)",
   openai: "usa tu key de OpenAI (arriba)",
-  fal: "necesita su key (abajo)",
   higgsfield: "necesita su key (abajo)",
 } as const;
 import { Notice } from "@/components/ui/Notice";
@@ -60,7 +59,6 @@ export default async function AiSettingsPage({
       aiApiKeyEncrypted: true,
       videoAiProvider: true,
       videoAiModels: true,
-      falApiKeyEncrypted: true,
       higgsfieldApiKeyEncrypted: true,
     },
   });
@@ -75,7 +73,6 @@ export default async function AiSettingsPage({
     anthropic: business.aiProvider === "anthropic",
     openai: encryptedKeyFor("openai", business) != null,
     gemini: business.geminiApiKeyEncrypted != null,
-    fal: business.falApiKeyEncrypted != null,
     higgsfield: business.higgsfieldApiKeyEncrypted != null,
   });
 
@@ -194,13 +191,9 @@ export default async function AiSettingsPage({
         {business.higgsfieldApiKeyEncrypted && (
           <ConfiguredRow label="Higgsfield: key guardada" onClear={clearHiggsfieldKey.bind(null, business.id)} />
         )}
-        {business.falApiKeyEncrypted && (
-          <ConfiguredRow label="fal.ai: key guardada" onClear={clearFalKey.bind(null, business.id)} />
-        )}
         <VideoAiForm
           businessId={business.id}
           preferred={business.videoAiProvider}
-          hasFalKey={business.falApiKeyEncrypted != null}
           hasHiggsfieldKey={business.higgsfieldApiKeyEncrypted != null}
           providers={VIDEO_PROVIDERS.map((p) => ({
             id: p.id,

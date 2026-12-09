@@ -1,6 +1,5 @@
 import type { VideoGenProvider } from "./types";
 import { geminiProvider } from "./providers/gemini";
-import { falProvider } from "./providers/fal";
 import { openaiStillProvider } from "./providers/openaiStill";
 import { higgsfieldProvider } from "./providers/higgsfield";
 
@@ -10,14 +9,14 @@ export { VideoGenError } from "./types";
 // Registry of AI video providers. To add one: implement VideoGenProvider in
 // ./providers/<id>.ts and list it here — Settings, the scene picker, the
 // recommendation and the background job read this list.
-export const VIDEO_PROVIDERS: VideoGenProvider[] = [higgsfieldProvider, geminiProvider, falProvider, openaiStillProvider];
+export const VIDEO_PROVIDERS: VideoGenProvider[] = [higgsfieldProvider, geminiProvider, openaiStillProvider];
 
 export function getVideoProvider(id: string | null | undefined): VideoGenProvider | null {
   return VIDEO_PROVIDERS.find((p) => p.id === id) ?? null;
 }
 
 // Per-provider model overrides chosen by the business, stored as JSON
-// ({"fal": "fal-ai/…"}) in Business.videoAiModels.
+// ({"higgsfield": "bytedance/…"}) in Business.videoAiModels.
 export function parseVideoModels(raw: string | null | undefined): Record<string, string> {
   if (!raw) return {};
   try {

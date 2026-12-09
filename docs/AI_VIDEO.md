@@ -30,7 +30,6 @@ Decisiones:
 | **OpenAI imagen + movimiento + voz** (`openai`) | cualquier key de OpenAI ya guardada (texto, imágenes o transcripción) | `gpt-image-2` + voz `gpt-4o-mini-tts` | Producto, platos, local, detalles. Imagen vertical con movimiento de cámara (ffmpeg) y voz IA. **No muestra acción.** Es lo que funciona con solo Claude + OpenAI. |
 | **Higgsfield** (`higgsfield`) | key propia (ID + secreto de su consola, guardada como `ID:SECRETO`) | `bytedance/seedance-2.0/text-to-video` (720p, con sonido) | Movimiento real cinematográfico con voz y sonido en el mismo clip, 4–15 s; también Kling 3.0 y Happy Horse con la misma key. |
 | **Google Gemini** (`gemini`) | la key de Gemini de la revisión visual | `gemini-omni-1.2-flash` | Movimiento real con sonido propio, 3–15 s. |
-| **fal.ai** (`fal`) | key propia de fal | `fal-ai/kling-video/o3/standard/text-to-video` | Varios modelos con una key; Kling cuida más personas y manos. |
 
 **Combinación recomendada** (Configuración la muestra marcando lo que el negocio ya tiene):
 
@@ -39,12 +38,13 @@ Decisiones:
 | Guiones, hooks y textos por red | Claude (OpenAI también sirve) |
 | Subtítulos y revisión de lo dicho | OpenAI Whisper |
 | Revisión visual de tomas | Gemini |
-| Escenas IA con acción o personas | Higgsfield, Kling (fal) o Gemini Omni |
+| Escenas IA con acción o personas | Higgsfield (o Gemini Omni) |
 | Escenas IA de producto, platos o lugar | OpenAI imagen + movimiento |
 
 Más una guía corta por red (Reels, TikTok, Shorts, Facebook) en `PLATFORM_TIPS`.
 
 Descartados / por vencer:
+- **fal.ai**: quitado el **2026-12-08** por decisión del fundador: el video se hace con Claude + Higgsfield (Kling y Seedance siguen disponibles a través de Higgsfield). Migración `20261208130000_remove_fal` borra la columna de la key.
 - **OpenAI Sora 2**: la Videos API se apagó el **2026-09-24** sin reemplazo directo. Por eso “OpenAI” aquí es imagen + movimiento, no video.
 - **Veo 3.1 preview** en la Gemini API: retirado el **2026-10-22**; Google recomienda Gemini Omni Flash.
 - **TTS de OpenAI** (`gpt-4o-mini-tts`): se apaga el **2027-01-06** y OpenAI aún no nombra reemplazo para este endpoint. Cambiarlo es `OPENAI_TTS_MODEL` en el servidor; `src/lib/videoGen/openaiSpeech.ts` es el único archivo que lo conoce.
@@ -80,7 +80,7 @@ Si un proveedor cambia el formato de respuesta, el lugar a tocar es su archivo e
 | `content-actions.ts → generateTakeWithAi`, `improveScenePrompt` | Generar con la IA elegida; “Mejorar con Claude/GPT”. `retryTake` regenera si el clip nunca llegó. |
 | `settings/VideoAiForm.tsx`, `settings/video-ai-actions.ts` | Configuración (solo dueño), con verificación de key y auditoría. |
 
-Datos: `Business.videoAiProvider` (preferida; vacío = automática), `falApiKeyEncrypted`, `videoAiModels` (JSON por proveedor); `SceneTake.source ("upload" | "ai")`, `aiPrompt`, `aiNarration`, `aiModel` (`"proveedor:modelo"`); estado de toma `generating`. Migraciones `20261123120000_video_ai` y `20261124120000_video_ai_providers`. Los minutos generados cuentan en el límite mensual como cualquier toma.
+Datos: `Business.videoAiProvider` (preferida; vacío = automática), `higgsfieldApiKeyEncrypted`, `videoAiModels` (JSON por proveedor); `SceneTake.source ("upload" | "ai")`, `aiPrompt`, `aiNarration`, `aiModel` (`"proveedor:modelo"`); estado de toma `generating`. Migraciones `20261123120000_video_ai` y `20261124120000_video_ai_providers`. Los minutos generados cuentan en el límite mensual como cualquier toma.
 
 ## Skills de Claude Code instaladas para esto
 
@@ -102,7 +102,7 @@ Para actualizarlas: clonar los repos y copiar las carpetas otra vez (o, con Node
 
 - Probar Higgsfield con la key real del fundador (Seedance 2.0 por defecto); confirmar campos de Kling 3.0 y si conviene 1080p.
 
-- Probar con keys reales: OpenAI primero (es lo que tiene el fundador, 2026-11-22); Gemini y fal con el primer cliente que las tenga. Ajustar `recommend.ts` con lo que se vea.
+- Probar con keys reales: OpenAI primero (es lo que tiene el fundador, 2026-11-22); Gemini con el primer cliente que la tenga. Ajustar `recommend.ts` con lo que se vea.
 - Imagen → video real (animar la foto del producto con Kling/Gemini): falta el campo de imagen en el contrato y la UI.
 - Reemplazo del TTS de OpenAI antes del 2027-01-06.
 - Si Remotion entra al armado, evaluar la licencia antes.

@@ -26,13 +26,11 @@ export function VideoAiForm({
   businessId,
   providers,
   preferred,
-  hasFalKey,
   hasHiggsfieldKey,
 }: {
   businessId: string;
   providers: VideoProviderOption[];
   preferred: string | null;
-  hasFalKey: boolean;
   hasHiggsfieldKey: boolean;
 }) {
   const [state, formAction, pending] = useActionState(saveVideoAiSettings.bind(null, businessId), {} as AiSettingsState);
@@ -89,14 +87,6 @@ export function VideoAiForm({
                   </Label>
                   <Input id="higgsfieldKeySecret" name="higgsfieldKeySecret" type="password" autoComplete="off" placeholder="KEY_SECRET" />
                 </div>
-              </div>
-            )}
-            {p.id === "fal" && (
-              <div className="mt-2 space-y-1">
-                <Label htmlFor="falKey" className="text-xs">
-                  fal.ai API key {hasFalKey && <span className="font-normal text-muted">(guardada; pega otra para cambiarla)</span>}
-                </Label>
-                <Input id="falKey" name="falKey" type="password" autoComplete="off" placeholder="Créala en fal.ai → Keys" />
               </div>
             )}
           </li>

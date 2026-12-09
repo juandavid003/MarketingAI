@@ -36,7 +36,7 @@ export function GenerateAllForm({
   if (usable.length === 0) {
     return (
       <p className="text-sm text-muted">
-        Para generar el video con IA agrega una key de video (Higgsfield, Gemini, fal.ai u OpenAI).{" "}
+        Para generar el video con IA agrega tu key de Higgsfield.{" "}
         <Link href={`/business/${businessId}/settings`} className="text-brand hover:underline">
           Configúrala →
         </Link>

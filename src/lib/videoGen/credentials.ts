@@ -11,17 +11,15 @@ export type VideoKeyFields = {
   openaiImageKeyEncrypted: string | null;
   openaiTranscriptionKeyEncrypted: string | null;
   geminiApiKeyEncrypted: string | null;
-  falApiKeyEncrypted: string | null;
   higgsfieldApiKeyEncrypted: string | null;
   videoAiModels: string | null;
 };
 
 // Each provider runs on a key the business already saved: Gemini on the
-// visual-review key, fal and Higgsfield on their own, OpenAI on any OpenAI key (images,
+// visual-review key, Higgsfield on its own, OpenAI on any OpenAI key (images,
 // text or transcription — same account).
 export function encryptedKeyFor(source: KeySource, b: VideoKeyFields): string | null {
   if (source === "gemini") return b.geminiApiKeyEncrypted;
-  if (source === "fal") return b.falApiKeyEncrypted;
   if (source === "higgsfield") return b.higgsfieldApiKeyEncrypted;
   return (
     b.openaiImageKeyEncrypted ??
