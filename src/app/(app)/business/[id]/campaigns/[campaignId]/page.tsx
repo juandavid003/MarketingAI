@@ -9,6 +9,10 @@ import { decryptToken } from "@/lib/crypto";
 import type { GeneratedCampaign } from "@/lib/ai";
 import { createCampaignImage, publishCampaignImage } from "../../actions";
 import { createPieceFromCampaign } from "../../content-actions";
+import { createTrackedLink } from "../../links-actions";
+import { campaignFunnels } from "@/lib/growthMemory";
+import { funnelStep } from "@/lib/campaignFunnel";
+import Link from "next/link";
 import { launchAdCampaign, activateAdCampaign, pauseAdCampaign, updateAdBudget } from "../../ads-actions";
 import { fetchAdSetInsights, type AdSetInsights } from "@/lib/meta";
 import {
@@ -57,6 +61,7 @@ export default async function CampaignPage({
         images: { orderBy: { createdAt: "desc" } },
         publishedPosts: { orderBy: { createdAt: "desc" } },
         adCampaigns: true,
+        trackedLinks: { where: { archived: false }, select: { id: true, label: true, slug: true } },
       },
     }),
     prisma.business.findUnique({
@@ -75,6 +80,9 @@ export default async function CampaignPage({
   } catch {
     notFound();
   }
+
+  const funnel = (await campaignFunnels(id)).get(campaign.id)!;
+  const step = funnelStep(funnel, campaign.id);
 
   const storyboardByIndex = new Map(campaign.storyboards.map((sb) => [sb.contentIndex, sb]));
   const pieceByIndex = new Map(campaign.contentPieces.map((p) => [p.contentIndex, p]));
@@ -109,9 +117,9 @@ export default async function CampaignPage({
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
       <PageHeader
-        backHref={`/business/${id}/ideas`}
-        backLabel="Volver a Ideas"
-        eyebrow={`Campaña generada · ${campaign.provider} (${campaign.model})`}
+        backHref={`/business/${id}/campaigns`}
+        backLabel="Volver a Campañas"
+        eyebrow={`Campaña · creada con Claude (${campaign.model})`}
         title={campaign.title}
         description={`Basada en: ${campaign.sourceInsight}`}
       />
@@ -143,7 +151,22 @@ export default async function CampaignPage({
         </Card>
       )}
 
+      <Card className="mt-6 p-4">
+        <p className="text-xs font-medium uppercase tracking-wide text-faint">Dónde está esta campaña</p>
+        <p className="mt-1 font-medium">
+          {step.stage}. {step.label}
+        </p>
+        <p className="mt-1 text-sm text-muted">
+          {funnel.pieces} piezas · {funnel.published} publicadas · {funnel.clicks} clics · {funnel.leads} consultas ·{" "}
+          {funnel.won} ventas
+        </p>
+        <Link href={`/business/${id}/${step.href}`} className="mt-2 inline-block text-sm text-brand hover:underline">
+          {step.next} →
+        </Link>
+      </Card>
+
       <div className="mt-8 space-y-6">
+        {content.meta && <Section label="Meta de la campaña" value={content.meta} />}
         <Section label="Objetivo" value={content.objetivo} />
         <Section label="Audiencia" value={content.audiencia} />
         <Section label="Concepto" value={content.concepto} />
@@ -175,7 +198,7 @@ export default async function CampaignPage({
                       />
                       {image.provider === "placeholder" && (
                         <p className="mt-1 max-w-[10rem] text-xs text-amber-700 dark:text-amber-400">
-                          Vista previa, no generada por IA. Agrega tu key de OpenAI para imágenes
+                          Vista previa, no generada por IA. Agrega tu key de Higgsfield para imágenes
                           en Configuración.
                         </p>
                       )}
@@ -277,6 +300,62 @@ export default async function CampaignPage({
 
         <Section label="Oferta" value={content.oferta} />
         <Section label="Llamado a la acción" value={content.cta} />
+
+        {content.publico && content.publico.length > 0 && (
+          <div>
+            <p className="text-sm font-medium text-muted">Variantes por público</p>
+            <ul className="mt-2 space-y-2">
+              {content.publico.map((p) => (
+                <li key={p.segmento} className="text-sm">
+                  <span className="font-medium">{p.segmento}:</span> <span className="text-muted">{p.angulo}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <Card className="p-4">
+          <p className="text-sm font-medium">Captación: a dónde llega la gente</p>
+          {content.captacion ? (
+            <>
+              <p className="mt-1 text-sm text-muted">
+                Canal: <span className="font-medium text-foreground">{CHANNEL_LABEL[content.captacion.canal]}</span>
+                {content.captacion.porQue && ` — ${content.captacion.porQue}`}
+              </p>
+              {content.captacion.canal === "whatsapp" && (
+                <p className="mt-1 text-sm">Mensaje preconfigurado: &ldquo;{content.captacion.mensaje}&rdquo;</p>
+              )}
+            </>
+          ) : (
+            <p className="mt-1 text-sm text-muted">
+              Crea un enlace medible para esta campaña: así sabrás cuántos clics y consultas trae.
+            </p>
+          )}
+          {campaign.trackedLinks.length > 0 ? (
+            <p className="mt-2 text-sm">
+              Enlaces de esta campaña: {campaign.trackedLinks.map((l) => l.label).join(", ")} ·{" "}
+              <Link href={`/business/${id}/links`} className="text-brand hover:underline">
+                ver clics
+              </Link>
+            </p>
+          ) : (!content.captacion || content.captacion.canal === "whatsapp") && business.whatsapp ? (
+            <form action={createTrackedLink.bind(null, id)} className="mt-3">
+              <input type="hidden" name="kind" value="whatsapp" />
+              <input type="hidden" name="label" value={`WhatsApp · ${campaign.title}`.slice(0, 120)} />
+              <input type="hidden" name="message" value={content.captacion?.mensaje ?? `Hola, quiero la promoción: ${content.oferta}`} />
+              <input type="hidden" name="campaignId" value={campaign.id} />
+              <Button type="submit" size="sm">
+                Crear enlace de WhatsApp para esta campaña
+              </Button>
+            </form>
+          ) : (
+            <Link href={`/business/${id}/links`} className="mt-2 inline-block text-sm text-brand hover:underline">
+              Crear enlace de captación →
+            </Link>
+          )}
+        </Card>
+
+        {content.medicion && <Section label="Cómo sabremos si funcionó" value={content.medicion} />}
       </div>
     </main>
   );
@@ -394,6 +473,13 @@ function AdsSection({
     </div>
   );
 }
+
+const CHANNEL_LABEL: Record<string, string> = {
+  whatsapp: "WhatsApp",
+  formulario: "Formulario",
+  reservas: "Reservas",
+  web: "Página de venta",
+};
 
 function Section({ label, value }: { label: string; value: string }) {
   return (

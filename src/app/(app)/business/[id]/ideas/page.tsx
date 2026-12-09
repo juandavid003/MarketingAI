@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Brain, Target, Eye, Megaphone, CalendarDays } from "lucide-react";
+import { Brain, Eye, CalendarDays, Radar } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { getPageActivity } from "@/lib/pageActivity";
@@ -7,26 +7,31 @@ import { generateRealInsights } from "@/lib/realInsights";
 import { detectCountry, COUNTRY_NAME } from "@/lib/adLibrary";
 import { upcomingSeasonal, seasonalCampaignGoal } from "@/lib/seasonal";
 import { createCampaignFromObjective } from "../actions";
+import { scanOpportunities } from "../opportunity-actions";
+import { OPPORTUNITY_TYPE_LABEL, URGENCY_LABEL, type OpportunityScanContent } from "@/lib/opportunities";
+import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Notice, Section, GoalCampaignForm, InsightCard, CompetitorSummary } from "@/components/business/sections";
+import { Notice, Section, InsightCard, CompetitorSummary, AiRequired } from "@/components/business/sections";
 
-// Generador de ideas: where content starts — opportunities in the
-// business's own data, what works for competitors, and campaigns from a goal.
+// Etapa 1 · Detectar oportunidades: what to sell, which promotion to launch
+// and what to communicate — Claude's scan of everything the system knows,
+// the commercial dates coming up, competitors and the business's own data.
+// Every opportunity becomes a campaign (etapa 2) with one click.
 export default async function IdeasPage({
   params,
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ campaign_error?: string }>;
+  searchParams: Promise<{ campaign_error?: string; scan_error?: string }>;
 }) {
   const { id } = await params;
-  const { campaign_error: campaignError } = await searchParams;
+  const { campaign_error: campaignError, scan_error: scanError } = await searchParams;
   const { business } = await requireBusinessAccess(id);
 
-  const [connection, products, competitors, campaigns, ideaBatches] = await Promise.all([
+  const [connection, products, competitors, lastScan, ideaBatches] = await Promise.all([
     prisma.socialConnection.findUnique({ where: { businessId: id }, include: { pages: true } }),
     prisma.product.findMany({ where: { businessId: id } }),
     prisma.competitor.findMany({
@@ -34,31 +39,81 @@ export default async function IdeasPage({
       orderBy: { createdAt: "asc" },
       include: { _count: { select: { posts: true } } },
     }),
-    prisma.campaign.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" } }),
+    prisma.opportunityScan.findFirst({ where: { businessId: id }, orderBy: { createdAt: "desc" } }),
     prisma.competitorIdeaBatch.count({ where: { businessId: id } }),
   ]);
 
   const activity = connection ? await getPageActivity(connection.pages) : [];
   const insights = generateRealInsights(activity, products);
-  const aiConfigured = business.aiProvider != null;
+  const aiConfigured = business.aiApiKeyEncrypted != null;
   const country = detectCountry(business.location);
   const seasonal = upcomingSeasonal(country.code, business.location);
+  let scan: OpportunityScanContent | null = null;
+  try {
+    scan = lastScan ? (JSON.parse(lastScan.content) as OpportunityScanContent) : null;
+  } catch {
+    scan = null;
+  }
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
       <PageHeader
-        eyebrow={business.name}
-        title="Ideas y campañas"
-        description="De dónde salen tus próximos contenidos: lo que muestran tus datos, lo que le funciona a tu competencia y lo que quieres lograr."
+        eyebrow="1 · Detectar oportunidades"
+        title="Oportunidades"
+        description="Qué vender, qué promoción lanzar y qué necesita comunicar tu negocio: a partir de tu perfil, las fechas que vienen, tu competencia y lo que ya funcionó."
       />
 
       {campaignError && <Notice tone="danger">No se pudo crear la campaña: {campaignError}</Notice>}
+      {scanError && <Notice tone="danger">No se pudieron detectar oportunidades: {scanError}</Notice>}
 
-      <Section icon={Target} title="¿Qué quieres lograr?" className="mt-6">
-        <p className="text-sm text-muted">
-          Dile a la IA tu objetivo y te propone una campaña completa: concepto, oferta, piezas y CTA.
-        </p>
-        <GoalCampaignForm businessId={id} aiConfigured={aiConfigured} />
+      <Section
+        icon={Radar}
+        title="Lo que conviene hacer ahora"
+        className="mt-6"
+        actions={
+          aiConfigured ? (
+            <form action={scanOpportunities.bind(null, id)}>
+              <Button type="submit" size="sm" variant={scan ? "secondary" : "primary"}>
+                {scan ? "Volver a analizar" : "Detectar oportunidades"}
+              </Button>
+            </form>
+          ) : undefined
+        }
+      >
+        {!aiConfigured ? (
+          <AiRequired businessId={id} what="detectar oportunidades" />
+        ) : !scan ? (
+          <p className="text-sm text-muted">
+            Claude revisa tu perfil y productos, las fechas comerciales, lo que hace tu competencia y los resultados de tus
+            campañas, y te dice qué vender, qué promocionar y qué comunicar — cada oportunidad se convierte en campaña con
+            un clic.
+          </p>
+        ) : (
+          <>
+            {scan.resumen && <p className="text-sm">{scan.resumen}</p>}
+            <ul className="space-y-3">
+              {scan.oportunidades.map((o) => (
+                <li key={o.titulo}>
+                  <Card className="p-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="brand">{OPPORTUNITY_TYPE_LABEL[o.tipo]}</Badge>
+                      <Badge tone={o.urgencia === "esta_semana" ? "warning" : "neutral"}>{URGENCY_LABEL[o.urgencia]}</Badge>
+                    </div>
+                    <p className="mt-2 font-medium">{o.titulo}</p>
+                    <p className="mt-1 text-sm text-muted">{o.porQue}</p>
+                    <form action={createCampaignFromObjective.bind(null, id)} className="mt-3">
+                      <input type="hidden" name="goal" value={o.objetivo} />
+                      <Button type="submit" size="sm">
+                        Crear campaña: {o.objetivo.length > 60 ? `${o.objetivo.slice(0, 60)}…` : o.objetivo}
+                      </Button>
+                    </form>
+                  </Card>
+                </li>
+              ))}
+            </ul>
+            <p className="text-xs text-faint">Analizado el {lastScan!.createdAt.toLocaleDateString("es")} con {lastScan!.model}.</p>
+          </>
+        )}
       </Section>
 
       <Section icon={CalendarDays} title="Fechas que vienen" className="mt-10">
@@ -169,25 +224,6 @@ export default async function IdeasPage({
         )}
       </Section>
 
-      <Section icon={Megaphone} title="Campañas" className="mt-10">
-        {campaigns.length === 0 ? (
-          <EmptyState icon={Megaphone} title="Todavía no tienes campañas" description="Crea una desde tu objetivo o desde una oportunidad." />
-        ) : (
-          <ul className="divide-y divide-border">
-            {campaigns.map((campaign) => (
-              <li key={campaign.id}>
-                <Link
-                  href={`/business/${id}/campaigns/${campaign.id}`}
-                  className="flex items-center justify-between gap-3 py-3 hover:text-brand"
-                >
-                  <span className="font-medium">{campaign.title}</span>
-                  <span className="shrink-0 text-sm text-muted">{campaign.createdAt.toLocaleDateString("es")}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Section>
     </main>
   );
 }

@@ -1,13 +1,17 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
-import { decryptSecret } from "@/lib/crypto";
-import { analyzeVideoTranscript, type AiProvider } from "@/lib/ai";
+import { analyzeUploadedVideo } from "@/lib/ai";
+import { businessClaude } from "@/lib/claude";
+import { extractFrames } from "@/lib/frames";
 import { toAiBusiness } from "@/lib/businessContext";
-import { transcribeVideo, generateSrt } from "@/lib/whisper";
-import { getDurationSeconds, extractAudio, renderVerticalClip, extractThumbnail } from "@/lib/video";
+import { scriptTranscript, generateSrt } from "@/lib/transcript";
+import { probeMedia, detectSilences, keepIntervalsFromSilences } from "@/lib/videoEdit";
+import { renderVerticalClip, extractThumbnail } from "@/lib/video";
 import { storageKey, localPath, saveBuffer } from "@/lib/storage";
 
-// Background video pipeline: transcribe → analyze → render clip + thumbnail.
+// Background video pipeline: find the voice → Claude looks at frames and
+// picks the clip → render clip (+ subtitles if the owner typed what is said)
+// + thumbnail.
 //
 // Scheduled with next/server's after() from the upload action, so the upload
 // request returns immediately and this runs in the same Node process
@@ -44,44 +48,42 @@ export async function processVideoAsset(videoAssetId: string): Promise<void> {
     });
     const { business } = asset;
 
-    if (!business.aiProvider || !business.aiApiKeyEncrypted) {
-      throw new Error("Configura tu proveedor de IA antes de editar video.");
-    }
-    if (!business.openaiTranscriptionKeyEncrypted) {
-      throw new Error("Configura tu API key de OpenAI para transcripción antes de editar video.");
-    }
+    const ai = businessClaude(business);
+    if (!ai) throw new Error("Configura tu API key de Claude antes de editar video.");
 
     const originalDiskPath = localPath(asset.originalPath);
     const assetKey = (name: string) => storageKey(business.id, "videos", asset.id, name);
 
-    const durationSeconds = await getDurationSeconds(originalDiskPath);
+    const { durationSeconds, hasAudio } = await probeMedia(originalDiskPath);
     await prisma.videoAsset.update({ where: { id: asset.id }, data: { durationSeconds } });
 
-    const audioKey = assetKey("audio.mp3");
-    await extractAudio(originalDiskPath, localPath(audioKey));
-    const transcript = await transcribeVideo(
-      decryptSecret(business.openaiTranscriptionKeyEncrypted),
-      localPath(audioKey)
-    );
+    const speech = hasAudio
+      ? keepIntervalsFromSilences(await detectSilences(originalDiskPath, durationSeconds), durationSeconds)
+      : [];
+    const transcript = asset.spokenText?.trim() ? scriptTranscript(asset.spokenText, speech) : null;
 
     await prisma.videoAsset.update({
       where: { id: asset.id },
-      data: { transcript: JSON.stringify(transcript), status: "analyzing" },
+      data: { transcript: transcript ? JSON.stringify(transcript) : null, status: "analyzing" },
     });
 
-    const { content: analysis } = await analyzeVideoTranscript({
-      provider: business.aiProvider as AiProvider,
-      apiKey: decryptSecret(business.aiApiKeyEncrypted),
-      model: business.aiModel,
+    const frames = await extractFrames(originalDiskPath, durationSeconds, 16);
+    const { content: analysis } = await analyzeUploadedVideo({
+      ai,
       business: toAiBusiness(business),
-      transcriptSegments: transcript.segments,
+      frames,
+      speech,
+      spokenText: asset.spokenText,
       totalDurationSeconds: durationSeconds,
     });
 
     await prisma.videoAsset.update({ where: { id: asset.id }, data: { status: "rendering" } });
 
-    const srtKey = assetKey("clip.srt");
-    await saveBuffer(srtKey, Buffer.from(generateSrt(transcript.segments, analysis.startSeconds), "utf8"));
+    let srtKey: string | null = null;
+    if (transcript && transcript.segments.length > 0) {
+      srtKey = assetKey("clip.srt");
+      await saveBuffer(srtKey, Buffer.from(generateSrt(transcript.segments, analysis.startSeconds), "utf8"));
+    }
 
     const outputKey = assetKey("version-1.mp4");
     await renderVerticalClip({
@@ -89,7 +91,7 @@ export async function processVideoAsset(videoAssetId: string): Promise<void> {
       outputPath: localPath(outputKey),
       startSeconds: analysis.startSeconds,
       endSeconds: analysis.endSeconds,
-      srtPath: localPath(srtKey),
+      srtPath: srtKey ? localPath(srtKey) : undefined,
     });
 
     const thumbnailKey = assetKey("thumbnail.jpg");

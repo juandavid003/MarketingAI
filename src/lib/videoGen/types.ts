@@ -52,6 +52,9 @@ export interface VideoGenProvider {
   // Shown as suggestions; any model id the provider accepts can be typed.
   suggestedModels: { id: string; label: string }[];
   clampDuration(seconds: number, model: string): number;
+  // What this request will cost on the client's account (USD), or null if
+  // the provider can't say. Used for the monthly cap and Negocio → Consumo.
+  estimateUsd(req: VideoGenRequest, ctx: VideoGenContext): Promise<number | null>;
   generate(req: VideoGenRequest, ctx: VideoGenContext): Promise<VideoGenResult>;
 }
 

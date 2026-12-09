@@ -2,7 +2,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import { writeFile } from "fs/promises";
 import { ffmpegPath, ffprobePath } from "@/lib/video";
-import type { TranscriptSegment } from "@/lib/whisper";
+import type { TranscriptSegment } from "@/lib/transcript";
 
 // Editing primitives for assembling a video from scene takes:
 //   probe → detect silences → keep the spoken parts → normalize each take to
@@ -149,7 +149,7 @@ export function mapToCutTimeline(t: number, keep: Interval[]): number {
 
 export type Cue = { start: number; end: number; text: string; top?: boolean };
 
-// Whisper segments can be a whole sentence (~10 s): split them into short
+// Subtitle segments can be a whole sentence (~10 s): split them into short
 // cues (≤ maxWords), timing each chunk proportionally to its length.
 export function splitIntoCues(segments: TranscriptSegment[], maxWords = 6): Cue[] {
   const cues: Cue[] = [];

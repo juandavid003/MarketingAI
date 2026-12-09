@@ -34,15 +34,3 @@ export async function checkAnthropicKey(apiKey: string, model?: string | null): 
   const res = await get(model ? `${base}/${encodeURIComponent(model)}` : `${base}?limit=1`, headers);
   return interpret(res, "Anthropic", model);
 }
-
-export async function checkOpenAiKey(apiKey: string, model?: string | null): Promise<KeyCheck> {
-  const headers = { Authorization: `Bearer ${apiKey}` };
-  const base = "https://api.openai.com/v1/models";
-  const res = await get(model ? `${base}/${encodeURIComponent(model)}` : base, headers);
-  return interpret(res, "OpenAI", model);
-}
-
-export async function checkGeminiKey(apiKey: string): Promise<KeyCheck> {
-  const res = await get("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { "x-goog-api-key": apiKey });
-  return interpret(res, "Google (Gemini)");
-}

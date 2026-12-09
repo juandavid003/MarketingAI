@@ -1,19 +1,16 @@
 import "server-only";
-import { execFile } from "child_process";
-import { promisify } from "util";
 import { prisma } from "@/lib/prisma";
 import { shortErrorMessage } from "@/lib/errors";
 import { toAiBusiness } from "@/lib/businessContext";
-import { videoEditKeys } from "@/lib/aiCredentials";
-import { ffmpegPath, extractThumbnail } from "@/lib/video";
-import type { Transcript } from "@/lib/whisper";
+import { businessClaude } from "@/lib/claude";
+import { extractFrames } from "@/lib/frames";
+import { extractThumbnail } from "@/lib/video";
+import { scriptTranscript, type Transcript } from "@/lib/transcript";
 import {
   planVideoEdit,
   planCaption,
   clipKeepToCut,
   EDIT_PLATFORMS,
-  EDIT_PROVIDERS,
-  type EditProviderId,
 } from "@/lib/aiVideoEdit";
 import {
   renderNormalizedScene,
@@ -33,12 +30,10 @@ import {
 import { storageKey, localPath, ensureParentDir, saveBuffer, deleteStored } from "@/lib/storage";
 
 // Runs one "Editar con IA" request (VideoEdit row, created as "planning" by
-// the action): the chosen AI plans the edit → each cut is normalized to
+// the action): Claude, looking at frames, plans the edit → each cut is normalized to
 // 1080x1920 (pauses inside it removed if asked) → cuts joined in the AI's
 // order → subtitles, hook at the start, CTA at the end and logo burned in →
 // a new VideoVersion on the same VideoAsset, ready to publish.
-
-const execFileAsync = promisify(execFile);
 
 export const EDIT_STALL_AFTER_MS = 30 * 60 * 1000;
 
@@ -51,20 +46,8 @@ export function isEditStalled(edit: { status: string; updatedAt: Date }): boolea
 
 const VERTICAL = { width: 1080, height: 1920 };
 
-// Small proxy Gemini can watch inline: 360p, 2 fps, first 5 minutes.
-async function makeEditProxy(inputPath: string, outputPath: string): Promise<void> {
-  await execFileAsync(
-    ffmpegPath(),
-    [
-      "-y", "-i", inputPath, "-t", "300",
-      "-vf", "scale=-2:360,fps=2",
-      "-c:v", "libx264", "-preset", "veryfast", "-crf", "32", "-pix_fmt", "yuv420p",
-      "-c:a", "aac", "-b:a", "32k", "-ac", "1",
-      "-threads", "2", outputPath,
-    ],
-    { maxBuffer: 1024 * 1024 * 16 }
-  );
-}
+// Frames Claude looks at to choose the moments (spread over the video).
+const EDIT_FRAMES = 16;
 
 export async function runAiVideoEdit(editId: string): Promise<void> {
   let tmpPrefix: string | null = null;
@@ -75,48 +58,46 @@ export async function runAiVideoEdit(editId: string): Promise<void> {
     });
     const asset = edit.videoAsset;
     const { business } = asset;
-    const provider = edit.provider as EditProviderId;
-    if (!(provider in EDIT_PROVIDERS)) throw new Error("IA no soportada.");
     if (!(edit.platform in EDIT_PLATFORMS)) throw new Error("Red no soportada.");
     if (asset.originalDeletedAt) throw new Error("El video original ya se borró; vuelve a subirlo para editarlo.");
-    const apiKey = videoEditKeys(business)[provider];
-    if (!apiKey) throw new Error(`Falta la key de ${EDIT_PROVIDERS[provider].label} en Ajustes.`);
+    const ai = businessClaude(business);
+    if (!ai) throw new Error("Falta tu API key de Claude en Negocio → Claves y consumo.");
 
     const inputPath = localPath(asset.originalPath);
     const { durationSeconds, hasAudio } = await probeMedia(inputPath);
-    const transcript = asset.transcript ? (JSON.parse(asset.transcript) as Transcript) : null;
-    const segments = transcript?.segments ?? [];
+    const speechAll = hasAudio
+      ? keepIntervalsFromSilences(await detectSilences(inputPath, durationSeconds), durationSeconds)
+      : [];
+    // Words only when the owner typed them (old assets may have a Whisper
+    // transcript); otherwise the voice moments without text.
+    const saved = asset.transcript ? (JSON.parse(asset.transcript) as Transcript) : null;
+    const segments =
+      saved?.segments.length
+        ? saved.segments
+        : asset.spokenText?.trim()
+          ? scriptTranscript(asset.spokenText, speechAll).segments
+          : speechAll.map(([start, end]) => ({ start, end, text: "" }));
 
     const runId = edit.id.slice(-8);
     tmpPrefix = storageKey(business.id, "videos", asset.id, "edits", runId, "tmp");
     const outKey = (name: string) => storageKey(business.id, "videos", asset.id, "edits", runId, name);
 
     // 1) Plan.
-    let proxyPath: string | null = null;
-    if (provider === "gemini") {
-      const proxyKey = `${tmpPrefix}/proxy.mp4`;
-      await ensureParentDir(proxyKey);
-      await makeEditProxy(inputPath, localPath(proxyKey));
-      proxyPath = localPath(proxyKey);
-    }
+    const frames = await extractFrames(inputPath, Math.min(durationSeconds, 300), EDIT_FRAMES);
     const plan = await planVideoEdit({
-      provider,
-      apiKey,
+      ai,
       model: edit.model,
       business: toAiBusiness(business),
       platform: edit.platform,
       segments,
       durationSeconds,
       instructions: edit.instructions,
-      proxyPath,
+      frames,
     });
     await prisma.videoEdit.update({ where: { id: edit.id }, data: { status: "rendering", plan: JSON.stringify(plan) } });
 
     // 2) Render each cut (optionally without its pauses) and its subtitles.
-    const speech =
-      edit.removeSilences && hasAudio
-        ? keepIntervalsFromSilences(await detectSilences(inputPath, durationSeconds), durationSeconds)
-        : null;
+    const speech = edit.removeSilences && hasAudio ? speechAll : null;
     const cutPaths: string[] = [];
     const cues: Cue[] = [];
     let offset = 0;
@@ -132,7 +113,7 @@ export async function runAiVideoEdit(editId: string): Promise<void> {
             offsetSeconds: offset,
             lengthSeconds: Math.min(rendered, totalLength(keep) + 0.1),
             keep,
-            segments,
+            segments: segments.filter((seg) => seg.text),
             onScreenText: "",
           },
         ])
@@ -169,7 +150,7 @@ export async function runAiVideoEdit(editId: string): Promise<void> {
       const version = await tx.videoVersion.create({
         data: {
           videoAssetId: asset.id,
-          label: `${EDIT_PROVIDERS[provider].label} · ${EDIT_PLATFORMS[edit.platform].label}`,
+          label: `Claude · ${EDIT_PLATFORMS[edit.platform].label}`,
           outputPath: finalKey,
           thumbnailPath: thumbKey,
           hook: plan.hook || null,

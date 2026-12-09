@@ -45,36 +45,26 @@ model Business {
   businessGoals    String? // objetivos comerciales
   conversionGoal   String? // qué cuenta como conversión
 
-  // AI provider chosen by this business's owner, with their own API key
-  // (encrypted, see lib/crypto.ts) — never a key belonging to the platform.
-  aiProvider        String?
+  // Claude (Anthropic) key of this business's owner, encrypted (see
+  // lib/crypto.ts) — never a key belonging to the platform. Claude does all
+  // the text, strategy and review work (lib/claude.ts); aiModel overrides
+  // the default model.
   aiApiKeyEncrypted String?
   aiModel           String?
   aiConfiguredAt    DateTime?
 
-  // Separate from aiApiKeyEncrypted: transcription (Whisper) is only offered
-  // by OpenAI, regardless of which provider is chosen for text generation.
-  openaiTranscriptionKeyEncrypted String?
-
-  // Same idea for image generation (GPT Image), only offered by OpenAI.
-  // When aiProvider is already "openai", aiApiKeyEncrypted is reused instead
-  // of requiring this — see resolveOpenAiImageKey in actions.ts.
-  openaiImageKeyEncrypted String?
-
-  // Google Gemini key for the visual review of scene takes (it watches the
-  // video: framing, light, focus, movement). Optional, client-owned.
-  geminiApiKeyEncrypted String?
+  // Monthly spending caps the client sets for each of their own accounts
+  // (USD, estimated from AiUsageEvent). null = no cap.
+  claudeMonthlyCapUsd     Float?
+  higgsfieldMonthlyCapUsd Float?
 
   // Brand logo (storage key), overlaid on assembled videos.
   logoPath String?
 
-  // AI video generation for scenes the owner doesn't record (lib/videoGen).
-  // Each provider runs on a key saved elsewhere (Gemini → geminiApiKey,
-  // OpenAI → any OpenAI key) except Higgsfield, which has its own
-  // (Higgsfield's is "KEY_ID:KEY_SECRET"). videoAiProvider
-  // is the preferred one (null = follow the per-scene recommendation);
-  // videoAiModels is JSON {providerId: modelId} — a new model is a settings
-  // change, not a migration.
+  // Higgsfield (video scenes and images, lib/videoGen + lib/higgsfieldImage),
+  // the client's own key as "KEY_ID:KEY_SECRET". videoAiProvider is the
+  // preferred video provider (null = automatic); videoAiModels is JSON
+  // {providerId: modelId} — a new model is a settings change, not a migration.
   videoAiProvider    String?
   higgsfieldApiKeyEncrypted String?
   videoAiModels      String?
@@ -97,6 +87,8 @@ model Business {
   publishJobs       PublishJob[]
   members           BusinessMember[]
   assistantMessages AssistantMessage[]
+  aiUsageEvents     AiUsageEvent[]
+  opportunityScans  OpportunityScan[]
 }
 
 // name is a free-text search term, matched against the public Meta Ad
@@ -373,19 +365,23 @@ model VideoAsset {
   // The uploaded original is deleted some days after the edit is ready
   // (lib/jobs/storageCleanup.ts); the rendered versions stay.
   originalDeletedAt DateTime?
+  // What is said in an uploaded video, typed by the owner (optional): it
+  // becomes the subtitles. Claude can't hear audio, so without it the video
+  // is edited by what is seen and by where the voice is.
+  spokenText        String?
 
   versions VideoVersion[]
   aiEdits  VideoEdit[]
 }
 
-// An "edit with AI" request on an uploaded video: the chosen AI (Claude,
-// OpenAI, Gemini) plans the cuts, on-screen hook/CTA and the post text for
+// An "edit with AI" request on an uploaded video: Claude, looking at frames
+// of the video, plans the cuts, on-screen hook/CTA and the post text for
 // one network; lib/jobs/aiVideoEdit.ts renders it into a new VideoVersion.
 model VideoEdit {
   id             String     @id @default(cuid())
   videoAsset     VideoAsset @relation(fields: [videoAssetId], references: [id], onDelete: Cascade)
   videoAssetId   String
-  provider       String // anthropic | openai | gemini
+  provider       String // anthropic (older rows: openai | gemini)
   model          String
   platform       String // instagram | tiktok | youtube | facebook
   instructions   String?
@@ -802,4 +798,38 @@ model AssistantMessage {
   createdAt  DateTime @default(now())
 
   @@index([businessId, userId, createdAt])
+}
+
+// One call to Claude or one generation on Higgsfield, on the client's own
+// key (lib/aiUsage.ts). Feeds Negocio → Consumo and the monthly caps.
+model AiUsageEvent {
+  id               String   @id @default(cuid())
+  business         Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId       String
+  provider         String // claude | higgsfield
+  feature          String // see USAGE_FEATURES
+  model            String
+  inputTokens      Int      @default(0)
+  outputTokens     Int      @default(0)
+  cacheReadTokens  Int      @default(0)
+  cacheWriteTokens Int      @default(0)
+  units            Float    @default(0) // Higgsfield: seconds of video or images
+  costUsd          Float
+  createdAt        DateTime @default(now())
+
+  @@index([businessId, createdAt])
+}
+
+// "Detectar oportunidades" (etapa 1): what Claude proposes to sell, promote
+// and communicate, from the profile, products, upcoming dates, competitors
+// and past results. JSON OpportunityScanContent (lib/opportunities.ts).
+model OpportunityScan {
+  id         String   @id @default(cuid())
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId String
+  model      String
+  content    String
+  createdAt  DateTime @default(now())
+
+  @@index([businessId, createdAt])
 }

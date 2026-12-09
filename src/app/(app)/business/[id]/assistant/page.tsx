@@ -13,7 +13,7 @@ import { askAssistant, clearConversation } from "./actions";
 export default async function AssistantPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, business, role } = await requireBusinessAccess(id);
-  const hasAi = Boolean(business.aiProvider && business.aiApiKeyEncrypted);
+  const hasAi = business.aiApiKeyEncrypted != null;
 
   const [latest, data] = await Promise.all([
     prisma.assistantMessage.findMany({

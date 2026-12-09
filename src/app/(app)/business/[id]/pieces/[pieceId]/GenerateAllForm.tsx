@@ -23,7 +23,7 @@ export function GenerateAllForm({
   pieceId: string;
   providers: { id: string; label: string; available: boolean }[];
   defaultProvider: string | null;
-  textAi: string | null; // "Claude" | "OpenAI" | null
+  textAi: string | null; // "Claude" | null
   sceneCount: number;
   missingCount: number; // scenes without a usable take
 }) {

@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { decryptToken } from "@/lib/crypto";
-import { businessAi } from "@/lib/aiCredentials";
+import { businessClaude } from "@/lib/claude";
 import { toAiBusiness } from "@/lib/businessContext";
 import { generateCompetitorIdeas, type CompetitorPostInput } from "@/lib/contentAi";
 import { interactions } from "@/lib/competitorStats";
@@ -207,7 +207,7 @@ export async function generateIdeasFromCompetitors(businessId: string) {
     where: { id: businessId },
     include: { products: true, competitors: { include: { posts: true } } },
   });
-  const ai = businessAi(business);
+  const ai = businessClaude(business);
   if (!ai) back(businessId, { error: "Configura tu proveedor de IA para generar ideas." });
 
   // Best-performing first; manual posts without metrics go after.
@@ -238,7 +238,7 @@ export async function generateIdeasFromCompetitors(businessId: string) {
   try {
     const { content, resolvedModel } = await generateCompetitorIdeas(ai, toAiBusiness(business), posts);
     await prisma.competitorIdeaBatch.create({
-      data: { businessId, provider: ai.provider, model: resolvedModel, content: JSON.stringify(content) },
+      data: { businessId, provider: "anthropic", model: resolvedModel, content: JSON.stringify(content) },
     });
   } catch (err) {
     back(businessId, { error: err instanceof Error ? err.message.slice(0, 300) : "Error al generar ideas." });

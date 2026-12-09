@@ -76,7 +76,7 @@ export default async function ContentPiecePage({
   // provider from Settings wins when it's usable.
   const availableVideo = availableVideoProviderIds(business);
   const providerIds = VIDEO_PROVIDERS.map((p) => p.id);
-  const textAi = business.aiProvider === "anthropic" ? "Claude" : business.aiProvider === "openai" ? "OpenAI" : null;
+  const textAi = business.aiApiKeyEncrypted ? "Claude" : null;
   const aiChoicesFor = (scene: (typeof content.escenas)[number]) => {
     const rec = recommendProvider({ scene, platforms: business.mainPlatforms, available: availableVideo, providerIds });
     const preferred =

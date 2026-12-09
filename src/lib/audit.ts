@@ -12,6 +12,8 @@ import { prisma } from "@/lib/prisma";
 export type AuditAction =
   | "ai_key.updated"
   | "ai_key.cleared"
+  | "ai_model.updated"
+  | "usage_caps.updated"
   | "transcription_key.cleared"
   | "image_key.cleared"
   | "gemini_key.updated"
@@ -81,8 +83,10 @@ export async function audit(event: {
 }
 
 export const AUDIT_LABEL: Record<string, string> = {
-  "ai_key.updated": "Configuró la IA (proveedor/API key)",
-  "ai_key.cleared": "Quitó la API key de IA",
+  "ai_key.updated": "Guardó la API key de Claude",
+  "ai_key.cleared": "Quitó la API key de Claude",
+  "ai_model.updated": "Cambió el modelo de Claude",
+  "usage_caps.updated": "Cambió los topes de consumo",
   "transcription_key.cleared": "Quitó la key de transcripción",
   "image_key.cleared": "Quitó la key de imágenes",
   "gemini_key.updated": "Guardó la key de Gemini",

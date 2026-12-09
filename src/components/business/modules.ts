@@ -1,24 +1,22 @@
 import {
   LayoutDashboard,
-  Lightbulb,
+  Radar,
   Clapperboard,
-  CalendarDays,
-  BarChart3,
-  Sparkles,
+  Send,
+  TrendingUp,
   Building2,
   type LucideIcon,
 } from "lucide-react";
 
-// The app is organized in a few modules, always inside the business selected
-// in the sidebar. A module groups related pages as tabs, so the sidebar stays
-// short and each job has one home:
+// The app follows the marketing cycle of the business, in four stages, always
+// inside the business selected in the sidebar. A stage groups its pages as
+// tabs, so the sidebar stays short and each job has one home:
 //
-//   Ideas       → ideas, competencia            (what to make)
-//   Contenido   → guiones, creativos, videos    (make it)
-//   Calendario  → calendario, publicaciones     (when and where it goes out)
-//   Resultados  → resultados, leads, enlaces    (what it brought)
-//   Asistente                                   (ask about all of it)
-//   Negocio     → perfil, IA, conexiones, equipo
+//   1 Detectar oportunidades → oportunidades, competencia       (what to sell, what to say)
+//   2 Crear campañas         → campañas, guiones, creativos, videos (make it)
+//   3 Distribuir y captar    → calendario, publicaciones, enlaces y WhatsApp, leads
+//   4 Aprender y optimizar   → resultados, asistente            (what worked, what next)
+//   Negocio                  → perfil, claves y consumo, conexiones, equipo
 //
 // Each tab owns a route under /business/[id]/<path>; `owns` lists the other
 // first segments that belong to it (detail pages). URLs never changed when
@@ -35,6 +33,7 @@ export type TabDef = {
 export type ModuleDef = {
   key: string;
   label: string;
+  step?: number; // position in the marketing cycle (1-4)
   icon: LucideIcon;
   description: string;
   tabs: TabDef[];
@@ -44,67 +43,61 @@ export const OVERVIEW: ModuleDef = {
   key: "overview",
   label: "Resumen",
   icon: LayoutDashboard,
-  description: "Estado del negocio y próximos pasos.",
+  description: "¿Qué quieres conseguir esta semana? Estado del ciclo y próximos pasos.",
   tabs: [{ key: "overview", label: "Resumen", path: "" }],
 };
 
 export const MODULE_GROUPS: { label: string; modules: ModuleDef[] }[] = [
   {
-    label: "Crear",
+    label: "Ciclo de marketing",
     modules: [
       {
-        key: "ideas",
-        label: "Ideas",
-        icon: Lightbulb,
-        description: "Campañas desde un objetivo, fechas que vienen, oportunidades en tus datos y lo que le funciona a tu competencia.",
+        key: "opportunities",
+        step: 1,
+        label: "Detectar oportunidades",
+        icon: Radar,
+        description: "Qué vender, qué promoción lanzar y qué comunicar: fechas que vienen, tus datos y lo que le funciona a tu competencia.",
         tabs: [
-          { key: "ideas", label: "Ideas y campañas", path: "ideas", owns: ["campaigns"] },
+          { key: "ideas", label: "Oportunidades", path: "ideas" },
           { key: "competitors", label: "Competencia", path: "competitors" },
         ],
       },
       {
-        key: "content",
-        label: "Contenido",
+        key: "create",
+        step: 2,
+        label: "Crear campañas",
         icon: Clapperboard,
-        description: "Guiones por escenas, grabados o generados con IA, armados en video y multiplicados en creativos.",
+        description: "Campañas desde un objetivo, guiones por escenas, videos grabados o generados con IA y creativos para cada público.",
         tabs: [
+          { key: "campaigns", label: "Campañas", path: "campaigns" },
           { key: "copywriter", label: "Guiones", path: "copywriter", owns: ["pieces"] },
           { key: "distribution", label: "Creativos", path: "distribution" },
           { key: "videos", label: "Videos", path: "videos" },
         ],
       },
       {
-        key: "calendar",
-        label: "Calendario",
-        icon: CalendarDays,
-        description: "Qué sale cada día en cada red, y la cola de publicaciones a Facebook e Instagram.",
+        key: "distribute",
+        step: 3,
+        label: "Distribuir y captar",
+        icon: Send,
+        description: "Publica en cada red y lleva a la gente a WhatsApp, formularios o reservas con enlaces medibles.",
         tabs: [
           { key: "calendar", label: "Calendario", path: "calendar" },
           { key: "publishing", label: "Publicaciones", path: "publishing" },
+          { key: "links", label: "Enlaces y WhatsApp", path: "links" },
+          { key: "leads", label: "Leads", path: "leads" },
         ],
       },
-    ],
-  },
-  {
-    label: "Medir",
-    modules: [
       {
-        key: "results",
-        label: "Resultados",
-        icon: BarChart3,
-        description: "Clientes y ventas separados de las métricas de las redes, con los leads y enlaces que los trajeron.",
+        key: "learn",
+        step: 4,
+        label: "Aprender y optimizar",
+        icon: TrendingUp,
+        description: "Qué campañas traen consultas, reservas y ventas, y qué hacer después; el asistente responde con tus datos.",
         tabs: [
           { key: "results", label: "Resultados", path: "results" },
-          { key: "leads", label: "Leads", path: "leads" },
-          { key: "links", label: "Enlaces y códigos", path: "links" },
+          { key: "assistant", label: "Asistente", path: "assistant" },
         ],
-      },
-      {
-        key: "assistant",
-        label: "Asistente",
-        icon: Sparkles,
-        description: "Pregunta qué funciona y qué hacer; responde con tus datos y cita cada cifra.",
-        tabs: [{ key: "assistant", label: "Asistente", path: "assistant" }],
       },
     ],
   },
@@ -115,10 +108,10 @@ export const MODULE_GROUPS: { label: string; modules: ModuleDef[] }[] = [
         key: "business",
         label: "Negocio",
         icon: Building2,
-        description: "Perfil, IA, conexiones y equipo.",
+        description: "Perfil del negocio, claves y consumo de IA, conexiones y equipo.",
         tabs: [
           { key: "profile", label: "Perfil", path: "profile" },
-          { key: "settings", label: "Inteligencia artificial", path: "settings", ownerOnly: true },
+          { key: "settings", label: "Claves y consumo", path: "settings", ownerOnly: true },
           { key: "connections", label: "Conexiones", path: "connections", ownerOnly: true },
           { key: "team", label: "Equipo", path: "team", ownerOnly: true },
         ],

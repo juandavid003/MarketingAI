@@ -19,6 +19,7 @@ type Status = {
   status: "queued" | "in_progress" | "completed" | "failed" | "nsfw" | "canceled";
   error?: string;
   video?: { url?: string };
+  images?: { url?: string }[];
 };
 
 // Each model family takes slightly different fields; Higgsfield validates
@@ -83,49 +84,93 @@ export const higgsfieldProvider: VideoGenProvider = {
 
   clampDuration: (seconds, model) => durationFor(model, seconds),
 
+  estimateUsd: (req, { apiKey, model, signal }) => higgsfieldEstimate(apiKey, model, higgsfieldBody(req, model), signal),
+
   async generate(req, { apiKey, model, signal }) {
-    const path = model.trim().replace(/^\/+/, "");
-    const validPath = /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)+$/.test(path) && !path.split("/").some((part) => /^\.+$/.test(part));
-    if (!validPath) {
-      throw new VideoGenError(`"${model}" no parece un modelo de Higgsfield (ej. bytedance/seedance-2.0/text-to-video).`);
-    }
-    const auth = { Authorization: `Key ${apiKey}` };
-
-    const submit = await fetch(`${API}/${path}`, {
-      method: "POST",
-      headers: { ...auth, "content-type": "application/json" },
-      body: JSON.stringify(higgsfieldBody(req, path)),
-      signal,
-      cache: "no-store",
-    });
-    if (!submit.ok) throw await higgsfieldError(submit);
-    const job = (await submit.json()) as Submit;
-    if (!job.request_id) throw new VideoGenError("Higgsfield no aceptó la solicitud (no devolvió un id).");
-    const statusUrl = job.status_url?.startsWith(`${API}/`) ? job.status_url : `${API}/requests/${encodeURIComponent(job.request_id)}/status`;
-
-    // Backoff recommended by the docs: 2 s growing ×1.5 up to 10 s.
-    let wait = 2_000;
-    for (;;) {
-      await sleep(wait, signal);
-      wait = Math.min(10_000, Math.round(wait * 1.5));
-      const res = await fetch(statusUrl, { headers: auth, signal, cache: "no-store" });
-      if (res.status >= 500) continue; // transient; status GETs are safe to retry
-      if (!res.ok) throw await higgsfieldError(res);
-      const status = (await res.json()) as Status;
-      if (status.status === "queued" || status.status === "in_progress") continue;
-      if (status.status === "nsfw") {
-        throw new VideoGenError("Higgsfield bloqueó la escena por contenido sensible. Cambia la descripción y vuelve a intentar (no se cobra).");
-      }
-      if (status.status === "failed") {
-        throw new VideoGenError(`Higgsfield no pudo generar el video${status.error ? `: ${status.error}` : ""}. No se cobra.`);
-      }
-      if (status.status === "canceled") throw new VideoGenError("La generación se canceló en Higgsfield.");
-      if (!status.video?.url) throw new VideoGenError("Higgsfield terminó pero no devolvió un video.");
-      // The file URL is public (CDN): never send our key there.
-      return { data: await download(status.video.url, {}, signal), mimeType: "video/mp4" };
-    }
+    const status = await higgsfieldRun(apiKey, model, higgsfieldBody(req, modelPath(model)), signal);
+    if (!status.video?.url) throw new VideoGenError("Higgsfield terminó pero no devolvió un video.");
+    // The file URL is public (CDN): never send our key there.
+    return { data: await download(status.video.url, {}, signal), mimeType: "video/mp4" };
   },
 };
+
+export function modelPath(model: string): string {
+  const path = model.trim().replace(/^\/+/, "");
+  const validPath = /^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_.-]+)+$/.test(path) && !path.split("/").some((part) => /^\.+$/.test(part));
+  if (!validPath) {
+    throw new VideoGenError(`"${model}" no parece un modelo de Higgsfield (ej. bytedance/seedance-2.0/text-to-video).`);
+  }
+  return path;
+}
+
+// POST /estimate/<model> with the same body → { usd: "0.094" }: the price
+// for this account. null when Higgsfield can't say (never blocks the work).
+export async function higgsfieldEstimate(
+  apiKey: string,
+  model: string,
+  body: Record<string, unknown>,
+  signal?: AbortSignal
+): Promise<number | null> {
+  try {
+    const res = await fetch(`${API}/estimate/${modelPath(model)}`, {
+      method: "POST",
+      headers: { Authorization: `Key ${apiKey}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: signal ?? AbortSignal.timeout(15_000),
+      cache: "no-store",
+    });
+    if (!res.ok) return null;
+    const json = (await res.json()) as { usd?: string | number };
+    const usd = Number(json.usd);
+    return Number.isFinite(usd) && usd >= 0 ? usd : null;
+  } catch {
+    return null;
+  }
+}
+
+// Submit → poll until done. Shared by video (video.url) and image
+// (images[0].url) models.
+export async function higgsfieldRun(
+  apiKey: string,
+  model: string,
+  body: Record<string, unknown>,
+  signal?: AbortSignal
+): Promise<Status> {
+  const path = modelPath(model);
+  const auth = { Authorization: `Key ${apiKey}` };
+
+  const submit = await fetch(`${API}/${path}`, {
+    method: "POST",
+    headers: { ...auth, "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+    cache: "no-store",
+  });
+  if (!submit.ok) throw await higgsfieldError(submit);
+  const job = (await submit.json()) as Submit;
+  if (!job.request_id) throw new VideoGenError("Higgsfield no aceptó la solicitud (no devolvió un id).");
+  const statusUrl = job.status_url?.startsWith(`${API}/`) ? job.status_url : `${API}/requests/${encodeURIComponent(job.request_id)}/status`;
+
+  // Backoff recommended by the docs: 2 s growing ×1.5 up to 10 s.
+  let wait = 2_000;
+  for (;;) {
+    await sleep(wait, signal);
+    wait = Math.min(10_000, Math.round(wait * 1.5));
+    const res = await fetch(statusUrl, { headers: auth, signal, cache: "no-store" });
+    if (res.status >= 500) continue; // transient; status GETs are safe to retry
+    if (!res.ok) throw await higgsfieldError(res);
+    const status = (await res.json()) as Status;
+    if (status.status === "queued" || status.status === "in_progress") continue;
+    if (status.status === "nsfw") {
+      throw new VideoGenError("Higgsfield bloqueó la solicitud por contenido sensible. Cambia la descripción y vuelve a intentar (no se cobra).");
+    }
+    if (status.status === "failed") {
+      throw new VideoGenError(`Higgsfield no pudo generarlo${status.error ? `: ${status.error}` : ""}. No se cobra.`);
+    }
+    if (status.status === "canceled") throw new VideoGenError("La generación se canceló en Higgsfield.");
+    return status;
+  }
+}
 
 // 403 means two things on Higgsfield: no balance, or a disabled/expired key.
 async function higgsfieldError(res: Response): Promise<VideoGenError> {

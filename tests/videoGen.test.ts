@@ -98,11 +98,11 @@ describe("recommendation", () => {
   });
 
   it("marks which recommended jobs the business can already do", () => {
-    const s = stackStatus({ anthropic: true, openai: true, gemini: false, higgsfield: false });
-    expect(s.find((r) => r.job.startsWith("Guiones"))?.ready).toBe(true);
-    expect(s.find((r) => r.job.startsWith("Revisión visual"))?.ready).toBe(false);
-    expect(s.find((r) => r.job.includes("video"))?.ready).toBe(false);
-    expect(stackStatus({ anthropic: true, openai: false, gemini: false, higgsfield: true }).find((r) => r.job.includes("video"))?.ready).toBe(true);
+    const s = stackStatus({ anthropic: true, higgsfield: false });
+    expect(s.find((r) => r.job.startsWith("Estrategia"))?.ready).toBe(true);
+    expect(s.find((r) => r.job.startsWith("Revisión de tomas"))?.ready).toBe(true);
+    expect(s.find((r) => r.job.startsWith("Escenas de video"))?.ready).toBe(false);
+    expect(stackStatus({ anthropic: true, higgsfield: true }).find((r) => r.job.startsWith("Escenas de video"))?.ready).toBe(true);
   });
 });
 

@@ -236,6 +236,7 @@ function ModuleLink({
 }) {
   return (
     <NavLink href={moduleHref(businessId, mod, role)} icon={mod.icon} active={active}>
+      {mod.step != null && <span className="mr-1 text-xs tabular-nums text-faint">{mod.step}.</span>}
       {mod.label}
     </NavLink>
   );

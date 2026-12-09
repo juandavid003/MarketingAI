@@ -54,7 +54,7 @@ export default async function CopywriterPage({
           </Link>
           .
         </p>
-        <PieceBriefForm businessId={id} aiConfigured={business.aiProvider != null} />
+        <PieceBriefForm businessId={id} aiConfigured={business.aiApiKeyEncrypted != null} />
       </Card>
 
       <h2 className="mt-10 text-lg font-semibold">Guiones</h2>

@@ -16,13 +16,13 @@ export default async function UploadVideoPage({
 
   const business = await prisma.business.findUnique({
     where: { id },
-    select: { id: true, name: true, aiProvider: true, openaiTranscriptionKeyEncrypted: true },
+    select: { id: true, name: true, aiApiKeyEncrypted: true },
   });
   if (!business) {
     notFound();
   }
 
-  const missingConfig = !business.aiProvider || !business.openaiTranscriptionKeyEncrypted;
+  const missingConfig = !business.aiApiKeyEncrypted;
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
@@ -30,14 +30,14 @@ export default async function UploadVideoPage({
         backHref={`/business/${business.id}/videos`}
         backLabel="Volver a Videos"
         title="Editar video con IA"
-        description="Sube un video grabado con el celular. La IA transcribe el audio, elige el mejor fragmento, sugiere un hook y un CTA, y genera un clip vertical (9:16) con subtítulos quemados y thumbnail."
+        description="Sube un video grabado con el celular. Claude mira el video, elige el mejor fragmento, sugiere un hook y un CTA, y genera un clip vertical (9:16) con thumbnail — y subtítulos si escribes lo que se dice."
       />
 
       {missingConfig ? (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
-          Falta configurar tu proveedor de IA y/o tu key de OpenAI para transcripción.{" "}
+          Falta tu API key de Claude.{" "}
           <Link href={`/business/${business.id}/settings`} className="underline">
-            Configúralos aquí
+            Agrégala aquí
           </Link>
           .
         </div>

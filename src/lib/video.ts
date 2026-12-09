@@ -86,13 +86,6 @@ export async function renderVerticalClip(input: {
   await execFileAsync(ffmpegPath(), args, { maxBuffer: 1024 * 1024 * 64 });
 }
 
-// OpenAI's transcription endpoint caps requests at 25MB; a compressed
-// audio-only track keeps us well under that even for longer clips.
-export async function extractAudio(inputPath: string, outputPath: string): Promise<void> {
-  const args = ["-y", "-i", inputPath, "-vn", "-c:a", "libmp3lame", "-b:a", "96k", outputPath];
-  await execFileAsync(ffmpegPath(), args, { maxBuffer: 1024 * 1024 * 16 });
-}
-
 export async function extractThumbnail(input: {
   inputPath: string;
   outputPath: string;

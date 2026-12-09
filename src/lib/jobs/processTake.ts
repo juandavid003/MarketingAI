@@ -1,27 +1,24 @@
 import "server-only";
 import { prisma } from "@/lib/prisma";
 import { shortErrorMessage } from "@/lib/errors";
-import { toAiBusiness } from "@/lib/businessContext";
-import { businessAi, transcriptionKey } from "@/lib/aiCredentials";
+import { businessClaude } from "@/lib/claude";
 import {
-  reviewTakeWithAi,
   wholeScriptScene,
   FULL_TAKE_SLOT,
   type GeneratedContentPiece,
   type PieceScene,
 } from "@/lib/contentAi";
-import { decryptSecret } from "@/lib/crypto";
 import { languageLabel } from "@/lib/businessContext";
-import { makeReviewProxy, reviewTakeVisually } from "@/lib/visualReview";
+import { reviewTakeVisually } from "@/lib/visualReview";
 import { parseStrategy, estimateSpeechSeconds } from "@/lib/distribution";
 import { ruleBasedReview, mergeVisual, type TakeReview } from "@/lib/takeReview";
-import { transcribeVideo, type Transcript } from "@/lib/whisper";
-import { extractAudio } from "@/lib/video";
+import { scriptTranscript, type Transcript } from "@/lib/transcript";
 import { probeMedia, detectSilences, keepIntervalsFromSilences, totalLength, type Interval } from "@/lib/videoEdit";
-import { localPath, siblingKey } from "@/lib/storage";
+import { localPath } from "@/lib/storage";
 
 // Background job for one uploaded scene take (scheduled with after()):
-//   probe → find silences → transcribe (if a Whisper key exists) → review.
+//   probe → find silences → subtitles from the script → review (rules, and
+//   Claude looking at frames when the business has a Claude key).
 // The take ends "ready" with a verdict; it never blocks the owner from
 // assembling — a "rerecord" verdict is advice, shown with its reasons.
 
@@ -78,53 +75,29 @@ export async function processSceneTake(takeId: string): Promise<void> {
     }
     const keptSeconds = totalLength(keep);
 
-    // Transcript drives subtitles and the audio review. Optional: without a
-    // Whisper key the video still assembles, just without subtitles.
+    // Subtitles come from the words we already know: the script line (or
+    // the narration of an AI scene), laid over where the voice is.
+    const spoken = (take.source === "ai" ? take.aiNarration : null) || scene.queDecir;
     let transcript: Transcript | null = null;
-    const whisperKey = transcriptionKey(business);
-    if (hasAudio && speechSeconds >= 0.5 && whisperKey) {
-      const audioKey = siblingKey(take.originalPath, "audio.mp3");
-      await extractAudio(originalDisk, localPath(audioKey));
-      transcript = await transcribeVideo(whisperKey, localPath(audioKey));
+    if (hasAudio && speechSeconds >= 0.5 && spoken.trim()) {
+      transcript = scriptTranscript(spoken, keep);
     }
 
     let review: TakeReview = ruleBasedReview({ scene, hasAudio, takeSeconds: durationSeconds, keptSeconds, speechSeconds });
 
-    const ai = businessAi(business);
-    if (ai && transcript && scene.queDecir.trim() && review.verdict === "ok") {
+    // Visual check: Claude looks at frames of the take. AI-generated scenes
+    // skip it (Higgsfield already rendered what the prompt asked for).
+    const ai = businessClaude(business);
+    if (ai && take.source !== "ai") {
       try {
-        const aiReview = await reviewTakeWithAi(ai, toAiBusiness(business), {
-          scene,
-          transcriptText: transcript.text,
-          takeSeconds: durationSeconds,
-          speechSeconds,
-        });
-        review = {
-          ...review,
-          verdict: aiReview.veredicto === "regrabar" ? "rerecord" : "ok",
-          reasons: aiReview.veredicto === "regrabar" ? aiReview.motivos : [],
-          notes: aiReview.veredicto === "ok" ? [...review.notes, ...aiReview.motivos] : review.notes,
-          tip: aiReview.consejo,
-          checkedBy: "rules+audio_ai",
-        };
-      } catch (err) {
-        // The AI check is a bonus; a failure here must not fail the take.
-        console.error(`[processSceneTake ${takeId}] AI review failed`, err);
-      }
-    }
-
-    // Visual check with the client's Gemini key (it sees the image).
-    if (business.geminiApiKeyEncrypted) {
-      try {
-        const proxyKey = siblingKey(take.originalPath, "review-proxy.mp4");
-        await makeReviewProxy(originalDisk, localPath(proxyKey));
         const visual = await reviewTakeVisually({
-          apiKey: decryptSecret(business.geminiApiKeyEncrypted),
-          proxyPath: localPath(proxyKey),
+          ai,
+          inputPath: originalDisk,
+          durationSeconds,
           scene,
           language: languageLabel(business.contentLanguage),
         });
-        review = mergeVisual(review, visual);
+        review = { ...mergeVisual(review, visual), checkedBy: "rules+visual_ai" };
       } catch (err) {
         console.error(`[processSceneTake ${takeId}] visual review failed`, err);
         review = { ...review, notes: [...review.notes, "No se pudo hacer la revisión visual de esta toma."] };

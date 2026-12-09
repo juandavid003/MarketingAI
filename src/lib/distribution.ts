@@ -1,4 +1,5 @@
-import { callProvider, extractJson, resolveModel } from "@/lib/ai";
+import { askClaude, extractJson } from "@/lib/claude";
+import { resolveClaudeModel } from "@/lib/aiUsage";
 import { formatBusinessContext, languageInstruction, type AiBusinessContext } from "@/lib/businessContext";
 import { purposeLabel, type AiCredentials, type GeneratedContentPiece } from "@/lib/contentAi";
 
@@ -265,11 +266,11 @@ export async function generateDistributionStrategy(
   piece: GeneratedContentPiece
 ): Promise<DistributionStrategy> {
   const platforms = planPlatforms(business.mainPlatforms);
-  const resolvedModel = resolveModel(ai.provider, ai.model);
-  const raw = await callProvider(ai.provider, ai.apiKey, resolvedModel, buildStrategyPrompt(business, piece, platforms), 5000);
+  const resolvedModel = resolveClaudeModel(ai.model);
+  const raw = await askClaude(ai, { feature: "distribution", prompt: buildStrategyPrompt(business, piece, platforms), maxTokens: 5000 });
   return {
     ...validateStrategy(extractJson(raw), piece, platforms),
-    provider: ai.provider,
+    provider: "anthropic",
     model: resolvedModel,
     generatedAt: new Date().toISOString(),
   };

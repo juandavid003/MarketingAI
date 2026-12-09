@@ -1,38 +1,32 @@
-import { readFile, stat } from "fs/promises";
-import { callProvider, extractJson } from "@/lib/ai";
+import { askClaude, extractJson, type ClaudeAi, type ClaudeImage } from "@/lib/claude";
 import { formatBusinessContext, languageInstruction, type AiBusinessContext } from "@/lib/businessContext";
-import type { TranscriptSegment } from "@/lib/whisper";
+import type { TranscriptSegment } from "@/lib/transcript";
 import type { Interval } from "@/lib/videoEdit";
 
-// "Editar con IA" for an uploaded video: the owner picks which AI edits it
-// (Claude Opus, OpenAI or Gemini — each on the business's own key) and the
-// network it's for. The AI returns an EditPlan — which moments to keep and in
-// what order (strongest line first), the on-screen hook and CTA, and the post
-// text — and lib/jobs/aiVideoEdit.ts renders it with the same ffmpeg pipeline
-// as assembled videos.
+// "Editar con IA" for an uploaded video: the owner picks the network it's
+// for, and Claude (on the business's own key) returns an EditPlan — which
+// moments to keep and in what order (strongest line first), the on-screen
+// hook and CTA, and the post text — that lib/jobs/aiVideoEdit.ts renders with
+// the same ffmpeg pipeline as assembled videos.
 //
-// Claude and OpenAI read the timed transcript; Gemini also watches a small
-// proxy of the video, so it can pick moments by what's on screen.
+// Claude sees frames of the video (lib/frames.ts) and the moments where the
+// voice is; when the owner typed what is said, it also reads the words laid
+// over those moments. It can't hear the audio.
 
-export type EditProviderId = "anthropic" | "openai" | "gemini";
+export type EditProviderId = "anthropic";
 
 export const EDIT_PROVIDERS: Record<EditProviderId, { label: string; model: string; strengths: string }> = {
   anthropic: {
-    label: "Claude Opus",
+    label: "Claude",
     model: process.env.VIDEO_EDIT_ANTHROPIC_MODEL ?? "claude-opus-5-5",
-    strengths: "El mejor criterio narrativo y de copy: ganchos, orden de las frases y textos persuasivos.",
-  },
-  openai: {
-    label: "OpenAI GPT",
-    model: process.env.VIDEO_EDIT_OPENAI_MODEL ?? "gpt-5",
-    strengths: "Muy buen editor de guion y copy, rápido; usa la misma key de OpenAI de la transcripción.",
-  },
-  gemini: {
-    label: "Google Gemini",
-    model: process.env.VIDEO_EDIT_GEMINI_MODEL ?? "gemini-2.5-pro",
-    strengths: "Además de leer lo que se dice, mira el video: elige momentos por lo que se ve (producto, gestos, acción).",
+    strengths: "Elige los mejores momentos por lo que se ve y por dónde está la voz, ordena el gancho primero y escribe el copy.",
   },
 };
+
+// Edits made before 2026-12-09 may name OpenAI or Gemini.
+export function editProviderLabel(id: string): string {
+  return id === "openai" ? "OpenAI GPT" : id === "gemini" ? "Google Gemini" : "Claude";
+}
 
 export const EDIT_PLATFORMS: Record<string, { label: string; minSeconds: number; maxSeconds: number; rules: string }> = {
   tiktok: {
@@ -81,10 +75,12 @@ export function buildEditPrompt(input: {
   segments: TranscriptSegment[];
   durationSeconds: number;
   instructions: string | null;
-  watchesVideo: boolean;
+  frameCount: number;
 }): string {
   const p = EDIT_PLATFORMS[input.platform];
-  const lines = input.segments.map((s) => `[${s.start.toFixed(1)} - ${s.end.toFixed(1)}] ${s.text.trim()}`).join("\n");
+  const lines = input.segments
+    .map((s) => `[${s.start.toFixed(1)} - ${s.end.toFixed(1)}] ${s.text.trim() || "(voz)"}`)
+    .join("\n");
   return `Eres un editor de video y estratega de contenido para redes sociales, experto en lograr retención y conversiones. Edita el video que grabó este negocio para publicarlo en ${p.label}.
 
 ${formatBusinessContext(input.business)}
@@ -92,9 +88,9 @@ ${formatBusinessContext(input.business)}
 ${languageInstruction(input.business)}
 
 Duración del video original: ${input.durationSeconds.toFixed(1)} s
-${input.watchesVideo ? "Tienes el video adjunto (en baja resolución): úsalo para elegir momentos también por lo que se ve.\n" : ""}
-Transcripción con tiempos en segundos:
-${lines || "(sin diálogo detectado: elige por lo que se ve o por orden natural)"}
+Tienes ${input.frameCount} fotogramas del video, cada uno con su segundo: elige los momentos también por lo que se ve.
+Tramos con voz, en segundos (con el texto aproximado cuando el dueño lo escribió; "(voz)" = no sabemos qué se dice, no lo inventes):
+${lines || "(sin voz detectada: elige por lo que se ve o por orden natural)"}
 
 Reglas de ${p.label}: ${p.rules}.
 ${input.instructions?.trim() ? `\nIndicaciones del dueño del negocio (priorízalas): ${input.instructions.trim()}\n` : ""}
@@ -182,49 +178,23 @@ export function clipKeepToCut(keep: Interval[], cut: Interval): Interval[] {
   return out.length > 0 ? out : [cut];
 }
 
-const MAX_GEMINI_INLINE_BYTES = 18 * 1024 * 1024;
-
-async function callGemini(input: { apiKey: string; model: string; prompt: string; proxyPath: string | null }): Promise<string> {
-  const parts: object[] = [];
-  if (input.proxyPath && (await stat(input.proxyPath)).size <= MAX_GEMINI_INLINE_BYTES) {
-    parts.push({ inline_data: { mime_type: "video/mp4", data: (await readFile(input.proxyPath)).toString("base64") } });
-  }
-  parts.push({ text: input.prompt });
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(input.model)}:generateContent`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": input.apiKey },
-      signal: AbortSignal.timeout(300_000),
-      body: JSON.stringify({
-        contents: [{ role: "user", parts }],
-        generationConfig: { responseMimeType: "application/json", mediaResolution: "MEDIA_RESOLUTION_LOW", maxOutputTokens: 8192 },
-      }),
-    }
-  );
-  const json = await res.json().catch(() => null);
-  if (!res.ok) throw new Error(`Gemini: ${json?.error?.message ?? res.status}`);
-  const text: string = (json?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
-  if (!text) throw new Error("Respuesta vacía de Gemini.");
-  return text;
-}
-
 export async function planVideoEdit(input: {
-  provider: EditProviderId;
-  apiKey: string;
+  ai: ClaudeAi;
   model: string;
   business: AiBusinessContext;
   platform: string;
   segments: TranscriptSegment[];
   durationSeconds: number;
   instructions: string | null;
-  proxyPath: string | null; // Gemini only
+  frames: ClaudeImage[];
 }): Promise<EditPlan> {
-  const watchesVideo = input.provider === "gemini" && !!input.proxyPath;
-  const prompt = buildEditPrompt({ ...input, watchesVideo });
-  const raw =
-    input.provider === "gemini"
-      ? await callGemini({ apiKey: input.apiKey, model: input.model, prompt, proxyPath: input.proxyPath })
-      : await callProvider(input.provider, input.apiKey, input.model, prompt, 4000);
+  const prompt = buildEditPrompt({ ...input, frameCount: input.frames.length });
+  const raw = await askClaude(input.ai, {
+    feature: "video_edit",
+    prompt,
+    images: input.frames,
+    maxTokens: 4000,
+    model: input.model,
+  });
   return validateEditPlan(extractJson(raw), input.durationSeconds, EDIT_PLATFORMS[input.platform].maxSeconds + 15);
 }

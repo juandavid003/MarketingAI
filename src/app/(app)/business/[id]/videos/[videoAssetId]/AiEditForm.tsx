@@ -7,22 +7,21 @@ import { startAiVideoEdit, type AiEditState } from "../../video-actions";
 import { Button } from "@/components/ui/Button";
 import { Select, Textarea, Label } from "@/components/ui/Field";
 
-export type EditAiChoice = { id: string; label: string; strengths: string; available: boolean };
 export type EditPlatformChoice = { id: string; label: string; range: string };
 
-// "Editar con IA": choose the AI (only those with a saved key are enabled),
-// the network it's for and, optionally, what to emphasize.
+// "Editar con IA": Claude edits it for the chosen network, optionally
+// following what the owner wants to emphasize.
 export function AiEditForm({
   businessId,
   videoAssetId,
-  ais,
+  hasClaude,
   platforms,
   defaultPlatform,
   busy,
 }: {
   businessId: string;
   videoAssetId: string;
-  ais: EditAiChoice[];
+  hasClaude: boolean;
   platforms: EditPlatformChoice[];
   defaultPlatform: string;
   busy: boolean;
@@ -31,16 +30,13 @@ export function AiEditForm({
     startAiVideoEdit.bind(null, businessId, videoAssetId),
     {} as AiEditState
   );
-  const usable = ais.filter((a) => a.available);
-  const [aiId, setAiId] = useState(usable[0]?.id ?? "");
   const [platformId, setPlatformId] = useState(defaultPlatform);
-  const ai = ais.find((a) => a.id === aiId);
   const platform = platforms.find((p) => p.id === platformId);
 
-  if (usable.length === 0) {
+  if (!hasClaude) {
     return (
       <p className="text-sm text-muted">
-        Para editar con IA necesitas una key de Anthropic (Claude), OpenAI o Gemini.{" "}
+        Para editar con IA necesitas tu API key de Claude.{" "}
         <Link href={`/business/${businessId}/settings`} className="text-brand hover:underline">
           Configúrala →
         </Link>
@@ -51,17 +47,6 @@ export function AiEditForm({
   return (
     <form action={action} className="space-y-3 text-sm">
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="space-y-1">
-          <Label htmlFor="edit-provider">Editar con</Label>
-          <Select id="edit-provider" name="provider" value={aiId} onChange={(e) => setAiId(e.target.value)}>
-            {ais.map((a) => (
-              <option key={a.id} value={a.id} disabled={!a.available}>
-                {a.label}
-                {!a.available ? " (falta la key)" : ""}
-              </option>
-            ))}
-          </Select>
-        </div>
         <div className="space-y-1">
           <Label htmlFor="edit-platform">Para publicar en</Label>
           <Select id="edit-platform" name="platform" value={platformId} onChange={(e) => setPlatformId(e.target.value)}>
@@ -74,7 +59,7 @@ export function AiEditForm({
         </div>
       </div>
       <p className="text-xs text-muted">
-        {ai?.strengths} {platform && `Duración ideal en ${platform.label}: ${platform.range}.`}
+        Claude mira el video y elige los mejores momentos. {platform && `Duración ideal en ${platform.label}: ${platform.range}.`}
       </p>
 
       <div className="space-y-1">
@@ -94,10 +79,10 @@ export function AiEditForm({
 
       <p className="text-xs text-muted">
         La IA elige los mejores momentos (puede poner la frase más fuerte al inicio), agrega el gancho y el CTA en
-        pantalla, subtítulos y tu logo, y escribe el texto de la publicación. Se crea una versión nueva; las
-        anteriores se conservan. Usa tu key: el costo lo cobra el proveedor a tu cuenta.
+        pantalla, subtítulos (si escribiste lo que se dice) y tu logo, y escribe el texto de la publicación. Se crea una
+        versión nueva; las anteriores se conservan. Usa tu key de Claude: el costo se ve en Negocio → Consumo.
       </p>
-      <Button type="submit" size="sm" disabled={pending || busy || !ai?.available}>
+      <Button type="submit" size="sm" disabled={pending || busy}>
         <Wand2 className="size-3.5" />
         {pending ? "Enviando..." : busy ? "Edición en curso..." : "Editar con IA"}
       </Button>

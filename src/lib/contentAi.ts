@@ -1,4 +1,5 @@
-import { callProvider, extractJson, resolveModel, type AiProvider } from "@/lib/ai";
+import { askClaude, extractJson, type ClaudeAi } from "@/lib/claude";
+import { resolveClaudeModel } from "@/lib/aiUsage";
 import { formatBusinessContext, languageInstruction, type AiBusinessContext } from "@/lib/businessContext";
 
 // AI generators for the content pipeline (Modules B → D → E):
@@ -7,7 +8,8 @@ import { formatBusinessContext, languageInstruction, type AiBusinessContext } fr
 // Industry-agnostic: no prompt branches on industry. Everything specific
 // comes from the business context and the real data passed in.
 
-export type AiCredentials = { provider: AiProvider; apiKey: string; model: string | null };
+// The business's Claude key and model (lib/claude.ts).
+export type AiCredentials = ClaudeAi;
 
 export const PURPOSES = [
   { value: "awareness", label: "Reconocimiento de marca" },
@@ -169,8 +171,8 @@ export async function generateContentPiece(
   business: AiBusinessContext,
   input: PieceBrief
 ): Promise<{ content: GeneratedContentPiece; resolvedModel: string }> {
-  const resolvedModel = resolveModel(ai.provider, ai.model);
-  const raw = await callProvider(ai.provider, ai.apiKey, resolvedModel, buildPiecePrompt(business, input), 4000);
+  const resolvedModel = resolveClaudeModel(ai.model);
+  const raw = await askClaude(ai, { feature: "script", prompt: buildPiecePrompt(business, input), maxTokens: 4000 });
   return { content: validatePiece(extractJson(raw)), resolvedModel };
 }
 
@@ -313,54 +315,9 @@ export async function generateCompetitorIdeas(
   business: AiBusinessContext,
   posts: CompetitorPostInput[]
 ): Promise<{ content: GeneratedCompetitorIdeas; resolvedModel: string }> {
-  const resolvedModel = resolveModel(ai.provider, ai.model);
-  const raw = await callProvider(ai.provider, ai.apiKey, resolvedModel, buildIdeasPrompt(business, posts), 4000);
+  const resolvedModel = resolveClaudeModel(ai.model);
+  const raw = await askClaude(ai, { feature: "ideas", prompt: buildIdeasPrompt(business, posts), maxTokens: 4000 });
   return { content: validateIdeas(extractJson(raw), posts), resolvedModel };
-}
-
-// ---------------------------------------------------------------------------
-// Take review: "conviene volver a grabar esta escena porque…"
-// ---------------------------------------------------------------------------
-
-export type TakeReviewAi = { veredicto: "ok" | "regrabar"; motivos: string[]; consejo: string };
-
-export async function reviewTakeWithAi(
-  ai: AiCredentials,
-  business: AiBusinessContext,
-  input: {
-    scene: PieceScene;
-    transcriptText: string;
-    takeSeconds: number;
-    speechSeconds: number;
-  }
-): Promise<TakeReviewAi> {
-  const prompt = `Eres un editor de video que revisa la toma de una escena antes de armar un video corto para redes.
-
-${formatBusinessContext(business)}
-
-Lo que pedía el guion para esta escena:
-- Qué decir: "${input.scene.queDecir || "(sin diálogo)"}"
-- Qué mostrar: ${input.scene.queMostrar}
-- Duración prevista: ${input.scene.duracionSegundos} s
-
-Lo que se grabó (medido):
-- Duración de la toma: ${input.takeSeconds.toFixed(1)} s; con voz: ${input.speechSeconds.toFixed(1)} s
-- Transcripción automática: "${input.transcriptText || "(no se detectó voz)"}"
-
-Solo puedes juzgar el audio (lo dicho y su duración); no ves la imagen. Decide si conviene volver a grabar: por ejemplo si falta una parte importante del mensaje, se dijo algo distinto que cambia el sentido, la toma quedó cortada, o es mucho más larga de lo previsto. Pequeñas diferencias de palabras NO son motivo para regrabar.
-
-${languageInstruction(business)}
-
-Responde ÚNICAMENTE con JSON válido: { "veredicto": "ok" | "regrabar", "motivos": ["..."], "consejo": "qué hacer en la próxima toma, o cadena vacía" }`;
-
-  const resolvedModel = resolveModel(ai.provider, ai.model);
-  const raw = await callProvider(ai.provider, ai.apiKey, resolvedModel, prompt, 600);
-  const v = extractJson(raw) as Record<string, unknown>;
-  return {
-    veredicto: v?.veredicto === "regrabar" ? "regrabar" : "ok",
-    motivos: strList(v?.motivos, 4),
-    consejo: str(v?.consejo),
-  };
 }
 
 // ---------------------------------------------------------------------------

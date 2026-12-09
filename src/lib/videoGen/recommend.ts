@@ -64,14 +64,14 @@ export function recommendProvider(input: {
   const bestOverall = ranking[0].id;
   const upgradeHint =
     best !== bestOverall && ranking[0].score - (ranking.find((r) => r.id === best)?.score ?? 0) >= 1
-      ? `Para esta escena daría mejor resultado ${NAME[bestOverall] ?? bestOverall}: agrega su key en Negocio → Inteligencia artificial.`
+      ? `Para esta escena daría mejor resultado ${NAME[bestOverall] ?? bestOverall}: agrega su key en Negocio → Claves y consumo.`
       : null;
   return { kind, ranking, best, bestOverall, upgradeHint };
 }
 
-// The recommended combination per job, shown in Settings with what the
-// business already has. `needs` = which key makes it work.
-export type StackKeys = { anthropic: boolean; openai: boolean; gemini: boolean; higgsfield: boolean };
+// What each of the two AIs does, shown in Settings with what the business
+// already has. `needs` = which key makes it work.
+export type StackKeys = { anthropic: boolean; higgsfield: boolean };
 
 export const RECOMMENDED_STACK: {
   job: string;
@@ -80,27 +80,27 @@ export const RECOMMENDED_STACK: {
   needs: (keyof StackKeys)[]; // any of these
 }[] = [
   {
-    job: "Guiones, hooks y textos por red",
-    pick: "Claude (Anthropic)",
-    why: "Sigue bien el tono de marca y las instrucciones largas del guion. OpenAI (GPT) también sirve.",
-    needs: ["anthropic", "openai"],
+    job: "Estrategia, campañas, guiones y textos por red",
+    pick: "Claude",
+    why: "Conoce tu negocio y tus resultados; sigue el tono de marca y escribe cada pieza para su red.",
+    needs: ["anthropic"],
   },
   {
-    job: "Subtítulos y revisión de lo que dices",
-    pick: "OpenAI (Whisper)",
-    why: "Transcribe tus tomas con tiempos exactos para los subtítulos. No hay alternativa en Claude.",
-    needs: ["openai"],
+    job: "Revisión de tomas y edición de videos subidos",
+    pick: "Claude",
+    why: "Mira fotogramas del video: encuadre, luz, foco, si se ve lo que pide el guion; elige los mejores momentos.",
+    needs: ["anthropic"],
   },
   {
-    job: "Revisión visual de tomas",
-    pick: "Google Gemini",
-    why: "Es el único que mira el video: encuadre, luz, foco, si se ve lo que pide el guion.",
-    needs: ["gemini"],
-  },
-  {
-    job: "Escenas y videos con IA",
+    job: "Escenas de video con IA",
     pick: "Higgsfield (Seedance 2.0 o Kling 3.0)",
     why: "Movimiento real con la voz y el sonido en el mismo clip; Claude escribe la descripción de cada escena.",
+    needs: ["higgsfield"],
+  },
+  {
+    job: "Imágenes de campaña",
+    pick: "Higgsfield (Soul)",
+    why: "Fotos publicitarias realistas a partir del prompt que escribe Claude.",
     needs: ["higgsfield"],
   },
 ];

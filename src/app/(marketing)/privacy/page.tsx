@@ -35,9 +35,10 @@ export default function PrivacyPage() {
               resultantes.
             </li>
             <li>
-              <strong>Credenciales de IA del propio usuario:</strong> si configura su propia clave
-              de API de un proveedor de IA (Anthropic u OpenAI), la guardamos cifrada y solo se usa
-              para las solicitudes que el propio usuario inicia.
+              <strong>Credenciales de IA del propio usuario:</strong> sus propias claves de API de
+              Anthropic (Claude) y Higgsfield, que guardamos cifradas y solo se usan para las
+              solicitudes que el propio usuario inicia. Registramos el consumo de cada solicitud
+              (tokens, generaciones y costo estimado) para mostrárselo al usuario.
             </li>
             <li>
               <strong>Nombres de competidores</strong> que el usuario decide registrar, usados
@@ -76,8 +77,10 @@ export default function PrivacyPage() {
               lo que el usuario autoriza mediante los permisos que otorga al conectar su cuenta.
             </li>
             <li>
-              <strong>El proveedor de IA que el propio usuario eligió</strong> (Anthropic u OpenAI),
-              únicamente para procesar el contenido específico que el usuario solicita generar.
+              <strong>Los proveedores de IA del propio usuario</strong>: Anthropic (Claude), para
+              texto, estrategia y revisión de fotogramas de sus videos, e Higgsfield, para generar
+              escenas de video e imágenes; únicamente para procesar el contenido específico que el
+              usuario solicita.
             </li>
           </ul>
         </Section>

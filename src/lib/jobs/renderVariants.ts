@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { shortErrorMessage } from "@/lib/errors";
 import { FULL_TAKE_SCENE, FULL_TAKE_SLOT, type GeneratedContentPiece } from "@/lib/contentAi";
 import { parseStrategy, variantCaption, type DistributionStrategy } from "@/lib/distribution";
-import type { Transcript } from "@/lib/whisper";
+import type { Transcript } from "@/lib/transcript";
 import { extractThumbnail } from "@/lib/video";
 import {
   renderNormalizedScene,

@@ -1,8 +1,8 @@
 import "server-only";
-import { callProvider, resolveModel } from "@/lib/ai";
+import { askClaude } from "@/lib/claude";
 import type { AiCredentials, GeneratedContentPiece, PieceScene } from "@/lib/contentAi";
 
-// The business's text AI (Claude or GPT) rewrites a scene's visual
+// Claude rewrites a scene's visual
 // description the way video/image models read best — one subject, a
 // concrete action, a motivated camera, light and lens. Used by "Mejorar con
 // Claude" on one scene and by "Generar todas las escenas" (where it also
@@ -41,7 +41,7 @@ Script scene — what we see: ${scene.queMostrar}. How it was meant to be filmed
 Current description:
 ${current || "(empty)"}`;
 
-  const text = (await callProvider(ai.provider, ai.apiKey, resolveModel(ai.provider, ai.model), instruction, 600)).trim();
+  const text = (await askClaude(ai, { feature: "scene_prompt", prompt: instruction, maxTokens: 600 })).trim();
   if (text.length < 20) throw new Error("La IA no devolvió una descripción. Intenta de nuevo.");
   return text.replace(/^["“]|["”]$/g, "").slice(0, 4000);
 }

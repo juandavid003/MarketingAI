@@ -6,26 +6,16 @@ import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { audit } from "@/lib/audit";
 import { encryptSecret, decryptSecret, encryptToken, decryptToken } from "@/lib/crypto";
-import { generateCampaign, generateStoryboard, generateImagePrompt, resolveModel, type AiProvider, type GeneratedCampaign } from "@/lib/ai";
+import { generateCampaign, generateStoryboard, generateImagePrompt, type GeneratedCampaign } from "@/lib/ai";
+import { businessClaude } from "@/lib/claude";
+import { resolveClaudeModel } from "@/lib/aiUsage";
+import { generateHiggsfieldImage } from "@/lib/higgsfieldImage";
+import { campaignLearnings } from "@/lib/growthMemory";
 import { fetchPages, publishPagePhoto } from "@/lib/meta";
-import { generateImage } from "@/lib/images";
 import { toAiBusiness } from "@/lib/businessContext";
 import { generatePlaceholderImage } from "@/lib/placeholderImage";
-import { checkAnthropicKey, checkOpenAiKey, checkGeminiKey } from "@/lib/keyCheck";
+import { checkAnthropicKey } from "@/lib/keyCheck";
 import { storageKey, localPath, ensureParentDir, saveBuffer, readStored } from "@/lib/storage";
-
-// Image generation (GPT Image) is OpenAI-only. If the business already uses
-// OpenAI for text, its main key doubles as the image key; otherwise a
-// dedicated openaiImageKeyEncrypted is required (set in AI settings).
-function resolveOpenAiImageKeyEncrypted(business: {
-  aiProvider: string | null;
-  aiApiKeyEncrypted: string | null;
-  openaiImageKeyEncrypted: string | null;
-}): string | null {
-  if (business.openaiImageKeyEncrypted) return business.openaiImageKeyEncrypted;
-  if (business.aiProvider === "openai" && business.aiApiKeyEncrypted) return business.aiApiKeyEncrypted;
-  return null;
-}
 
 export async function disconnectMeta(businessId: string) {
   const { user } = await requireBusinessAccess(businessId, "manage_connections");
@@ -64,11 +54,8 @@ export type AiSettingsState = {
   warning?: string;
 };
 
-const KEY_PREFIXES: Record<string, string> = {
-  anthropic: "sk-ant-",
-  openai: "sk-",
-};
-
+// The business's Claude key (and optional model). Checked with a free,
+// read-only call before saving.
 export async function saveAiSettings(
   businessId: string,
   _prevState: AiSettingsState,
@@ -76,105 +63,37 @@ export async function saveAiSettings(
 ): Promise<AiSettingsState> {
   const { user } = await requireBusinessAccess(businessId, "manage_settings");
 
-  const provider = formData.get("provider");
   const apiKey = formData.get("apiKey");
   const modelOverride = formData.get("model");
-  const openaiTranscriptionKey = formData.get("openaiTranscriptionKey");
-  const openaiImageKey = formData.get("openaiImageKey");
-
-  if (provider !== "anthropic" && provider !== "openai") {
-    return { error: "Selecciona un proveedor válido." };
-  }
   if (typeof apiKey !== "string" || apiKey.trim().length < 10) {
-    return { error: "Ingresa una API key válida." };
+    return { error: "Pega tu API key de Claude." };
   }
-
   const trimmed = apiKey.trim();
-  const expectedPrefix = KEY_PREFIXES[provider];
-  if (!trimmed.startsWith(expectedPrefix)) {
-    return {
-      error: `Las API keys de ${provider === "anthropic" ? "Anthropic" : "OpenAI"} suelen empezar con "${expectedPrefix}". Verifica que copiaste la key correcta.`,
-    };
+  if (!trimmed.startsWith("sk-ant-")) {
+    return { error: 'Las API keys de Claude (Anthropic) empiezan con "sk-ant-". Verifica que copiaste la key correcta.' };
   }
 
-  let transcriptionKeyTrimmed: string | null = null;
-  if (typeof openaiTranscriptionKey === "string" && openaiTranscriptionKey.trim().length > 0) {
-    transcriptionKeyTrimmed = openaiTranscriptionKey.trim();
-    if (!transcriptionKeyTrimmed.startsWith("sk-")) {
-      return { error: 'La API key de OpenAI para transcripción debe empezar con "sk-".' };
-    }
-  }
-
-  let imageKeyTrimmed: string | null = null;
-  if (typeof openaiImageKey === "string" && openaiImageKey.trim().length > 0) {
-    imageKeyTrimmed = openaiImageKey.trim();
-    if (!imageKeyTrimmed.startsWith("sk-")) {
-      return { error: 'La API key de OpenAI para imágenes debe empezar con "sk-".' };
-    }
-  }
-
-  // Verify every key before saving (free, read-only calls).
   const model = typeof modelOverride === "string" && modelOverride.trim() ? modelOverride.trim() : null;
-  const checks = await Promise.all([
-    // The model that will actually be used (override or default) is checked too.
-    provider === "anthropic"
-      ? checkAnthropicKey(trimmed, resolveModel(provider, model))
-      : checkOpenAiKey(trimmed, resolveModel(provider, model)),
-    transcriptionKeyTrimmed ? checkOpenAiKey(transcriptionKeyTrimmed) : null,
-    imageKeyTrimmed ? checkOpenAiKey(imageKeyTrimmed) : null,
-  ]);
-  const labels = ["La key principal", "La key de transcripción", "La key de imágenes"];
-  const invalid = checks.findIndex((c) => c?.status === "invalid");
-  if (invalid >= 0) return { error: `${labels[invalid]}: ${checks[invalid]!.message}` };
-  const warning = checks.find((c) => c?.status === "unknown")?.message;
+  const check = await checkAnthropicKey(trimmed, resolveClaudeModel(model));
+  if (check.status === "invalid") return { error: check.message };
 
   await prisma.business.update({
     where: { id: businessId },
-    data: {
-      aiProvider: provider,
-      aiApiKeyEncrypted: encryptSecret(trimmed),
-      aiModel: typeof modelOverride === "string" && modelOverride.trim() ? modelOverride.trim() : null,
-      aiConfiguredAt: new Date(),
-      ...(transcriptionKeyTrimmed
-        ? { openaiTranscriptionKeyEncrypted: encryptSecret(transcriptionKeyTrimmed) }
-        : {}),
-      ...(imageKeyTrimmed ? { openaiImageKeyEncrypted: encryptSecret(imageKeyTrimmed) } : {}),
-    },
+    data: { aiApiKeyEncrypted: encryptSecret(trimmed), aiModel: model, aiConfiguredAt: new Date() },
   });
-  await audit({
-    action: "ai_key.updated",
-    actor: user,
-    businessId,
-    details: { provider, model, transcription: Boolean(transcriptionKeyTrimmed), images: Boolean(imageKeyTrimmed) },
-  });
+  await audit({ action: "ai_key.updated", actor: user, businessId, details: { provider: "anthropic", model } });
 
-  revalidatePath(`/business/${businessId}`);
-  revalidatePath(`/business/${businessId}/settings`);
-  return { success: true, warning };
+  revalidatePath(`/business/${businessId}`, "layout");
+  return { success: true, warning: check.status === "unknown" ? check.message : undefined };
 }
 
-// Gemini key for the visual review of takes. Saved on its own so adding it
-// does not require re-entering the main key.
-export async function saveGeminiKey(
-  businessId: string,
-  _prevState: AiSettingsState,
-  formData: FormData
-): Promise<AiSettingsState> {
+// Only the model, without re-entering the key.
+export async function saveClaudeModel(businessId: string, formData: FormData) {
   const { user } = await requireBusinessAccess(businessId, "manage_settings");
-  const key = String(formData.get("geminiApiKey") ?? "").trim();
-  if (key.length < 20) return { error: "Pega tu API key de Google AI Studio." };
-  const check = await checkGeminiKey(key);
-  if (check.status === "invalid") return { error: check.message };
-  await prisma.business.update({ where: { id: businessId }, data: { geminiApiKeyEncrypted: encryptSecret(key) } });
-  await audit({ action: "gemini_key.updated", actor: user, businessId });
-  revalidatePath(`/business/${businessId}/settings`);
-  return { success: true, warning: check.message };
-}
-
-export async function clearGeminiKey(businessId: string) {
-  const { user } = await requireBusinessAccess(businessId, "manage_settings");
-  await audit({ action: "gemini_key.cleared", actor: user, businessId });
-  await prisma.business.update({ where: { id: businessId }, data: { geminiApiKeyEncrypted: null } });
+  const raw = String(formData.get("model") ?? "").trim();
+  const model = raw || null;
+  await prisma.business.update({ where: { id: businessId }, data: { aiModel: model } });
+  await audit({ action: "ai_model.updated", actor: user, businessId, details: { model } });
   revalidatePath(`/business/${businessId}/settings`);
 }
 
@@ -183,31 +102,24 @@ export async function clearAiSettings(businessId: string) {
   await audit({ action: "ai_key.cleared", actor: user, businessId });
   await prisma.business.update({
     where: { id: businessId },
-    data: { aiProvider: null, aiApiKeyEncrypted: null, aiModel: null, aiConfiguredAt: null },
+    data: { aiApiKeyEncrypted: null, aiModel: null, aiConfiguredAt: null },
   });
-  revalidatePath(`/business/${businessId}`);
-  revalidatePath(`/business/${businessId}/settings`);
+  revalidatePath(`/business/${businessId}`, "layout");
 }
 
-export async function clearTranscriptionKey(businessId: string) {
+// Monthly spending caps (USD) for each of the client's own accounts.
+// Empty = no cap.
+export async function saveUsageCaps(businessId: string, formData: FormData) {
   const { user } = await requireBusinessAccess(businessId, "manage_settings");
-  await audit({ action: "transcription_key.cleared", actor: user, businessId });
-  await prisma.business.update({
-    where: { id: businessId },
-    data: { openaiTranscriptionKeyEncrypted: null },
-  });
-  revalidatePath(`/business/${businessId}`);
-  revalidatePath(`/business/${businessId}/settings`);
-}
-
-export async function clearImageKey(businessId: string) {
-  const { user } = await requireBusinessAccess(businessId, "manage_settings");
-  await audit({ action: "image_key.cleared", actor: user, businessId });
-  await prisma.business.update({
-    where: { id: businessId },
-    data: { openaiImageKeyEncrypted: null },
-  });
-  revalidatePath(`/business/${businessId}`);
+  const parse = (name: string): number | null => {
+    const raw = String(formData.get(name) ?? "").replace(",", ".").trim();
+    if (!raw) return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n > 0 ? Math.round(n * 100) / 100 : null;
+  };
+  const caps = { claudeMonthlyCapUsd: parse("claudeCap"), higgsfieldMonthlyCapUsd: parse("higgsfieldCap") };
+  await prisma.business.update({ where: { id: businessId }, data: caps });
+  await audit({ action: "usage_caps.updated", actor: user, businessId, details: caps });
   revalidatePath(`/business/${businessId}/settings`);
 }
 
@@ -231,13 +143,11 @@ export async function createCampaign(
   let campaignId: string;
 
   try {
-    const apiKey = decryptSecret(business.aiApiKeyEncrypted);
     const { content, resolvedModel } = await generateCampaign({
-      provider: business.aiProvider as AiProvider,
-      apiKey,
-      model: business.aiModel,
+      ai: claudeOf(business),
       business: toAiBusiness(business),
       insightSummary,
+      learnings: await campaignLearnings(businessId),
     });
 
     const campaign = await prisma.campaign.create({
@@ -245,7 +155,7 @@ export async function createCampaign(
         businessId,
         title: insightTitle,
         sourceInsight: insightSummary,
-        provider: business.aiProvider,
+        provider: "anthropic",
         model: resolvedModel,
         content: JSON.stringify(content),
       },
@@ -253,7 +163,7 @@ export async function createCampaign(
     campaignId = campaign.id;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Error al generar la campaña.";
-    redirect(`/business/${businessId}/ideas?campaign_error=${encodeURIComponent(message)}`);
+    redirect(`/business/${businessId}/campaigns?campaign_error=${encodeURIComponent(message)}`);
   }
 
   redirect(`/business/${businessId}/campaigns/${campaignId}`);
@@ -267,7 +177,7 @@ export async function createCampaignFromObjective(businessId: string, formData: 
 
   if (goal.length < 5) {
     redirect(
-      `/business/${businessId}?campaign_error=${encodeURIComponent(
+      `/business/${businessId}/campaigns?campaign_error=${encodeURIComponent(
         "Describe con un poco más de detalle qué quieres lograr."
       )}`
     );
@@ -287,14 +197,12 @@ export async function createCampaignFromObjective(businessId: string, formData: 
   let campaignId: string;
 
   try {
-    const apiKey = decryptSecret(business.aiApiKeyEncrypted);
     const { content, resolvedModel } = await generateCampaign({
-      provider: business.aiProvider as AiProvider,
-      apiKey,
-      model: business.aiModel,
+      ai: claudeOf(business),
       business: toAiBusiness(business),
       insightSummary: goal,
       briefKind: "goal",
+      learnings: await campaignLearnings(businessId),
     });
 
     const campaign = await prisma.campaign.create({
@@ -302,7 +210,7 @@ export async function createCampaignFromObjective(businessId: string, formData: 
         businessId,
         title: goal.length > 60 ? `${goal.slice(0, 60)}…` : goal,
         sourceInsight: goal,
-        provider: business.aiProvider,
+        provider: "anthropic",
         model: resolvedModel,
         content: JSON.stringify(content),
       },
@@ -310,7 +218,7 @@ export async function createCampaignFromObjective(businessId: string, formData: 
     campaignId = campaign.id;
   } catch (err) {
     const message = err instanceof Error ? err.message : "Error al generar la campaña.";
-    redirect(`/business/${businessId}/ideas?campaign_error=${encodeURIComponent(message)}`);
+    redirect(`/business/${businessId}/campaigns?campaign_error=${encodeURIComponent(message)}`);
   }
 
   redirect(`/business/${businessId}/campaigns/${campaignId}`);
@@ -357,11 +265,8 @@ export async function createStoryboard(
   let storyboardId: string;
 
   try {
-    const apiKey = decryptSecret(business.aiApiKeyEncrypted);
     const { content, resolvedModel } = await generateStoryboard({
-      provider: business.aiProvider as AiProvider,
-      apiKey,
-      model: business.aiModel,
+      ai: claudeOf(business),
       business: toAiBusiness(business),
       concepto: campaignContent.concepto,
       oferta: campaignContent.oferta,
@@ -376,7 +281,7 @@ export async function createStoryboard(
         contentIndex,
         hook: item.hook,
         format: item.formato,
-        provider: business.aiProvider,
+        provider: "anthropic",
         model: resolvedModel,
         scenes: JSON.stringify(content),
       },
@@ -408,11 +313,10 @@ export async function createCampaignImage(
 
   assertAiConfigured(businessId, business, "generar una imagen");
 
-  // Real AI image generation (GPT Image) requires OpenAI specifically. When
-  // no OpenAI image key is configured, fall back to a local text-on-background
-  // placeholder (via ffmpeg) so the rest of the pipeline (review → publish)
-  // can still be exercised — clearly marked as such, never passed off as AI.
-  const openaiImageKeyEncrypted = resolveOpenAiImageKeyEncrypted(business);
+  // Claude writes the image prompt; Higgsfield draws it. Without a
+  // Higgsfield key, a local text-on-background placeholder (ffmpeg) keeps the
+  // rest of the pipeline (review → publish) usable — clearly marked as such,
+  // never passed off as AI.
 
   let campaignContent: GeneratedCampaign;
   try {
@@ -435,11 +339,8 @@ export async function createCampaignImage(
   }
 
   try {
-    const textApiKey = decryptSecret(business.aiApiKeyEncrypted);
     const { imagePrompt } = await generateImagePrompt({
-      provider: business.aiProvider as AiProvider,
-      apiKey: textApiKey,
-      model: business.aiModel,
+      ai: claudeOf(business),
       business: toAiBusiness(business),
       concepto: campaignContent.concepto,
       oferta: campaignContent.oferta,
@@ -447,17 +348,22 @@ export async function createCampaignImage(
       formato: item.formato,
     });
 
-    const imageKey = storageKey(businessId, "campaign-images", `${campaignId}-${contentIndex}-${Date.now()}.png`);
+    let imageKey = storageKey(businessId, "campaign-images", `${campaignId}-${contentIndex}-${Date.now()}.png`);
 
     let provider: string;
     let model: string;
 
-    if (openaiImageKeyEncrypted) {
-      const imageApiKey = decryptSecret(openaiImageKeyEncrypted);
-      const imageBuffer = await generateImage(imageApiKey, imagePrompt);
-      await saveBuffer(imageKey, imageBuffer);
-      provider = "openai";
-      model = "gpt-image-2";
+    if (business.higgsfieldApiKeyEncrypted) {
+      const image = await generateHiggsfieldImage({
+        businessId,
+        apiKey: decryptSecret(business.higgsfieldApiKeyEncrypted),
+        prompt: imagePrompt,
+        aspectRatio: /historia|story|reel/i.test(item.formato) ? "9:16" : "4:3",
+      });
+      imageKey = imageKey.replace(/\.png$/, `.${image.extension}`);
+      await saveBuffer(imageKey, image.data);
+      provider = "higgsfield";
+      model = image.model;
     } else {
       await ensureParentDir(imageKey);
       await generatePlaceholderImage(`${item.hook}\n\n${campaignContent.oferta}`, localPath(imageKey));
@@ -586,12 +492,16 @@ export async function publishCampaignImage(
 
 // Features that need the business's own AI key send the owner to Settings,
 // where the reason is shown (?error=).
-function assertAiConfigured<B extends { aiProvider: string | null; aiApiKeyEncrypted: string | null }>(
+function assertAiConfigured<B extends { aiApiKeyEncrypted: string | null }>(
   businessId: string,
   business: B,
   what: string
-): asserts business is B & { aiProvider: string; aiApiKeyEncrypted: string } {
-  if (!business.aiProvider || !business.aiApiKeyEncrypted) {
-    redirect(`/business/${businessId}/settings?error=${encodeURIComponent(`Configura tu proveedor de IA antes de ${what}.`)}`);
+): asserts business is B & { aiApiKeyEncrypted: string } {
+  if (!business.aiApiKeyEncrypted) {
+    redirect(`/business/${businessId}/settings?error=${encodeURIComponent(`Agrega tu API key de Claude antes de ${what}.`)}`);
   }
+}
+
+function claudeOf(business: { id: string; aiApiKeyEncrypted: string; aiModel: string | null }) {
+  return businessClaude(business)!;
 }

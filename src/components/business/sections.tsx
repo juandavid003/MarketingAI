@@ -12,7 +12,6 @@ import {
   disconnectMeta,
   refreshPages,
   createCampaign,
-  createCampaignFromObjective,
 } from "@/app/(app)/business/[id]/actions";
 import { createPieceFromBrief } from "@/app/(app)/business/[id]/content-actions";
 import { connectAdAccount } from "@/app/(app)/business/[id]/ads-actions";
@@ -28,7 +27,7 @@ export function AiRequired({ businessId, what, className }: { businessId: string
       href={`/business/${businessId}/settings`}
       className={`inline-block text-sm text-brand hover:underline ${className ?? ""}`}
     >
-      Configura tu IA para {what} →
+      Agrega tu API key de Claude para {what} →
     </Link>
   );
 }
@@ -65,55 +64,22 @@ export function Section({
   );
 }
 
-const AI_PROVIDER_LABEL: Record<string, string> = {
-  anthropic: "Anthropic (Claude)",
-  openai: "OpenAI (GPT)",
-};
-
-export function GoalCampaignForm({
-  businessId,
-  aiConfigured,
-}: {
-  businessId: string;
-  aiConfigured: boolean;
-}) {
-  if (!aiConfigured) return <AiRequired businessId={businessId} what="crear campañas" />;
-
-  return (
-    <form action={createCampaignFromObjective.bind(null, businessId)} className="space-y-3">
-      <Textarea
-        name="goal"
-        required
-        rows={2}
-        placeholder="Ej. Quiero vender más blanqueamientos este mes"
-      />
-      <Button type="submit">Crear campaña</Button>
-    </form>
-  );
-}
-
-export function AiSettingsCard({
-  businessId,
-  provider,
-}: {
-  businessId: string;
-  provider: string | null;
-}) {
+export function AiSettingsCard({ businessId, configured }: { businessId: string; configured: boolean }) {
   return (
     <Card className="flex items-center justify-between gap-4">
       <div>
         <p className="flex items-center gap-1.5 font-medium">
-          {provider && <CheckCircle2 className="size-4 text-green-600 dark:text-green-400" />}
-          {provider ? `IA: ${AI_PROVIDER_LABEL[provider] ?? provider}` : "Configura tu proveedor de IA"}
+          {configured && <CheckCircle2 className="size-4 text-green-600 dark:text-green-400" />}
+          {configured ? "Claude conectado" : "Agrega tu API key de Claude"}
         </p>
         <p className="mt-1 text-sm text-muted">
-          {provider
-            ? "Usado para generar campañas y contenido."
-            : "Necesario para generar campañas y contenido con tu propia API key."}
+          {configured
+            ? "Claude y Higgsfield trabajan con tus propias keys. Revisa el consumo del mes."
+            : "Necesaria para detectar oportunidades, crear campañas y contenido con tu propia cuenta."}
         </p>
       </div>
       <LinkButton href={`/business/${businessId}/settings`} variant="secondary" size="sm" className="shrink-0">
-        {provider ? "Editar" : "Configurar"}
+        {configured ? "Claves y consumo" : "Configurar"}
       </LinkButton>
     </Card>
   );

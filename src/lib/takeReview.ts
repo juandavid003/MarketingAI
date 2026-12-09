@@ -3,14 +3,15 @@ import { VISUAL_ISSUE_LABEL, type VisualReview } from "@/lib/visualReview";
 
 // The verdict shown next to each uploaded take. "rerecord" means: tell the
 // owner to record this scene again, and why. checkedBy says how much we
-// actually know — the audio-only AI check never claims to have seen the image.
+// actually know: rules only, or rules + Claude looking at frames
+// ("rules+audio_ai" is an older check that read a transcript).
 export type TakeReview = {
   verdict: "ok" | "rerecord";
   reasons: string[]; // why to re-record (empty when ok)
   notes: string[]; // minor observations, never blocking
   tip: string;
-  checkedBy: "rules" | "rules+audio_ai";
-  // Present when Gemini watched the take (lib/visualReview.ts).
+  checkedBy: "rules" | "rules+visual_ai" | "rules+audio_ai";
+  // Present when the take was reviewed visually (lib/visualReview.ts).
   visual?: VisualReview;
 };
 

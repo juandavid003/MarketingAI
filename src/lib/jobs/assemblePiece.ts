@@ -3,7 +3,7 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/prisma";
 import { shortErrorMessage } from "@/lib/errors";
 import { pieceCaption, FULL_TAKE_SLOT, type GeneratedContentPiece, type RecordingSource } from "@/lib/contentAi";
-import type { Transcript } from "@/lib/whisper";
+import type { Transcript } from "@/lib/transcript";
 import { extractThumbnail } from "@/lib/video";
 import {
   renderNormalizedScene,

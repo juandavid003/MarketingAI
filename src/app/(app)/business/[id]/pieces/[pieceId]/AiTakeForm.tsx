@@ -29,7 +29,7 @@ const KIND_LABEL = {
 
 // "¿No puedes grabarla?" — pick which AI makes the clip (the recommended one
 // preselected, with why), review what it will show and what the voice says,
-// optionally let the text AI (Claude/GPT) polish the description, generate.
+// optionally let Claude polish the description, generate.
 export function AiTakeForm({
   businessId,
   pieceId,
@@ -50,7 +50,7 @@ export function AiTakeForm({
   choices: ProviderChoice[];
   kind: keyof typeof KIND_LABEL;
   upgradeHint: string | null;
-  textAi: string | null; // "Claude" | "OpenAI" | null
+  textAi: string | null; // "Claude" | null
   hasTake: boolean;
 }) {
   const [genState, generateAction, generating] = useActionState(

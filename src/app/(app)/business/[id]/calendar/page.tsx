@@ -103,7 +103,7 @@ export default async function CalendarPage({
           <summary className="flex cursor-pointer items-center gap-2 font-medium">
             <Sparkles className="size-4 text-brand" /> Planificar con IA
           </summary>
-          {business.aiProvider ? (
+          {business.aiApiKeyEncrypted ? (
             <form action={generatePlan.bind(null, id)} className="mt-3 space-y-3 text-sm">
               <p className="text-muted">
                 Combina formatos y usa tus campañas y guiones. Se agrega al calendario sin borrar lo que ya tienes.

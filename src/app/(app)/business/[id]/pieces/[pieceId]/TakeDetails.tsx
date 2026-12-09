@@ -92,12 +92,12 @@ export function TakeDetails({
           <p className="flex flex-wrap items-center gap-1 text-xs text-faint">
             {review.visual && <Eye className="size-3.5" />}
             {review.visual
-              ? `Revisamos imagen y audio (Gemini, ≈ US$${review.visual.costUsd.toFixed(4)})${
-                  review.checkedBy === "rules+audio_ai" ? " y lo dicho frente al guion." : "."
-                }`
+              ? review.checkedBy === "rules+visual_ai"
+                ? "Claude revisó la imagen (encuadre, luz, enfoque, contenido); la voz y la duración, por reglas."
+                : "Revisamos imagen y audio."
               : review.checkedBy === "rules+audio_ai"
-                ? "Revisamos el audio y lo dicho frente al guion. Para revisar también la imagen, agrega una key de Gemini en IA."
-                : "Revisión básica de duración y voz (agrega tu key de OpenAI para revisar lo dicho y poner subtítulos)."}
+                ? "Revisamos el audio y lo dicho frente al guion."
+                : "Revisión básica de duración y voz. Con tu key de Claude también revisamos la imagen."}
           </p>
         )}
       </div>

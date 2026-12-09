@@ -1,5 +1,7 @@
 # Hoja de ruta
 
+> **2026-12-09 — Claude + Higgsfield.** El sistema funciona solo con la key de Claude y la de Higgsfield de cada cliente (ver `docs/GROWTH_OS_FLOW.md`). Las menciones a OpenAI, Gemini, Whisper o fal.ai más abajo son históricas.
+
 > Última actualización: 2026-11-21. Sprints de ~1 semana para un fundador que trabaja solo. Complejidad: S (≤1 día) · M (2–3 días) · L (≈1 semana).
 
 ## Sprint 0 — Alineación ✅

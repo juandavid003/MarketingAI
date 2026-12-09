@@ -1,4 +1,4 @@
-import { callProvider, extractJson, resolveModel } from "@/lib/ai";
+import { askClaude, extractJson } from "@/lib/claude";
 import { formatBusinessContext, languageInstruction, type AiBusinessContext } from "@/lib/businessContext";
 import type { AiCredentials, GeneratedContentPiece } from "@/lib/contentAi";
 
@@ -92,8 +92,7 @@ ${languageInstruction(business)}
 No prometas resultados ni inventes datos. "nota" es un consejo práctico breve para publicar en esa red.
 
 Responde ÚNICAMENTE con JSON válido: { "redes": [ { "plataforma": "${platforms[0]}", "titulo": "", "caption": "...", "hashtags": ["#..."], "nota": "..." } ] }`;
-  const model = resolveModel(ai.provider, ai.model);
-  const raw = await callProvider(ai.provider, ai.apiKey, model, prompt, 3000);
+  const raw = await askClaude(ai, { feature: "copy", prompt, maxTokens: 3000 });
   return validatePlatformCopy(extractJson(raw), platforms);
 }
 

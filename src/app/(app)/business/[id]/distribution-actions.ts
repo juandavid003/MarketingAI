@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
-import { businessAi } from "@/lib/aiCredentials";
+import { businessClaude } from "@/lib/claude";
 import { toAiBusiness } from "@/lib/businessContext";
 import { recordingStatus, type GeneratedContentPiece } from "@/lib/contentAi";
 import { generateDistributionStrategy, parseStrategy, variantCode } from "@/lib/distribution";
@@ -38,7 +38,7 @@ export async function generateStrategy(businessId: string, pieceId: string) {
   }
 
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, include: { products: true } });
-  const ai = businessAi(business);
+  const ai = businessClaude(business);
   if (!ai) {
     redirect(
       `/business/${businessId}/settings?campaign_error=${encodeURIComponent(

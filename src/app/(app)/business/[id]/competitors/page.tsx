@@ -320,7 +320,7 @@ export default async function CompetitorsPage({
             <Lightbulb className="size-5" /> Ideas de video basadas en tu competencia
           </h2>
           <form action={generateIdeasFromCompetitors.bind(null, id)}>
-            <Button type="submit" size="sm" disabled={totalPosts < 2 || !business.aiProvider}>
+            <Button type="submit" size="sm" disabled={totalPosts < 2 || !business.aiApiKeyEncrypted}>
               <Sparkles className="size-3.5" /> {ideas ? "Generar ideas nuevas" : "Generar ideas"}
             </Button>
           </form>
@@ -329,7 +329,7 @@ export default async function CompetitorsPage({
           La IA analiza las publicaciones reales de arriba (hooks, temas, formatos, CTAs) y propone
           videos para tu negocio. Cada idea cita las publicaciones en las que se basa.
           {totalPosts < 2 && " Necesitas al menos 2 publicaciones de la competencia."}
-          {!business.aiProvider && " Configura tu proveedor de IA primero."}
+          {!business.aiApiKeyEncrypted && " Configura tu proveedor de IA primero."}
         </p>
 
         {ideas && batch && (

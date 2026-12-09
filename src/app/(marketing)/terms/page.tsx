@@ -18,7 +18,8 @@ export default function TermsPage() {
           <p>
             Eres responsable de la información que ingresas sobre tu negocio, de las cuentas de
             Meta (Facebook/Instagram) y de las cuentas publicitarias que conectas, y de las claves
-            de API de proveedores de IA (Anthropic u OpenAI) que configuras con tu propia cuenta.
+            de API de Anthropic (Claude) e Higgsfield que configuras con tu propia cuenta. Ellos te
+            cobran directamente lo que consumes; el consumo que mostramos es un estimado.
             Solo debes conectar cuentas y Páginas que tú mismo administras.
           </p>
         </Section>

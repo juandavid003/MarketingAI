@@ -139,7 +139,7 @@ export function buildFacts(d: AssistantData): Fact[] {
   }
   for (const s of d.seasonal) {
     add(
-      "Ideas",
+      "Oportunidades",
       `Fecha comercial: ${s.name}`,
       `${s.date}, en ${s.daysUntil} días${s.prepareNow ? " (ya es momento de preparar contenido)" : ""}. Enfoque: ${s.angle}`,
       "/ideas"

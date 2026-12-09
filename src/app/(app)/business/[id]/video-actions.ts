@@ -14,8 +14,8 @@ import { publishPageVideo } from "@/lib/meta";
 import { storageKey, saveUpload, readStored } from "@/lib/storage";
 import { processVideoAsset, isStalled } from "@/lib/jobs/processVideo";
 import { runAiVideoEdit, isEditStalled } from "@/lib/jobs/aiVideoEdit";
-import { EDIT_PLATFORMS, EDIT_PROVIDERS, type EditProviderId } from "@/lib/aiVideoEdit";
-import { videoEditKeys } from "@/lib/aiCredentials";
+import { EDIT_PLATFORMS } from "@/lib/aiVideoEdit";
+import { resolveClaudeModel } from "@/lib/aiUsage";
 
 const MAX_UPLOAD_BYTES = 500 * 1024 * 1024; // matches serverActions.bodySizeLimit
 const ALLOWED_EXTENSIONS = new Set([".mp4", ".mov", ".m4v", ".webm"]);
@@ -24,8 +24,8 @@ export type UploadVideoState = {
   error?: string;
 };
 
-// Saves the upload and returns right away; the heavy pipeline (transcribe →
-// analyze → render) runs in the background — see lib/jobs/processVideo.ts.
+// Saves the upload and returns right away; the heavy pipeline (find the
+// voice → Claude picks the clip from frames → render) runs in the background — see lib/jobs/processVideo.ts.
 export async function uploadAndProcessVideo(
   businessId: string,
   _prevState: UploadVideoState,
@@ -33,12 +33,12 @@ export async function uploadAndProcessVideo(
 ): Promise<UploadVideoState> {
   const { business } = await requireBusinessAccess(businessId);
 
-  if (!business.aiProvider || !business.aiApiKeyEncrypted) {
-    return { error: "Configura tu proveedor de IA antes de editar video." };
+  if (!business.aiApiKeyEncrypted) {
+    return { error: "Agrega tu API key de Claude antes de editar video." };
   }
-  if (!business.openaiTranscriptionKeyEncrypted) {
-    return { error: "Configura tu API key de OpenAI para transcripción antes de editar video." };
-  }
+  // Claude can't hear audio: what is said, typed by the owner, becomes the
+  // subtitles. Optional.
+  const spokenText = String(formData.get("spokenText") ?? "").trim().slice(0, 5000) || null;
 
   const file = formData.get("video");
   if (!(file instanceof File) || file.size === 0) {
@@ -71,6 +71,7 @@ export async function uploadAndProcessVideo(
       businessId,
       originalFilename: file.name,
       originalPath: originalKey,
+      spokenText,
       status: "uploaded",
     },
   });
@@ -180,8 +181,8 @@ export async function publishVideoVersion(
 
 export type AiEditState = { error?: string };
 
-// "Editar con IA": queues a new edit of an uploaded video with the chosen AI
-// for one network; lib/jobs/aiVideoEdit.ts renders it into a new version.
+// "Editar con IA": queues a new edit of an uploaded video by Claude for one
+// network; lib/jobs/aiVideoEdit.ts renders it into a new version.
 export async function startAiVideoEdit(
   businessId: string,
   videoAssetId: string,
@@ -190,14 +191,12 @@ export async function startAiVideoEdit(
 ): Promise<AiEditState> {
   const { user, business } = await requireBusinessAccess(businessId);
 
-  const provider = String(formData.get("provider") ?? "") as EditProviderId;
   const platform = String(formData.get("platform") ?? "");
   const instructions = String(formData.get("instructions") ?? "").trim().slice(0, 1000) || null;
   const removeSilences = formData.get("removeSilences") === "on";
-  if (!(provider in EDIT_PROVIDERS)) return { error: "Elige con qué IA editar." };
   if (!(platform in EDIT_PLATFORMS)) return { error: "Elige la red donde lo vas a publicar." };
-  if (!videoEditKeys(business)[provider]) {
-    return { error: `Falta la key de ${EDIT_PROVIDERS[provider].label}. Configúrala en Ajustes.` };
+  if (!business.aiApiKeyEncrypted) {
+    return { error: "Falta tu API key de Claude. Agrégala en Negocio → Claves y consumo." };
   }
 
   const asset = await prisma.videoAsset.findUnique({
@@ -213,8 +212,8 @@ export async function startAiVideoEdit(
   const edit = await prisma.videoEdit.create({
     data: {
       videoAssetId,
-      provider,
-      model: EDIT_PROVIDERS[provider].model,
+      provider: "anthropic",
+      model: resolveClaudeModel(business.aiModel),
       platform,
       instructions,
       removeSilences,
@@ -228,7 +227,7 @@ export async function startAiVideoEdit(
     actor: user,
     businessId,
     target: videoAssetId,
-    details: { provider, platform },
+    details: { provider: "anthropic", platform },
   });
 
   after(() => runAiVideoEdit(edit.id));

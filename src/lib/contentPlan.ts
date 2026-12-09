@@ -1,4 +1,5 @@
-import { callProvider, extractJson, resolveModel, type GeneratedCampaign } from "@/lib/ai";
+import type { GeneratedCampaign } from "@/lib/ai";
+import { askClaude, extractJson } from "@/lib/claude";
 import { formatBusinessContext, languageInstruction, type AiBusinessContext } from "@/lib/businessContext";
 import type { AiCredentials } from "@/lib/contentAi";
 
@@ -223,8 +224,7 @@ export async function generateContentCalendar(
   business: AiBusinessContext,
   input: PlannerInput
 ): Promise<PlannedItem[]> {
-  const model = resolveModel(ai.provider, ai.model);
-  const raw = await callProvider(ai.provider, ai.apiKey, model, buildPlannerPrompt(business, input), 8000);
+  const raw = await askClaude(ai, { feature: "plan", prompt: buildPlannerPrompt(business, input), maxTokens: 8000 });
   return validatePlannerOutput(extractJson(raw), input);
 }
 

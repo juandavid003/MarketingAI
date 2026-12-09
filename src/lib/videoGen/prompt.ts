@@ -21,7 +21,7 @@ export function sceneVideoPrompt(
   return { visual: lines.filter(Boolean).join("\n"), narration: scene.queDecir.trim() };
 }
 
-// For models that make the sound themselves (Gemini Omni, Kling with
+// For models that make the sound themselves (Seedance, Kling with
 // audio): the narration goes into the prompt.
 export function promptWithNarration(req: Pick<VideoGenRequest, "visual" | "narration" | "language">): string {
   const audio = req.narration.trim()

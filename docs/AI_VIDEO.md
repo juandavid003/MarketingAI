@@ -8,12 +8,12 @@ En cada escena de un guion (*Contenido → Guiones → guion*), además de **Sub
 
 1. **La IA de video es Higgsfield** (único proveedor desde 2026-12-08). El selector y la recomendación (`src/lib/videoGen/recommend.ts`) se mantienen para cuando se agregue otro.
 2. **Revisar qué se ve y qué dice la voz** (dos cajas editables, armadas del guion).
-3. Opcional: **“Mejorar con Claude”** (o GPT: la IA de texto del negocio) reescribe la descripción como la leen mejor los modelos de imagen y video: un sujeto, una acción, cámara, luz. No genera nada, solo propone el texto.
-4. **Generar.** El clip **entra como una toma más**: se le quitan silencios, se transcribe, se revisa y se arma con las demás escenas (subtítulos, hook, logo, 9:16 / 4:5 / 1:1). La toma muestra “Generada con IA”. Creativos, calendario y publicaciones no distinguen si una escena se grabó o se generó.
+3. Opcional: **“Mejorar con Claude”** reescribe la descripción como la leen mejor los modelos de imagen y video: un sujeto, una acción, cámara, luz. No genera nada, solo propone el texto.
+4. **Generar.** El clip **entra como una toma más**: se le quitan silencios, se subtitula con el texto del guion, se revisa y se arma con las demás escenas (subtítulos, hook, logo, 9:16 / 4:5 / 1:1). La toma muestra “Generada con IA”. Creativos, calendario y publicaciones no distinguen si una escena se grabó o se generó.
 
 ### Todo el video de una vez (Claude + Higgsfield) — 2026-12-08
 
-Arriba de las escenas, **“Generar el video completo con IA”**: con Higgsfield y, si el negocio tiene Claude (o GPT) como IA de texto, **Claude escribe la descripción de cada escena viendo el guion completo**, para que todas compartan lugar, luz y estilo (`improveVisualPrompt` en `src/lib/videoGen/improve.ts`, el mismo de “Mejorar con Claude”). Luego cada escena se genera en paralelo con la voz del guion y sigue el flujo normal; cuando todas están listas se arma el video. Solo toca escenas sin toma (o con error); “reemplazar” regenera también las listas. Si Claude falla en una escena, esa sale con la descripción del guion. Acción: `generateAllScenesWithAi` en `content-actions.ts`.
+Arriba de las escenas, **“Generar el video completo con IA”**: con Higgsfield y, si el negocio tiene su key de Claude, **Claude escribe la descripción de cada escena viendo el guion completo**, para que todas compartan lugar, luz y estilo (`improveVisualPrompt` en `src/lib/videoGen/improve.ts`, el mismo de “Mejorar con Claude”). Luego cada escena se genera en paralelo con la voz del guion y sigue el flujo normal; cuando todas están listas se arma el video. Solo toca escenas sin toma (o con error); “reemplazar” regenera también las listas. Si Claude falla en una escena, esa sale con la descripción del guion. Acción: `generateAllScenesWithAi` en `content-actions.ts`.
 
 Decisiones:
 - **La IA rellena escenas, no reemplaza el flujo.** Grabar sigue siendo lo principal (más barato y más auténtico).
@@ -32,10 +32,12 @@ Decisiones:
 
 | Trabajo | Recomendada |
 |---|---|
-| Guiones, hooks, textos y descripción de cada escena | Claude (OpenAI también sirve) |
-| Subtítulos y revisión de lo dicho | OpenAI Whisper |
-| Revisión visual de tomas | Gemini |
-| Escenas y videos con IA | Higgsfield |
+| Estrategia, campañas, guiones y textos por red | Claude |
+| Revisión de tomas y edición de videos subidos (sobre fotogramas) | Claude |
+| Escenas de video con IA | Higgsfield |
+| Imágenes de campaña | Higgsfield Soul |
+
+Desde 2026-12-09 no hay OpenAI ni Gemini: los subtítulos salen del texto conocido (frase del guion, narración de la IA o lo que el dueño escribe al subir un video) repartido sobre los tramos con voz que detecta el silencio; Claude no oye audio.
 
 Más una guía corta por red (Reels, TikTok, Shorts, Facebook) en `PLATFORM_TIPS`.
 

@@ -8,7 +8,7 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { uploadBlockedReason } from "@/lib/usageServer";
-import { businessAi } from "@/lib/aiCredentials";
+import { businessClaude } from "@/lib/claude";
 import { toAiBusiness } from "@/lib/businessContext";
 import type { GeneratedCampaign } from "@/lib/ai";
 import {
@@ -61,7 +61,7 @@ async function createPiece(
     where: { id: businessId },
     include: { products: true },
   });
-  const ai = businessAi(business);
+  const ai = businessClaude(business);
   if (!ai) {
     redirect(withError(`/business/${businessId}/settings`, "Configura tu proveedor de IA antes de generar un guion."));
   }
@@ -81,7 +81,7 @@ async function createPiece(
         format: content.formato,
         hook: content.hook,
         content: JSON.stringify(content),
-        provider: ai.provider,
+        provider: "anthropic",
         model: resolvedModel,
       },
     });
@@ -367,7 +367,7 @@ export async function generateTakeWithAi(
   return { ok: true };
 }
 
-// "Mejorar con IA": the business's text AI (Claude or GPT) rewrites a
+// "Mejorar con IA": Claude rewrites a
 // scene's visual description the way video/image models read best — one
 // subject, a concrete action, a motivated camera, light and lens. Returns
 // the text for the owner to review; nothing is generated or saved here.
@@ -381,8 +381,8 @@ export async function improveScenePrompt(
   formData: FormData
 ): Promise<ImprovePromptState> {
   const { business } = await requireBusinessAccess(businessId);
-  const ai = businessAi(business);
-  if (!ai) return { error: "Configura tu IA de texto (Claude u OpenAI) para mejorar la descripción." };
+  const ai = businessClaude(business);
+  if (!ai) return { error: "Agrega tu API key de Claude para mejorar la descripción." };
   const piece = await prisma.contentPiece.findFirst({ where: { id: pieceId, businessId } });
   if (!piece) return { error: "No encontramos este guion." };
   const content = JSON.parse(piece.content) as GeneratedContentPiece;
@@ -393,7 +393,7 @@ export async function improveScenePrompt(
   const provider = getVideoProvider(String(formData.get("provider") ?? ""));
   try {
     const visual = await improveVisualPrompt({ ai, business, scene, current, stillOnly: provider ? !provider.realMotion : false });
-    return { visual, by: ai.provider === "anthropic" ? "Claude" : "OpenAI" };
+    return { visual, by: "Claude" };
   } catch (err) {
     return { error: err instanceof Error ? err.message.slice(0, 300) : "No se pudo mejorar la descripción." };
   }
@@ -401,7 +401,7 @@ export async function improveScenePrompt(
 
 // "Generar todas las escenas con IA": every scene without a usable take is
 // generated with the chosen video AI (e.g. Higgsfield). With a text AI
-// configured, Claude (or GPT) first rewrites each scene's description for
+// configured, Claude first rewrites each scene's description for
 // the video model, seeing the whole script so all clips share one look;
 // if that fails the scene still goes out with the script's description.
 // Takes then follow the normal pipeline and the video is assembled as usual.
@@ -420,7 +420,7 @@ export async function generateAllScenesWithAi(
   const videoAi = businessVideoAi(business, String(formData.get("provider") ?? ""));
   if (!videoAi) return { error: "Elige una IA de video para la que tengas key (Negocio → Inteligencia artificial)." };
   const replaceReady = formData.get("replace") === "on";
-  const textAi = formData.get("improve") === "on" ? businessAi(business) : null;
+  const textAi = formData.get("improve") === "on" ? businessClaude(business) : null;
 
   const content = JSON.parse(piece.content) as GeneratedContentPiece;
   const takeByScene = new Map(piece.takes.filter((t) => t.slot === "main").map((t) => [t.sceneNumber, t]));
@@ -466,7 +466,7 @@ export async function generateAllScenesWithAi(
   return {
     started: started.length,
     skipped: content.escenas.length - started.length,
-    improvedBy: textAi ? (textAi.provider === "anthropic" ? "Claude" : "OpenAI") : null,
+    improvedBy: textAi ? "Claude" : null,
   };
 }
 
@@ -531,7 +531,7 @@ export async function generatePieceCopy(businessId: string, pieceId: string) {
   const piece = await prisma.contentPiece.findFirst({ where: { id: pieceId, businessId } });
   if (!piece) redirect(`/business/${businessId}/copywriter`);
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, include: { products: true } });
-  const ai = businessAi(business);
+  const ai = businessClaude(business);
   if (!ai) redirect(`/business/${businessId}/settings`);
   try {
     const copy = await generatePlatformCopy(

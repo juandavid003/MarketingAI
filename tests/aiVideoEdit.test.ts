@@ -88,7 +88,7 @@ describe("planCaption / prompt", () => {
       segments: [{ start: 0, end: 2.5, text: "Hola" }],
       durationSeconds: 30,
       instructions: "enfócate en el 2x1",
-      watchesVideo: false,
+      frameCount: 0,
     });
     expect(prompt).toContain("TikTok");
     expect(prompt).toContain("enfócate en el 2x1");

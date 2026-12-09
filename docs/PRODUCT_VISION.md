@@ -1,5 +1,7 @@
 # Visión del producto
 
+> **2026-12-09 — Claude + Higgsfield.** El sistema funciona solo con la key de Claude y la de Higgsfield de cada cliente (ver `docs/GROWTH_OS_FLOW.md`). Las menciones a OpenAI, Gemini, Whisper o fal.ai más abajo son históricas.
+
 > Última actualización: 2026-11-16. Documento vivo — se actualiza cuando cambia una decisión de producto.
 
 ## Una frase

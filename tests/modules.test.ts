@@ -11,13 +11,17 @@ describe("module navigation", () => {
 
   it("maps each route to its module and tab", () => {
     expect(where("/business/b1")).toBe("overview/overview");
-    expect(where("/business/b1/campaigns/c1")).toBe("ideas/ideas");
-    expect(where("/business/b1/competitors")).toBe("ideas/competitors");
-    expect(where("/business/b1/pieces/p1")).toBe("content/copywriter");
-    expect(where("/business/b1/pieces/p1/creatives")).toBe("content/distribution");
-    expect(where("/business/b1/videos/v1")).toBe("content/videos");
-    expect(where("/business/b1/publishing")).toBe("calendar/publishing");
-    expect(where("/business/b1/leads")).toBe("results/leads");
+    expect(where("/business/b1/ideas")).toBe("opportunities/ideas");
+    expect(where("/business/b1/competitors")).toBe("opportunities/competitors");
+    expect(where("/business/b1/campaigns")).toBe("create/campaigns");
+    expect(where("/business/b1/campaigns/c1")).toBe("create/campaigns");
+    expect(where("/business/b1/pieces/p1")).toBe("create/copywriter");
+    expect(where("/business/b1/pieces/p1/creatives")).toBe("create/distribution");
+    expect(where("/business/b1/videos/v1")).toBe("create/videos");
+    expect(where("/business/b1/publishing")).toBe("distribute/publishing");
+    expect(where("/business/b1/links")).toBe("distribute/links");
+    expect(where("/business/b1/leads")).toBe("distribute/leads");
+    expect(where("/business/b1/results")).toBe("learn/results");
     expect(where("/business/b1/team")).toBe("business/team");
     expect(where("/admin")).toBeNull();
   });

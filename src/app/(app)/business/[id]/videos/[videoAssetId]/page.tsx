@@ -2,11 +2,10 @@ import { notFound } from "next/navigation";
 import { CheckCircle2, ExternalLink, Download, Package, Send, Wand2, Loader2 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
-import type { Transcript } from "@/lib/whisper";
+import type { Transcript } from "@/lib/transcript";
 import { retryVideoProcessing, discardAiVideoEdit } from "../../video-actions";
 import { isEditStalled } from "@/lib/jobs/aiVideoEdit";
-import { EDIT_PLATFORMS, EDIT_PROVIDERS, type EditPlan } from "@/lib/aiVideoEdit";
-import { videoEditKeys } from "@/lib/aiCredentials";
+import { EDIT_PLATFORMS, editProviderLabel, type EditPlan } from "@/lib/aiVideoEdit";
 import { AiEditForm } from "./AiEditForm";
 import { fileUrl } from "@/lib/storage";
 import { isStalled } from "@/lib/jobs/processVideo";
@@ -20,7 +19,7 @@ import { Notice } from "@/components/ui/Notice";
 
 const STATUS_LABEL: Record<string, string> = {
   uploaded: "Subido, preparando...",
-  transcribing: "Transcribiendo audio...",
+  transcribing: "Buscando dónde está la voz...",
   analyzing: "Analizando la transcripción...",
   rendering: "Generando el clip editado...",
   ready: "Listo",
@@ -93,13 +92,7 @@ export default async function VideoAssetPage({
     }
   };
 
-  const keys = videoEditKeys(business);
-  const editAis = (Object.keys(EDIT_PROVIDERS) as (keyof typeof EDIT_PROVIDERS)[]).map((pid) => ({
-    id: pid,
-    label: EDIT_PROVIDERS[pid].label,
-    strengths: EDIT_PROVIDERS[pid].strengths,
-    available: !!keys[pid],
-  }));
+  const hasClaudeKey = business.aiApiKeyEncrypted != null;
   const editPlatforms = Object.entries(EDIT_PLATFORMS).map(([pid, p]) => ({
     id: pid,
     label: p.label,
@@ -173,7 +166,7 @@ export default async function VideoAssetPage({
 
       {transcript && (
         <div className="mt-6">
-          <p className="text-sm font-medium text-muted">Transcripción</p>
+          <p className="text-sm font-medium text-muted">Texto de los subtítulos</p>
           <p className="mt-2 text-sm text-muted">{transcript.text}</p>
         </div>
       )}
@@ -192,7 +185,7 @@ export default async function VideoAssetPage({
             <AiEditForm
               businessId={id}
               videoAssetId={video.id}
-              ais={editAis}
+              hasClaude={hasClaudeKey}
               platforms={editPlatforms}
               defaultPlatform={defaultPlatform}
               busy={editing.length > 0}
@@ -201,7 +194,7 @@ export default async function VideoAssetPage({
           {editing.map((e) => (
             <p key={e.id} className="mt-3 flex items-center gap-1.5 text-sm text-muted">
               <Loader2 className="size-4 animate-spin" />
-              {EDIT_PROVIDERS[e.provider as keyof typeof EDIT_PROVIDERS]?.label ?? e.provider} está{" "}
+              {editProviderLabel(e.provider)} está{" "}
               {e.status === "planning" ? "eligiendo los mejores momentos" : "renderizando el video"} para{" "}
               {EDIT_PLATFORMS[e.platform]?.label ?? e.platform}...
             </p>
@@ -209,7 +202,7 @@ export default async function VideoAssetPage({
           {failedEdits.map((e) => (
             <div key={e.id} className="mt-3 flex flex-wrap items-center gap-2">
               <Notice tone="danger">
-                Falló la edición con {EDIT_PROVIDERS[e.provider as keyof typeof EDIT_PROVIDERS]?.label ?? e.provider}:{" "}
+                Falló la edición con {editProviderLabel(e.provider)}:{" "}
                 {e.errorMessage ?? "se interrumpió (probablemente por un reinicio del servidor)."}
               </Notice>
               <form action={discardAiVideoEdit.bind(null, id, video.id, e.id)}>

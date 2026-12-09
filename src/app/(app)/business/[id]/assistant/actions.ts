@@ -3,8 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
-import { businessAi } from "@/lib/aiCredentials";
-import { callProvider, resolveModel } from "@/lib/ai";
+import { askClaude, businessClaude } from "@/lib/claude";
+import { resolveClaudeModel } from "@/lib/aiUsage";
 import { toAiBusiness } from "@/lib/businessContext";
 import { shortErrorMessage } from "@/lib/errors";
 import { loadAssistantData } from "@/lib/assistantData";
@@ -27,8 +27,8 @@ export async function askAssistant(businessId: string, prev: AskState, formData:
   if (question.length < 3) return { error: "Escribe tu pregunta." };
   if (question.length > MAX_QUESTION_CHARS) return { error: `Máximo ${MAX_QUESTION_CHARS} caracteres.` };
 
-  const ai = businessAi(business);
-  if (!ai) return { error: "Este negocio todavía no tiene configurada su IA." };
+  const ai = businessClaude(business);
+  if (!ai) return { error: "Este negocio todavía no tiene su API key de Claude." };
 
   const askedToday = await prisma.assistantMessage.count({
     where: { businessId, userId: user.id, role: "user", createdAt: { gte: daysAgo(1) } },
@@ -58,10 +58,10 @@ export async function askAssistant(businessId: string, prev: AskState, formData:
     today: new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
   });
 
-  const model = resolveModel(ai.provider, ai.model);
+  const model = resolveClaudeModel(ai.model);
   let answer: string;
   try {
-    answer = (await callProvider(ai.provider, ai.apiKey, model, prompt, 1200)).trim();
+    answer = (await askClaude(ai, { feature: "assistant", prompt, maxTokens: 1200, effort: "low" })).trim();
   } catch (err) {
     return { error: shortErrorMessage(err, "La IA no respondió. Intenta de nuevo.") };
   }
@@ -78,7 +78,7 @@ export async function askAssistant(businessId: string, prev: AskState, formData:
         role: "assistant",
         content: answer,
         facts: JSON.stringify(facts),
-        provider: ai.provider,
+        provider: "anthropic",
         model,
         // Strictly after the question so ordering by createdAt is stable.
         createdAt: new Date(askedAt + 1),

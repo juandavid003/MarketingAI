@@ -57,7 +57,7 @@ export default async function ConnectionsPage({
             error={adAccountsError}
           />
         )}
-        <AiSettingsCard businessId={id} provider={business.aiProvider} />
+        <AiSettingsCard businessId={id} configured={business.aiApiKeyEncrypted != null} />
       </div>
     </main>
   );

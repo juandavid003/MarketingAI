@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { shortErrorMessage } from "@/lib/errors";
 import { saveBuffer, deleteStored } from "@/lib/storage";
 import { uploadBlockedReason } from "@/lib/usageServer";
+import { higgsfieldCapBlockedReason, recordUsage } from "@/lib/aiUsageServer";
 import { businessVideoAi } from "@/lib/videoGen/credentials";
 import { VideoGenError } from "@/lib/videoGen";
 import { wholeScriptScene, FULL_TAKE_SLOT, type GeneratedContentPiece } from "@/lib/contentAi";
@@ -38,16 +39,32 @@ export async function generateSceneTake(takeId: string): Promise<void> {
       take.slot === FULL_TAKE_SLOT ? wholeScriptScene(content) : content.escenas.find((s) => s.numero === take.sceneNumber);
     if (!scene) throw new VideoGenError("Esta escena ya no existe en el guion.");
 
-    const result = await ai.provider.generate(
-      {
-        visual: take.aiPrompt,
-        narration: take.aiNarration ?? "",
-        language: languageLabel(business.contentLanguage),
-        aspectRatio: "9:16",
-        durationSeconds: ai.provider.clampDuration(scene.duracionSegundos, ai.model),
-      },
-      { apiKey: ai.apiKey, model: ai.model, signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS) }
-    );
+    const request = {
+      visual: take.aiPrompt,
+      narration: take.aiNarration ?? "",
+      language: languageLabel(business.contentLanguage),
+      aspectRatio: "9:16" as const,
+      durationSeconds: ai.provider.clampDuration(scene.duracionSegundos, ai.model),
+    };
+    // Price it first (Higgsfield's own estimate for this account) and
+    // respect the client's monthly cap.
+    const estimate = await ai.provider.estimateUsd(request, { apiKey: ai.apiKey, model: ai.model });
+    const capped = await higgsfieldCapBlockedReason(business.id, estimate ?? 0);
+    if (capped) throw new VideoGenError(capped);
+
+    const result = await ai.provider.generate(request, {
+      apiKey: ai.apiKey,
+      model: ai.model,
+      signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
+    });
+    await recordUsage({
+      businessId: business.id,
+      provider: "higgsfield",
+      feature: "video",
+      model: ai.model,
+      units: request.durationSeconds,
+      costUsd: estimate ?? 0,
+    });
 
     const blocked = await uploadBlockedReason(business.id, result.data.length);
     if (blocked) throw new VideoGenError(blocked);

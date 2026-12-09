@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
-import { businessAi } from "@/lib/aiCredentials";
+import { businessClaude } from "@/lib/claude";
 import { toAiBusiness } from "@/lib/businessContext";
 import type { GeneratedCampaign } from "@/lib/ai";
 import {
@@ -120,7 +120,7 @@ export async function deletePlanItem(businessId: string, itemId: string) {
 export async function generatePlan(businessId: string, formData: FormData) {
   await requireBusinessAccess(businessId);
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, include: { products: true } });
-  const ai = businessAi(business);
+  const ai = businessClaude(business);
   if (!ai) {
     redirect(
       `/business/${businessId}/settings?campaign_error=${encodeURIComponent("Configura tu proveedor de IA antes de planificar.")}`

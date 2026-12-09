@@ -12,8 +12,7 @@ import type { AiSettingsState } from "../actions";
 // AI video settings (lib/videoGen), owner only like every key:
 // - preferred provider ("" = follow the per-scene recommendation),
 // - a model per provider (empty = recommended default),
-// - the Higgsfield key, the only video key not saved elsewhere
-//   (Gemini and OpenAI reuse the keys above in Settings).
+// - the Higgsfield key (video scenes and campaign images).
 export async function saveVideoAiSettings(
   businessId: string,
   _prev: AiSettingsState,
