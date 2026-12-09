@@ -31,9 +31,11 @@ export type VideoGenContext = {
 
 export type KeyCheck = { status: "ok" | "invalid" | "unknown"; message?: string };
 
-// Which saved key a provider runs on. "openai" = any OpenAI key the business
-// already has (text, images or transcription).
-export type KeySource = "gemini" | "higgsfield" | "openai";
+// Which saved key a provider runs on. Since 2026-12-08 AI video is Claude
+// (prompts) + Higgsfield (clips) only; Gemini Omni, the OpenAI still +
+// camera-motion provider and fal.ai were removed. A new provider adds its
+// key source here.
+export type KeySource = "higgsfield";
 
 export interface VideoGenProvider {
   id: string;

@@ -6,26 +6,16 @@ import type { KeySource, VideoGenProvider } from "./types";
 export type VideoAi = { provider: VideoGenProvider; apiKey: string; model: string };
 
 export type VideoKeyFields = {
-  aiProvider: string | null;
-  aiApiKeyEncrypted: string | null;
-  openaiImageKeyEncrypted: string | null;
-  openaiTranscriptionKeyEncrypted: string | null;
-  geminiApiKeyEncrypted: string | null;
   higgsfieldApiKeyEncrypted: string | null;
   videoAiModels: string | null;
 };
 
-// Each provider runs on a key the business already saved: Gemini on the
-// visual-review key, Higgsfield on its own, OpenAI on any OpenAI key (images,
-// text or transcription — same account).
+// Each provider runs on a client-owned key saved in Settings.
 export function encryptedKeyFor(source: KeySource, b: VideoKeyFields): string | null {
-  if (source === "gemini") return b.geminiApiKeyEncrypted;
-  if (source === "higgsfield") return b.higgsfieldApiKeyEncrypted;
-  return (
-    b.openaiImageKeyEncrypted ??
-    (b.aiProvider === "openai" ? b.aiApiKeyEncrypted : null) ??
-    b.openaiTranscriptionKeyEncrypted
-  );
+  switch (source) {
+    case "higgsfield":
+      return b.higgsfieldApiKeyEncrypted;
+  }
 }
 
 // Provider ids the business can use right now (no decryption: safe for pages).

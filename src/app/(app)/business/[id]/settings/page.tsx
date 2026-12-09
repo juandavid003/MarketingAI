@@ -14,12 +14,10 @@ import AiSettingsForm, { GeminiKeyForm } from "./AiSettingsForm";
 import { VideoAiForm } from "./VideoAiForm";
 import { clearHiggsfieldKey } from "./video-ai-actions";
 import { VIDEO_PROVIDERS, parseVideoModels, resolveVideoModel } from "@/lib/videoGen";
-import { availableVideoProviderIds, encryptedKeyFor } from "@/lib/videoGen/credentials";
+import { availableVideoProviderIds } from "@/lib/videoGen/credentials";
 import { stackStatus, PLATFORM_TIPS } from "@/lib/videoGen/recommend";
 
 const KEY_WHERE = {
-  gemini: "usa la key de Gemini (arriba)",
-  openai: "usa tu key de OpenAI (arriba)",
   higgsfield: "necesita su key (abajo)",
 } as const;
 import { Notice } from "@/components/ui/Notice";
@@ -71,7 +69,10 @@ export default async function AiSettingsPage({
   const videoModels = parseVideoModels(business.videoAiModels);
   const stack = stackStatus({
     anthropic: business.aiProvider === "anthropic",
-    openai: encryptedKeyFor("openai", business) != null,
+    openai:
+      business.openaiImageKeyEncrypted != null ||
+      business.openaiTranscriptionKeyEncrypted != null ||
+      (business.aiProvider === "openai" && business.aiApiKeyEncrypted != null),
     gemini: business.geminiApiKeyEncrypted != null,
     higgsfield: business.higgsfieldApiKeyEncrypted != null,
   });
@@ -185,8 +186,8 @@ export default async function AiSettingsPage({
       <section className="mt-12 space-y-3 border-t border-border pt-8">
         <h2 className="text-lg font-semibold">Video con IA (escenas generadas)</h2>
         <p className="text-sm text-muted">
-          Para las escenas que no puedes grabar. En cada escena eliges con qué IA hacerla y te recomendamos la mejor
-          según lo que muestra y las redes donde publicas. Usa tus propias keys; cada proveedor te cobra lo que generes.
+          Claude escribe la descripción de cada escena y Higgsfield genera el video, con la voz del guion. Sirve para
+          una escena que no puedes grabar o para el video completo. Usa tu propia key; Higgsfield te cobra lo que generes.
         </p>
         {business.higgsfieldApiKeyEncrypted && (
           <ConfiguredRow label="Higgsfield: key guardada" onClear={clearHiggsfieldKey.bind(null, business.id)} />

@@ -1,53 +1,49 @@
 # Video con IA
 
-> 2026-11-22. Cómo genera la app escenas con IA, qué IA conviene para cada caso y cómo cambiarla mañana.
+> 2026-11-22, actualizado 2026-12-08: el video con IA es **solo Claude + Higgsfield**. Claude escribe la descripción de cada escena; Higgsfield genera el clip.
 
 ## Qué hace
 
 En cada escena de un guion (*Contenido → Guiones → guion*), además de **Subir toma**, el dueño o encargado puede **“Generar con IA”**:
 
-1. **Elegir con qué IA.** El selector muestra todas; las que no tienen key aparecen deshabilitadas. Viene preseleccionada la **recomendada para esa escena** (`src/lib/videoGen/recommend.ts`) con el porqué, y si otra que falta daría mejor resultado, lo dice. En Configuración se puede fijar una preferida en vez de la automática.
+1. **La IA de video es Higgsfield** (único proveedor desde 2026-12-08). El selector y la recomendación (`src/lib/videoGen/recommend.ts`) se mantienen para cuando se agregue otro.
 2. **Revisar qué se ve y qué dice la voz** (dos cajas editables, armadas del guion).
 3. Opcional: **“Mejorar con Claude”** (o GPT: la IA de texto del negocio) reescribe la descripción como la leen mejor los modelos de imagen y video: un sujeto, una acción, cámara, luz. No genera nada, solo propone el texto.
 4. **Generar.** El clip **entra como una toma más**: se le quitan silencios, se transcribe, se revisa y se arma con las demás escenas (subtítulos, hook, logo, 9:16 / 4:5 / 1:1). La toma muestra “Generada con IA”. Creativos, calendario y publicaciones no distinguen si una escena se grabó o se generó.
 
 ### Todo el video de una vez (Claude + Higgsfield) — 2026-12-08
 
-Arriba de las escenas, **“Generar el video completo con IA”**: se elige la IA de video (preseleccionada la preferida de Configuración o la recomendada para la mayoría de escenas — con key de Higgsfield, Higgsfield) y, si el negocio tiene Claude (o GPT) como IA de texto, **Claude escribe la descripción de cada escena viendo el guion completo**, para que todas compartan lugar, luz y estilo (`improveVisualPrompt` en `src/lib/videoGen/improve.ts`, el mismo de “Mejorar con Claude”). Luego cada escena se genera en paralelo con la voz del guion y sigue el flujo normal; cuando todas están listas se arma el video. Solo toca escenas sin toma (o con error); “reemplazar” regenera también las listas. Si Claude falla en una escena, esa sale con la descripción del guion. Acción: `generateAllScenesWithAi` en `content-actions.ts`.
+Arriba de las escenas, **“Generar el video completo con IA”**: con Higgsfield y, si el negocio tiene Claude (o GPT) como IA de texto, **Claude escribe la descripción de cada escena viendo el guion completo**, para que todas compartan lugar, luz y estilo (`improveVisualPrompt` en `src/lib/videoGen/improve.ts`, el mismo de “Mejorar con Claude”). Luego cada escena se genera en paralelo con la voz del guion y sigue el flujo normal; cuando todas están listas se arma el video. Solo toca escenas sin toma (o con error); “reemplazar” regenera también las listas. Si Claude falla en una escena, esa sale con la descripción del guion. Acción: `generateAllScenesWithAi` en `content-actions.ts`.
 
 Decisiones:
 - **La IA rellena escenas, no reemplaza el flujo.** Grabar sigue siendo lo principal (más barato y más auténtico).
 - **Sin texto en el clip.** Textos y logo los pone el armado en el color de marca.
 - **Narrador fuera de cámara, sin personas reales reconocibles.** Evita “testimonios” falsos.
 - **Keys del cliente** (decisión 2026-11-16). Sin cifras de costo inventadas: se informa que lo cobra el proveedor.
-- **Recomendaciones editoriales, no métricas:** reglas según cómo funciona cada opción (movimiento real o foto con movimiento de cámara, sonido propio o no), siempre con el motivo visible.
 - **Prompt determinista** (`sceneVideoPrompt` en `src/lib/videoGen/prompt.ts`): lo que se ve en las cajas es exactamente lo que se envía.
 
-## Proveedores (estado al 2026-11-22)
+## Proveedor (estado al 2026-12-08)
 
 | Proveedor | Key que usa | Modelo por defecto | Bueno para |
 |---|---|---|---|
-| **OpenAI imagen + movimiento + voz** (`openai`) | cualquier key de OpenAI ya guardada (texto, imágenes o transcripción) | `gpt-image-2` + voz `gpt-4o-mini-tts` | Producto, platos, local, detalles. Imagen vertical con movimiento de cámara (ffmpeg) y voz IA. **No muestra acción.** Es lo que funciona con solo Claude + OpenAI. |
 | **Higgsfield** (`higgsfield`) | key propia (ID + secreto de su consola, guardada como `ID:SECRETO`) | `bytedance/seedance-2.0/text-to-video` (720p, con sonido) | Movimiento real cinematográfico con voz y sonido en el mismo clip, 4–15 s; también Kling 3.0 y Happy Horse con la misma key. |
-| **Google Gemini** (`gemini`) | la key de Gemini de la revisión visual | `gemini-omni-1.2-flash` | Movimiento real con sonido propio, 3–15 s. |
 
 **Combinación recomendada** (Configuración la muestra marcando lo que el negocio ya tiene):
 
 | Trabajo | Recomendada |
 |---|---|
-| Guiones, hooks y textos por red | Claude (OpenAI también sirve) |
+| Guiones, hooks, textos y descripción de cada escena | Claude (OpenAI también sirve) |
 | Subtítulos y revisión de lo dicho | OpenAI Whisper |
 | Revisión visual de tomas | Gemini |
-| Escenas IA con acción o personas | Higgsfield (o Gemini Omni) |
-| Escenas IA de producto, platos o lugar | OpenAI imagen + movimiento |
+| Escenas y videos con IA | Higgsfield |
 
 Más una guía corta por red (Reels, TikTok, Shorts, Facebook) en `PLATFORM_TIPS`.
 
-Descartados / por vencer:
-- **fal.ai**: quitado el **2026-12-08** por decisión del fundador: el video se hace con Claude + Higgsfield (Kling y Seedance siguen disponibles a través de Higgsfield). Migración `20261208130000_remove_fal` borra la columna de la key.
-- **OpenAI Sora 2**: la Videos API se apagó el **2026-09-24** sin reemplazo directo. Por eso “OpenAI” aquí es imagen + movimiento, no video.
-- **Veo 3.1 preview** en la Gemini API: retirado el **2026-10-22**; Google recomienda Gemini Omni Flash.
-- **TTS de OpenAI** (`gpt-4o-mini-tts`): se apaga el **2027-01-06** y OpenAI aún no nombra reemplazo para este endpoint. Cambiarlo es `OPENAI_TTS_MODEL` en el servidor; `src/lib/videoGen/openaiSpeech.ts` es el único archivo que lo conoce.
+Quitados (decisión del fundador, 2026-12-08: "solo Higgsfield y Claude"):
+- **fal.ai**: migración `20261208130000_remove_fal` borra la columna de la key. Kling y Seedance siguen disponibles a través de Higgsfield.
+- **Gemini Omni** (video) y **OpenAI imagen + movimiento + voz TTS**: archivos `providers/gemini.ts`, `providers/openaiStill.ts`, `stillMotion.ts`, `openaiSpeech.ts` borrados (están en git si se quieren de vuelta). Migración `20261208140000_video_only_higgsfield` devuelve a "automática" a quien los tenía como preferidos. Las keys de Gemini y OpenAI se quedan: siguen haciendo la revisión visual y los subtítulos.
+
+Descartados antes: **OpenAI Sora 2** (API apagada 2026-09-24), **Veo 3.1 preview** (retirado 2026-10-22).
 
 Este mercado cambia cada pocos meses: por eso la app nunca llama a un modelo directamente.
 
@@ -75,12 +71,12 @@ Si un proveedor cambia el formato de respuesta, el lugar a tocar es su archivo e
 | `src/lib/videoGen/recommend.ts` | Recomendación por escena y red, combinación recomendada, guía por red. |
 | `src/lib/videoGen/credentials.ts` | Qué key usa cada proveedor y cuáles tiene el negocio. |
 | `src/lib/videoGen/providers/*.ts` | Un archivo por proveedor. |
-| `src/lib/videoGen/stillMotion.ts`, `openaiSpeech.ts` | Movimiento de cámara (ffmpeg) y voz TTS del proveedor OpenAI. |
+| `src/lib/videoGen/improve.ts` | Claude reescribe la descripción de una escena (sola o viendo el guion completo). |
 | `src/lib/jobs/generateTake.ts` | Job en segundo plano: genera → límites de uso → guarda → `processSceneTake`. |
-| `content-actions.ts → generateTakeWithAi`, `improveScenePrompt` | Generar con la IA elegida; “Mejorar con Claude/GPT”. `retryTake` regenera si el clip nunca llegó. |
+| `content-actions.ts → generateTakeWithAi`, `generateAllScenesWithAi`, `improveScenePrompt` | Generar con la IA elegida; “Mejorar con Claude/GPT”. `retryTake` regenera si el clip nunca llegó. |
 | `settings/VideoAiForm.tsx`, `settings/video-ai-actions.ts` | Configuración (solo dueño), con verificación de key y auditoría. |
 
-Datos: `Business.videoAiProvider` (preferida; vacío = automática), `higgsfieldApiKeyEncrypted`, `videoAiModels` (JSON por proveedor); `SceneTake.source ("upload" | "ai")`, `aiPrompt`, `aiNarration`, `aiModel` (`"proveedor:modelo"`); estado de toma `generating`. Migraciones `20261123120000_video_ai` y `20261124120000_video_ai_providers`. Los minutos generados cuentan en el límite mensual como cualquier toma.
+Datos: `Business.videoAiProvider` (preferida; vacío = automática), `higgsfieldApiKeyEncrypted`, `videoAiModels` (JSON por proveedor); `SceneTake.source ("upload" | "ai")`, `aiPrompt`, `aiNarration`, `aiModel` (`"proveedor:modelo"`); estado de toma `generating`. Migraciones `20261123120000_video_ai`, `20261124120000_video_ai_providers`, `20261208120000_higgsfield`, `20261208130000_remove_fal`, `20261208140000_video_only_higgsfield`. Los minutos generados cuentan en el límite mensual como cualquier toma.
 
 ## Skills de Claude Code instaladas para esto
 
@@ -101,8 +97,5 @@ Para actualizarlas: clonar los repos y copiar las carpetas otra vez (o, con Node
 ## Pendiente
 
 - Probar Higgsfield con la key real del fundador (Seedance 2.0 por defecto); confirmar campos de Kling 3.0 y si conviene 1080p.
-
-- Probar con keys reales: OpenAI primero (es lo que tiene el fundador, 2026-11-22); Gemini con el primer cliente que la tenga. Ajustar `recommend.ts` con lo que se vea.
-- Imagen → video real (animar la foto del producto con Kling/Gemini): falta el campo de imagen en el contrato y la UI.
-- Reemplazo del TTS de OpenAI antes del 2027-01-06.
+- Imagen → video real (animar la foto del producto con Higgsfield: `image_url` + subida firmada): falta el campo de imagen en el contrato y la UI.
 - Si Remotion entra al armado, evaluar la licencia antes.

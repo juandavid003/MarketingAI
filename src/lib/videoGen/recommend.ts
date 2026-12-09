@@ -1,5 +1,4 @@
 import type { PieceScene } from "@/lib/contentAi";
-import type { KeySource } from "./types";
 
 // Which AI to use, and why — shown next to every choice so the owner can
 // pick another one knowingly. These are editorial rules from how each
@@ -33,8 +32,8 @@ export type Recommendation = {
   upgradeHint: string | null; // when a provider they lack would do better
 };
 
-const BASE: Record<string, number> = { higgsfield: 3, gemini: 3, openai: 2 };
-const NAME: Record<string, string> = { higgsfield: "Higgsfield", gemini: "Gemini Omni", openai: "OpenAI imagen + movimiento" };
+const BASE: Record<string, number> = { higgsfield: 3 };
+const NAME: Record<string, string> = { higgsfield: "Higgsfield" };
 
 export function recommendProvider(input: {
   scene: Pick<PieceScene, "queMostrar" | "comoGrabar">;
@@ -46,39 +45,15 @@ export function recommendProvider(input: {
   const shortVertical = input.platforms.some((p) => ["instagram", "tiktok", "youtube"].includes(p)) || input.platforms.length === 0;
 
   const ranking: Ranked[] = input.providerIds.map((id) => {
-    let score = BASE[id] ?? 1;
+    const score = BASE[id] ?? 1;
     const reasons: string[] = [];
-    if (id === "openai") {
-      if (kind === "action") {
-        score -= 2;
-        reasons.push("La escena tiene acción: una foto con movimiento de cámara no la muestra.");
-      } else if (kind === "still") {
-        score += 2;
-        reasons.push("Escena de producto o lugar: la imagen sale nítida y fiel, y cuesta menos que un video.");
-      } else {
-        reasons.push("Funciona si la escena se entiende con una sola imagen.");
-      }
+    if (id === "higgsfield") {
+      if (kind === "action") reasons.push("Seedance y Kling dan movimiento cinematográfico de personas y manos.");
+      else if (kind === "still") reasons.push("Movimiento real; para un producto quieto, un movimiento de cámara lento lo luce.");
+      else reasons.push("Movimiento real para lo que pasa en la escena.");
+      if (shortVertical) reasons.push("Genera la voz y el sonido en el mismo clip, que en Reels, TikTok y Shorts se nota.");
     } else {
-      if (kind === "action") {
-        score += id === "higgsfield" ? 1.5 : 1;
-        reasons.push(
-          id === "higgsfield"
-            ? "Seedance y Kling dan movimiento cinematográfico de personas y manos."
-            : "Muestra movimiento real."
-        );
-      } else if (kind === "still") {
-        reasons.push("Da movimiento real, aunque para un producto quieto una imagen basta.");
-      } else {
-        reasons.push("Movimiento real para lo que pasa en la escena.");
-      }
-      if ((id === "gemini" || id === "higgsfield") && shortVertical) {
-        score += 0.5;
-        reasons.push(
-          id === "higgsfield"
-            ? "Genera la voz y el sonido en el mismo clip, que en Reels, TikTok y Shorts se nota."
-            : "Trae sonido ambiente propio, que en Reels, TikTok y Shorts se nota."
-        );
-      }
+      reasons.push("Genera la escena con movimiento real.");
     }
     return { id, score, reasons, available: input.available.includes(id) };
   });
@@ -96,7 +71,7 @@ export function recommendProvider(input: {
 
 // The recommended combination per job, shown in Settings with what the
 // business already has. `needs` = which key makes it work.
-export type StackKeys = { anthropic: boolean; openai: boolean } & Record<Exclude<KeySource, "openai">, boolean>;
+export type StackKeys = { anthropic: boolean; openai: boolean; gemini: boolean; higgsfield: boolean };
 
 export const RECOMMENDED_STACK: {
   job: string;
@@ -123,16 +98,10 @@ export const RECOMMENDED_STACK: {
     needs: ["gemini"],
   },
   {
-    job: "Escenas IA con acción o personas",
-    pick: "Higgsfield (o Gemini Omni)",
-    why: "Movimiento real con la voz y el sonido en el mismo clip. Con Kling 3.0 en Higgsfield, más cuidado en manos y personas.",
-    needs: ["higgsfield", "gemini"],
-  },
-  {
-    job: "Escenas IA de producto, platos o lugar",
-    pick: "OpenAI imagen + movimiento",
-    why: "Imagen nítida y fiel con movimiento de cámara y voz IA, por el costo de una imagen.",
-    needs: ["openai"],
+    job: "Escenas y videos con IA",
+    pick: "Higgsfield (Seedance 2.0 o Kling 3.0)",
+    why: "Movimiento real con la voz y el sonido en el mismo clip; Claude escribe la descripción de cada escena.",
+    needs: ["higgsfield"],
   },
 ];
 

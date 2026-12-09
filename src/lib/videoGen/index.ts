@@ -1,6 +1,4 @@
 import type { VideoGenProvider } from "./types";
-import { geminiProvider } from "./providers/gemini";
-import { openaiStillProvider } from "./providers/openaiStill";
 import { higgsfieldProvider } from "./providers/higgsfield";
 
 export type { AspectRatio, KeySource, VideoGenProvider, VideoGenRequest, VideoGenResult } from "./types";
@@ -9,7 +7,7 @@ export { VideoGenError } from "./types";
 // Registry of AI video providers. To add one: implement VideoGenProvider in
 // ./providers/<id>.ts and list it here — Settings, the scene picker, the
 // recommendation and the background job read this list.
-export const VIDEO_PROVIDERS: VideoGenProvider[] = [higgsfieldProvider, geminiProvider, openaiStillProvider];
+export const VIDEO_PROVIDERS: VideoGenProvider[] = [higgsfieldProvider];
 
 export function getVideoProvider(id: string | null | undefined): VideoGenProvider | null {
   return VIDEO_PROVIDERS.find((p) => p.id === id) ?? null;

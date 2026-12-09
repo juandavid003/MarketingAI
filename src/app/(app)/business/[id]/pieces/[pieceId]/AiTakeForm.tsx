@@ -76,7 +76,7 @@ export function AiTakeForm({
   if (usable.length === 0) {
     return (
       <p className="text-xs text-muted">
-        Para generar escenas con IA necesitas una key de Higgsfield (o de Gemini u OpenAI).{" "}
+        Para generar escenas con IA necesitas tu key de Higgsfield.{" "}
         <Link href={`/business/${businessId}/settings`} className="text-brand hover:underline">
           Configúrala →
         </Link>

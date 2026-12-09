@@ -1,4 +1,4 @@
-import { VideoGenError, type KeyCheck } from "./types";
+import { VideoGenError } from "./types";
 
 // Small fetch helpers shared by the providers.
 
@@ -35,20 +35,6 @@ export function sleep(ms: number, signal?: AbortSignal): Promise<void> {
       reject(new VideoGenError("La generación tardó demasiado y se canceló."));
     });
   });
-}
-
-export async function checkWith(url: string, headers: Record<string, string>, who: string): Promise<KeyCheck> {
-  let res: Response;
-  try {
-    res = await fetch(url, { headers, signal: AbortSignal.timeout(10_000), cache: "no-store" });
-  } catch {
-    return { status: "unknown", message: `No pudimos contactar a ${who} para verificar la key; la guardamos igual.` };
-  }
-  if (res.ok) return { status: "ok" };
-  if (res.status === 401 || res.status === 403) {
-    return { status: "invalid", message: `${who} rechazó la API key. Revisa que la copiaste completa.` };
-  }
-  return { status: "unknown", message: `${who} respondió ${res.status}; guardamos la key sin verificar.` };
 }
 
 export function clamp(n: number, min: number, max: number): number {
