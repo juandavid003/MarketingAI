@@ -120,12 +120,38 @@ export async function higgsfieldEstimate(
       cache: "no-store",
     });
     if (!res.ok) return null;
-    const json = (await res.json()) as { usd?: string | number };
+    const json = (await res.json()) as { usd?: string | number; type?: string; pricing_description?: string };
+    if (json.type === "description" || (json.usd == null && json.pricing_description)) {
+      return priceFromDescription(json.pricing_description ?? "", body);
+    }
     const usd = Number(json.usd);
     return Number.isFinite(usd) && usd >= 0 ? usd : null;
   } catch {
     return null;
   }
+}
+
+// Seedance and Kling answer the estimate with their rate card instead of a
+// number ("720p: $0.1735 … Total price = selected rate × output duration"
+// or "audio on (sound=on): $0.1443"). Pick the rate for what we send and
+// multiply by the seconds. null when the text can't be read.
+export function priceFromDescription(text: string, body: Record<string, unknown>): number | null {
+  const seconds = Number(body.duration);
+  if (!Number.isFinite(seconds) || seconds <= 0) return null;
+  const rates: { label: string; usd: number }[] = [];
+  for (const m of text.matchAll(/([^:;,.]*?(?:\d{3,4}p|4K|sound=(?:on|off))[^:;,]*?):\s*\$(\d+(?:\.\d+)?)/gi)) {
+    rates.push({ label: m[1].toLowerCase(), usd: Number(m[2]) });
+  }
+  if (rates.length === 0) return null;
+
+  const sound =
+    body.sound === "on" || body.generate_audio === true ? "on" : body.sound === "off" || body.generate_audio === false ? "off" : null;
+  const bySound = sound ? rates.find((r) => r.label.includes(`sound=${sound}`)) : undefined;
+  if (bySound) return bySound.usd * seconds;
+  const resolution = typeof body.resolution === "string" ? body.resolution.toLowerCase() : null;
+  const byResolution = resolution ? rates.find((r) => new RegExp(`(^|\\W)${resolution}$`).test(r.label.trim())) : undefined;
+  if (byResolution) return byResolution.usd * seconds;
+  return rates.length === 1 ? rates[0].usd * seconds : null;
 }
 
 // Submit → poll until done. Shared by video (video.url) and image
@@ -185,7 +211,7 @@ async function higgsfieldError(res: Response): Promise<VideoGenError> {
     }
   }
   if (res.status === 404) {
-    return new VideoGenError("Higgsfield no encontró ese modelo para tu cuenta. Revisa el modelo en Negocio → Inteligencia artificial.");
+    return new VideoGenError("Higgsfield no encontró ese modelo para tu cuenta. Revisa el modelo en Negocio → IA y consumo.");
   }
   return readError(res, WHO);
 }

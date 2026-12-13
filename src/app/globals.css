@@ -1,50 +1,109 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f7f8fa;
+  --background: #f6f7f9;
   --surface: #ffffff;
-  --foreground: #14171f;
-  --muted: #5b6472;
-  --faint: #8890a0;
-  --border: #e2e5ea;
+  --surface-2: #fafbfc;
+  --foreground: #0d111a;
+  --muted: #5a6272;
+  --faint: #8a91a1;
+  --border: #e5e7ec;
+  --border-strong: #d4d8e0;
 
-  --brand: #2952cc;
-  --brand-hover: #1f3fa3;
-  --brand-soft: #eaf0fd;
+  --brand: #4f46e5;
+  --brand-hover: #4338ca;
+  --brand-soft: #eef0ff;
   --brand-foreground: #ffffff;
+  --accent: #7c3aed;
+
+  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
+  --shadow-md: 0 8px 24px -8px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.05);
+  --shadow-lg: 0 24px 48px -16px rgba(16, 24, 40, 0.2);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--foreground);
   --color-muted: var(--muted);
   --color-faint: var(--faint);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-brand: var(--brand);
   --color-brand-hover: var(--brand-hover);
   --color-brand-soft: var(--brand-soft);
   --color-brand-foreground: var(--brand-foreground);
+  --color-accent: var(--accent);
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
   --font-sans: var(--font-manrope);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0f1115;
-    --surface: #171a21;
-    --foreground: #e7e9ee;
-    --muted: #9aa2b1;
-    --faint: #6b7182;
-    --border: #262b35;
+    --background: #0a0b0f;
+    --surface: #121419;
+    --surface-2: #171a20;
+    --foreground: #eceef3;
+    --muted: #9ca3b2;
+    --faint: #6b7283;
+    --border: #23262e;
+    --border-strong: #30343e;
 
-    --brand: #6c93f5;
-    --brand-hover: #8faef8;
-    --brand-soft: #1c2740;
-    --brand-foreground: #0f1115;
+    --brand: #818cf8;
+    --brand-hover: #a5b4fc;
+    --brand-soft: #1c1d3a;
+    --brand-foreground: #0a0b0f;
+    --accent: #a78bfa;
+
+    --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
+    --shadow-md: 0 8px 24px -8px rgba(0, 0, 0, 0.6);
+    --shadow-lg: 0 24px 48px -16px rgba(0, 0, 0, 0.7);
   }
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
+  font-feature-settings: "ss01", "cv11";
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--brand) 22%, transparent);
+}
+
+/* Native controls follow the theme. */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--brand);
+}
+
+:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 55%, transparent);
+  outline-offset: 2px;
+}
+
+/* Hairline grid behind hero areas. */
+.bg-grid {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--border) 70%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.brand-gradient {
+  background-image: linear-gradient(135deg, var(--brand) 0%, var(--accent) 100%);
+}
+
+.text-gradient {
+  background-image: linear-gradient(135deg, var(--brand) 0%, var(--accent) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }

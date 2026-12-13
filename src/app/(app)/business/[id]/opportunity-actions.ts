@@ -61,7 +61,7 @@ export async function scanOpportunities(businessId: string) {
       today: new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
     });
     await prisma.opportunityScan.create({
-      data: { businessId, model: resolveClaudeModel(business.aiModel), content: JSON.stringify(content) },
+      data: { businessId, model: resolveClaudeModel(business.aiModel, "opportunities"), content: JSON.stringify(content) },
     });
   } catch (err) {
     failed = err instanceof Error ? err.message.slice(0, 300) : "No se pudieron detectar oportunidades.";

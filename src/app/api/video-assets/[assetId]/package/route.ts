@@ -7,6 +7,8 @@ import { businessAccessForUser, type SessionUser } from "@/lib/dal";
 import { readStored } from "@/lib/storage";
 import { parsePlatformCopy, COPY_PLATFORMS } from "@/lib/platformCopy";
 import { buildPackageReadme, packageFileName } from "@/lib/exportPackage";
+import { copyForPlatforms, splitHashtags, type PostSource } from "@/lib/platformAdapt";
+import type { GeneratedContentPiece } from "@/lib/contentAi";
 
 // "Paquete de publicación": every format of one video + its thumbnail + the
 // texts to paste (general and per network), zipped, for publishing by hand
@@ -21,7 +23,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     include: {
       business: { select: { name: true } },
       versions: { orderBy: { createdAt: "asc" } },
-      contentPiece: { select: { platformCopy: true } },
+      contentPiece: { select: { platformCopy: true, content: true } },
     },
   });
   if (
@@ -45,10 +47,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       business: asset.business.name,
       caption: first?.caption ?? [first?.hook, first?.cta].filter(Boolean).join("\n\n"),
       versions: asset.versions.map((v) => ({ file: `${packageFileName(v.label)}.mp4`, label: v.label })),
-      platformCopy: parsePlatformCopy(asset.contentPiece?.platformCopy ?? null).map((c) => ({
-        ...c,
-        label: COPY_PLATFORMS[c.plataforma]?.label ?? c.plataforma,
-      })),
+      // Every network, Claude's text when written, else adapted for free.
+      platformCopy: copyForPlatforms(
+        packageSource(asset.contentPiece?.content ?? null, first),
+        parsePlatformCopy(asset.contentPiece?.platformCopy ?? null),
+        Object.keys(COPY_PLATFORMS)
+      ).map((c) => ({ ...c, label: COPY_PLATFORMS[c.plataforma]?.label ?? c.plataforma })),
     })
   );
 
@@ -60,4 +64,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       "Content-Length": String(zip.length),
     },
   });
+}
+
+function packageSource(
+  content: string | null,
+  first: { hook: string | null; cta: string | null; caption: string | null } | undefined
+): PostSource {
+  try {
+    if (content) {
+      const piece = JSON.parse(content) as GeneratedContentPiece;
+      return { title: piece.titulo, hook: first?.hook ?? piece.hook, description: piece.descripcion, cta: first?.cta ?? piece.ctas[0], hashtags: piece.hashtags };
+    }
+  } catch {
+    // fall through to the version's own text
+  }
+  const split = splitHashtags(first?.caption ?? "");
+  return { hook: first?.hook, description: split.body, cta: first?.cta, hashtags: split.hashtags };
 }

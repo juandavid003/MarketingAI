@@ -51,13 +51,31 @@ Este mercado cambia cada pocos meses: por eso la app nunca llama a un modelo dir
 
 Higgsfield (docs: https://docs.higgsfield.ai/docs/api-reference/overview): `POST https://api.higgsfield.ai/<modelo>` con `Authorization: Key ID:SECRETO` y cuerpo JSON plano → `status_url` → estados `queued | in_progress | completed | failed | nsfw | canceled`, video en `video.url` (se guarda 7 días; lo descargamos). Saldo insuficiente es **403**, no 402. `failed`/`nsfw` no se cobran. Los campos cambian por familia (`higgsfieldBody`): Seedance `resolution` + `generate_audio`; Kling 3.0 `sound: "on"`; Happy Horse sin audio. Los parámetros de Kling 3.0 vienen de un resumen de la doc: verificarlos con la primera key real.
 
+**Precio.** Para Seedance y Kling, `POST /estimate/<modelo>` no devuelve un número sino la tarifa en texto ("720p: $0.1735 … × segundos" o "sound=on: $0.1443"); `priceFromDescription` la lee y multiplica por la duración. Hasta 2026-12-13 esas escenas se registraban en US$0.
+
+## Modelos y recomendación (2026-12-13)
+
+Catálogo único en `src/lib/aiCatalog.ts` (precios de lista de Higgsfield del 2026-12-13, consultados con su API de precios):
+
+| Modelo | US$/s | Para qué |
+|---|---|---|
+| Kling 3.0 Standard (720p, sonido) | 0,107 | Producto, plato, local |
+| Kling 3.0 Pro (1080p, sonido) | 0,144 | Personas y manos sin diálogo |
+| Seedance 2.0 (720p, voz) | 0,174 | Escenas con voz |
+| Happy Horse 1.1 (1080p, sin sonido) | 0,18 | Planos con música |
+| Seedance 2.5 (720p) | 0,265 | Solo la escena estrella |
+
+**Automático por escena** (por defecto, `videoAiModels.higgsfield = "auto"`): `recommendVideoModel` elige Seedance solo donde hay voz, Kling Pro para acción sin voz y Kling Standard para producto o lugar. Cada toma guarda el modelo con que se pidió (`SceneTake.aiModel = "higgsfield:<modelo>"`) y `generateSceneTake` usa ese, no el de Ajustes.
+
+Claude también tiene modo automático (`CLAUDE_ROUTE` en `src/lib/aiUsage.ts`): Opus 5.5 para oportunidades, campañas, guiones, distribución y aprendizajes; Sonnet 5.5 para textos por red, ideas, prompts, revisión de tomas, edición y asistente.
+
 ## Cómo cambiarlo
 
 De menos a más esfuerzo:
 
-1. **Un negocio quiere otro modelo** → *Negocio → Inteligencia artificial → Video con IA*: cada proveedor tiene su campo *Modelo* (con sugerencias). Sin deploy.
+1. **Un negocio quiere otro modelo** → *Negocio → IA y consumo → Elige los modelos*. Sin deploy.
 2. **Mover a todos los negocios que no eligieron modelo** → variable `VIDEO_AI_DEFAULT_MODEL_<PROVEEDOR>` (ver `deploy/env.example`) y reiniciar. Sin cambio de código.
-3. **Cambiar el modelo recomendado** → `defaultModel` / `suggestedModels` en `src/lib/videoGen/providers/<id>.ts`.
+3. **Cambiar el modelo recomendado o sus precios** → `VIDEO_MODELS` y `recommendVideoModel` en `src/lib/aiCatalog.ts` (con pruebas en `tests/aiCatalog.test.ts`).
 4. **Cambiar qué se recomienda** → puntajes y motivos en `src/lib/videoGen/recommend.ts` (con sus pruebas).
 5. **Agregar un proveedor** → un archivo `src/lib/videoGen/providers/<id>.ts` que implemente `VideoGenProvider` (`types.ts`: `generate`, `clampDuration`, `keySource`, `strengths`, `realMotion`), una línea en `VIDEO_PROVIDERS` (`index.ts`), su puntaje en `recommend.ts` y, si usa una key nueva, su campo en `Business` y en `credentials.ts`. Pruebas en `tests/videoGen.test.ts` con `fetch` simulado.
 
@@ -76,7 +94,8 @@ Si un proveedor cambia el formato de respuesta, el lugar a tocar es su archivo e
 | `src/lib/videoGen/improve.ts` | Claude reescribe la descripción de una escena (sola o viendo el guion completo). |
 | `src/lib/jobs/generateTake.ts` | Job en segundo plano: genera → límites de uso → guarda → `processSceneTake`. |
 | `content-actions.ts → generateTakeWithAi`, `generateAllScenesWithAi`, `improveScenePrompt` | Generar con la IA elegida; “Mejorar con Claude/GPT”. `retryTake` regenera si el clip nunca llegó. |
-| `settings/VideoAiForm.tsx`, `settings/video-ai-actions.ts` | Configuración (solo dueño), con verificación de key y auditoría. |
+| `src/lib/aiCatalog.ts` | Modelos de Claude y Higgsfield que se ofrecen, precios, recomendación y costo estimado por acción. |
+| `settings/KeyConnect.tsx`, `settings/ModelPicker.tsx`, `settings/video-ai-actions.ts` | Configuración (solo dueño): una key por IA con verificación, modelos con recomendación, auditoría. |
 
 Datos: `Business.videoAiProvider` (preferida; vacío = automática), `higgsfieldApiKeyEncrypted`, `videoAiModels` (JSON por proveedor); `SceneTake.source ("upload" | "ai")`, `aiPrompt`, `aiNarration`, `aiModel` (`"proveedor:modelo"`); estado de toma `generating`. Migraciones `20261123120000_video_ai`, `20261124120000_video_ai_providers`, `20261208120000_higgsfield`, `20261208130000_remove_fal`, `20261208140000_video_only_higgsfield`. Los minutos generados cuentan en el límite mensual como cualquier toma.
 

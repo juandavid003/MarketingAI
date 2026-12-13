@@ -9,14 +9,16 @@ import { MAX_ATTEMPTS } from "@/lib/jobs/publishJobs";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Input, Select, Textarea } from "@/components/ui/Field";
+import { Input } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { LocalTime } from "@/components/LocalTime";
 import { Notice } from "@/components/business/sections";
 import { schedulePublication, cancelPublication, retryPublication, markPublished } from "../publishing-actions";
-import { WhenField } from "./WhenField";
+import { PublishForm, type PublishAsset, type PublishDestination } from "./PublishForm";
+import { bestVersionFor, copyForPlatforms, copyText, splitHashtags, type PostSource } from "@/lib/platformAdapt";
+import type { GeneratedContentPiece } from "@/lib/contentAi";
 
 export default async function PublishingPage({
   params,
@@ -34,7 +36,7 @@ export default async function PublishingPage({
       where: { businessId: id, status: "ready" },
       orderBy: { createdAt: "desc" },
       take: 40,
-      include: { versions: { orderBy: { createdAt: "asc" } }, contentPiece: { select: { platformCopy: true } } },
+      include: { versions: { orderBy: { createdAt: "asc" } }, contentPiece: { select: { platformCopy: true, content: true } } },
     }),
     prisma.socialPage.findMany({ where: { connection: { businessId: id } }, orderBy: { name: "asc" } }),
     prisma.publishJob.findMany({
@@ -54,15 +56,62 @@ export default async function PublishingPage({
     );
     preVersionId = asset?.versions[0]?.id ?? "";
   }
-  const preVersion = assets.flatMap((a) => a.versions.map((v) => ({ ...v, asset: a }))).find((v) => v.id === preVersionId);
-  const itemPlatformCopy = preVersion?.asset.contentPiece
-    ? parsePlatformCopy(preVersion.asset.contentPiece.platformCopy).find((c) => c.plataforma === item?.platform)
-    : undefined;
-  const defaultCaption =
-    item?.copy ||
-    (itemPlatformCopy ? [itemPlatformCopy.caption, itemPlatformCopy.hashtags.join(" ")].filter(Boolean).join("\n\n") : "") ||
-    preVersion?.caption ||
-    [preVersion?.hook, preVersion?.cta].filter(Boolean).join("\n\n");
+  // A calendar item's own text wins; otherwise the form adapts the text to
+  // the chosen network by itself (lib/platformAdapt.ts, no AI).
+  const defaultCaption = item?.copy ?? "";
+
+  const ADAPT_PLATFORMS = ["instagram", "facebook", "tiktok", "youtube", "other"];
+  const publishAssets: PublishAsset[] = assets.map((a) => {
+    let piece: GeneratedContentPiece | null = null;
+    try {
+      piece = a.contentPiece ? (JSON.parse(a.contentPiece.content) as GeneratedContentPiece) : null;
+    } catch {
+      piece = null;
+    }
+    const first = a.versions[0];
+    // A creative variant carries its own hook and CTA: Claude's texts were
+    // written for the main hook, so a variant is adapted from its own.
+    const isVariant = Boolean(piece && first?.hook && first.hook !== piece.hook);
+    const fromCaption = splitHashtags(first?.caption ?? "");
+    const source: PostSource = piece
+      ? {
+          title: piece.titulo,
+          hook: first?.hook ?? piece.hook,
+          description: piece.descripcion,
+          cta: first?.cta ?? piece.ctas[0],
+          hashtags: piece.hashtags,
+        }
+      : { hook: first?.hook, description: fromCaption.body, cta: first?.cta, hashtags: fromCaption.hashtags };
+    const written = isVariant ? [] : parsePlatformCopy(a.contentPiece?.platformCopy ?? null);
+    const copies = copyForPlatforms(source, written, ADAPT_PLATFORMS);
+    return {
+      id: a.id,
+      title: a.originalFilename,
+      versions: a.versions.map((v) => ({ id: v.id, label: v.label })),
+      copy: Object.fromEntries(
+        copies.map((c, i) => [
+          ADAPT_PLATFORMS[i],
+          { text: copyText(c), title: c.titulo, source: c.source, bestVersionId: bestVersionFor(a.versions, ADAPT_PLATFORMS[i])?.id ?? null },
+        ])
+      ),
+    };
+  });
+  const automaticDestinations: PublishDestination[] = [
+    ...pages.map((p) => ({ value: `fb:${p.id}`, label: `Facebook · ${p.name}`, platform: "facebook" })),
+    ...pages
+      .filter((p) => p.instagramAccountId)
+      .map((p) => ({
+        value: `ig:${p.id}`,
+        label: `Instagram Reels · @${p.instagramUsername}${IG_PUBLISH_ENABLED ? "" : " (pendiente de aprobación de Meta)"}`,
+        platform: "instagram",
+        disabled: !IG_PUBLISH_ENABLED,
+      })),
+  ];
+  const manualDestinations: PublishDestination[] = MANUAL_PLATFORMS.map((p) => ({
+    value: `manual:${p.value}`,
+    label: p.label,
+    platform: p.value,
+  }));
   const defaultAt = item ? `${isoDay(item.date)}T${item.time ?? "18:00"}` : "";
 
   const now = daysAgo(0).getTime();
@@ -109,76 +158,28 @@ export default async function PublishingPage({
             .
           </p>
         ) : (
-          <form action={schedulePublication.bind(null, id)} className="mt-3 space-y-3 text-sm">
-            {item && <input type="hidden" name="planItemId" value={item.id} />}
-            <label className="block space-y-1">
-              <span className="font-medium">Video</span>
-              <Select name="versionId" required defaultValue={preVersionId}>
-                <option value="" disabled>
-                  Elige un video y formato
-                </option>
-                {assets.map((a) => (
-                  <optgroup key={a.id} label={a.originalFilename}>
-                    {a.versions.map((v) => (
-                      <option key={v.id} value={v.id}>
-                        {v.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
-              </Select>
-            </label>
-            <label className="block space-y-1">
-              <span className="font-medium">Dónde</span>
-              <Select name="destination" required defaultValue="">
-                <option value="" disabled>
-                  Elige el destino
-                </option>
-                {pages.length > 0 && (
-                  <optgroup label="Publicación automática">
-                    {pages.map((p) => (
-                      <option key={`fb-${p.id}`} value={`fb:${p.id}`}>
-                        Facebook · {p.name}
-                      </option>
-                    ))}
-                    {pages
-                      .filter((p) => p.instagramAccountId)
-                      .map((p) => (
-                        <option key={`ig-${p.id}`} value={`ig:${p.id}`} disabled={!IG_PUBLISH_ENABLED}>
-                          Instagram Reels · @{p.instagramUsername}
-                          {IG_PUBLISH_ENABLED ? "" : " (pendiente de aprobación de Meta)"}
-                        </option>
-                      ))}
-                  </optgroup>
-                )}
-                <optgroup label="Recordatorio (lo publicas tú)">
-                  {MANUAL_PLATFORMS.map((p) => (
-                    <option key={p.value} value={`manual:${p.value}`}>
-                      {p.label}
-                    </option>
-                  ))}
-                </optgroup>
-              </Select>
-              {pages.length === 0 && (
-                <span className="block text-xs text-muted">
-                  Para publicar automáticamente, conecta Facebook e Instagram en{" "}
-                  <Link href={`/business/${id}/connections`} className="text-brand hover:underline">
-                    Conexiones
-                  </Link>
-                  .
-                </span>
-              )}
-            </label>
-            <label className="block space-y-1">
-              <span className="font-medium">Texto de la publicación</span>
-              <Textarea name="caption" rows={5} required defaultValue={defaultCaption} />
-              <span className="block text-xs text-muted">
-                Si no eliges texto, usa el del guion. Los textos por red están en cada guion (“Escribir textos por red”).
-              </span>
-            </label>
-            <WhenField defaultAt={defaultAt} />
-            <Button type="submit">Guardar</Button>
-          </form>
+          <>
+            <PublishForm
+              action={schedulePublication.bind(null, id)}
+              assets={publishAssets}
+              destinations={[...automaticDestinations, ...manualDestinations]}
+              automatic={automaticDestinations.length}
+              manual={manualDestinations.length}
+              defaultVersionId={preVersionId}
+              defaultCaption={defaultCaption}
+              defaultAt={defaultAt}
+              planItemId={item?.id ?? null}
+            />
+            {pages.length === 0 && (
+              <p className="mt-3 text-xs text-muted">
+                Para publicar automáticamente, conecta Facebook e Instagram en{" "}
+                <Link href={`/business/${id}/connections`} className="text-brand hover:underline">
+                  Conexiones
+                </Link>
+                .
+              </p>
+            )}
+          </>
         )}
       </Card>
 

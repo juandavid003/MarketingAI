@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Users, LogOut, Plus, Menu, X, ChevronsUpDown } from "lucide-react";
+import { Users, LogOut, Plus, Menu, X, ChevronsUpDown, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -16,6 +16,7 @@ import {
   type ModuleDef,
 } from "@/components/business/modules";
 import { FeedbackButton } from "@/components/FeedbackButton";
+import { UsageMeter } from "@/components/UsageMeter";
 
 type BusinessSummary = { id: string; name: string; industry: string; isDemo: boolean; role: "owner" | "manager" };
 
@@ -62,37 +63,51 @@ export function AppShell({
   return (
     <div className="flex min-h-full flex-1">
       {/* Mobile top bar */}
-      <div className="fixed inset-x-0 top-0 z-20 flex items-center justify-between border-b border-border bg-surface px-4 py-3 md:hidden">
-        <Link href="/start" className="min-w-0 truncate font-semibold">
-          Marketing<span className="text-brand">AI</span>
-          {current && <span className="ml-2 text-sm font-normal text-muted">· {current.name}</span>}
+      <div className="fixed inset-x-0 top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-surface/90 px-4 backdrop-blur md:hidden">
+        <Link href="/start" className="flex min-w-0 items-center gap-2">
+          <Logo />
+          {current && <span className="truncate text-sm font-medium text-muted">{current.name}</span>}
         </Link>
         <button
           type="button"
           onClick={() => setMobileOpen((v) => !v)}
           aria-label="Abrir menú"
-          className="text-muted"
+          className="grid size-9 place-items-center rounded-lg text-muted hover:bg-black/5 dark:hover:bg-white/5"
         >
           {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
         </button>
       </div>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-10 w-64 shrink-0 border-r border-border bg-surface pt-16 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 md:pt-0 ${
-          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        className={`fixed inset-y-0 left-0 z-10 w-[264px] shrink-0 border-r border-border bg-surface pt-14 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 md:pt-0 ${
+          mobileOpen ? "translate-x-0 shadow-lg" : "-translate-x-full"
         }`}
       >
-        <div className="flex h-full flex-col overflow-y-auto p-4">
-          <Link href="/start" className="hidden px-2 pb-4 text-lg font-semibold md:block">
-            Marketing<span className="text-brand">AI</span>
+        <div className="flex h-full flex-col overflow-y-auto px-3 py-4">
+          <Link href="/start" className="hidden items-center gap-2 px-2 pb-5 md:flex">
+            <Logo />
           </Link>
 
           {businesses.length > 0 && (
-            <div className="mb-4">
-              <label htmlFor="business-switcher" className="px-2 text-xs font-medium uppercase tracking-wide text-faint">
-                Negocio
-              </label>
-              <div className="relative mt-1">
+            <div className="mb-5">
+              <div className="relative rounded-xl border border-border bg-surface-2 p-2 shadow-xs transition-colors hover:border-border-strong">
+                <div className="flex items-center gap-2.5">
+                  <span className="brand-gradient grid size-9 shrink-0 place-items-center rounded-lg text-sm font-bold text-white">
+                    {(current?.name ?? "?").slice(0, 1).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{current?.name ?? "Elige un negocio"}</p>
+                    <p className="truncate text-xs text-faint">
+                      {current
+                        ? `${current.industry}${current.isDemo ? " · demo" : ""}${current.role === "manager" ? " · encargado" : ""}`
+                        : `${businesses.length} negocios`}
+                    </p>
+                  </div>
+                  <ChevronsUpDown className="size-4 shrink-0 text-faint" />
+                </div>
+                <label htmlFor="business-switcher" className="sr-only">
+                  Negocio
+                </label>
                 <select
                   id="business-switcher"
                   value={currentBusinessId ?? ""}
@@ -103,7 +118,7 @@ export function AppShell({
                       router.push(sameTabHref(e.target.value, location?.tab ?? null, target?.role));
                     }
                   }}
-                  className="w-full appearance-none rounded-md border border-border bg-transparent py-2 pl-3 pr-8 text-sm font-medium outline-none focus:border-brand"
+                  className="absolute inset-0 cursor-pointer opacity-0"
                 >
                   {!currentBusinessId && <option value="">Selecciona un negocio</option>}
                   {businesses.map((b) => (
@@ -113,18 +128,11 @@ export function AppShell({
                     </option>
                   ))}
                 </select>
-                <ChevronsUpDown className="pointer-events-none absolute right-2 top-1/2 size-4 -translate-y-1/2 text-faint" />
               </div>
-              {current && (
-                <p className="mt-1 truncate px-2 text-xs text-faint">
-                  {current.industry}
-                  {current.role === "manager" && " · eres encargado de redes"}
-                </p>
-              )}
             </div>
           )}
 
-          <nav className="flex-1 space-y-5">
+          <nav className="flex-1 space-y-6">
             {currentBusinessId ? (
               <>
                 <div className="space-y-0.5">
@@ -132,7 +140,7 @@ export function AppShell({
                 </div>
                 {MODULE_GROUPS.map((group) => (
                   <div key={group.label}>
-                    <p className="px-2 pb-1 text-xs font-medium uppercase tracking-wide text-faint">{group.label}</p>
+                    <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">{group.label}</p>
                     <div className="space-y-0.5">
                       {group.modules.map((mod) => (
                         <ModuleLink
@@ -148,40 +156,46 @@ export function AppShell({
                 ))}
               </>
             ) : (
-              businesses.length > 0 && (
-                <p className="px-2 text-sm text-muted">Elige un negocio para ver sus módulos.</p>
-              )
+              businesses.length > 0 && <p className="px-2 text-sm text-muted">Elige un negocio para ver sus módulos.</p>
             )}
 
-            <div className="space-y-0.5 border-t border-border pt-3">
-              {canCreateBusiness && (
-                <NavLink href="/onboarding" icon={Plus} active={pathname === "/onboarding"}>
-                  Nuevo negocio
-                </NavLink>
-              )}
-              {isAdmin && (
-                <NavLink href="/admin" icon={Users} active={pathname === "/admin"}>
-                  Clientes
-                </NavLink>
-              )}
-            </div>
+            {(canCreateBusiness || isAdmin) && (
+              <div className="space-y-0.5 border-t border-border pt-4">
+                {canCreateBusiness && (
+                  <NavLink href="/onboarding" icon={Plus} active={pathname === "/onboarding"}>
+                    Nuevo negocio
+                  </NavLink>
+                )}
+                {isAdmin && (
+                  <NavLink href="/admin" icon={Users} active={pathname === "/admin"}>
+                    Clientes
+                  </NavLink>
+                )}
+              </div>
+            )}
           </nav>
 
           <div className="mt-4 space-y-2 border-t border-border pt-3">
             <FeedbackButton businessId={currentBusinessId} path={pathname} />
-            <p className="truncate px-2 text-xs text-faint">{userEmail}</p>
-            <button
-              type="button"
-              onClick={async () => {
-                await authClient.signOut();
-                router.push("/");
-                router.refresh();
-              }}
-              className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5"
-            >
-              <LogOut className="size-4" />
-              Cerrar sesión
-            </button>
+            <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-black/[0.06] text-xs font-semibold text-muted dark:bg-white/10">
+                {userEmail.slice(0, 1).toUpperCase()}
+              </span>
+              <p className="min-w-0 flex-1 truncate text-xs text-muted">{userEmail}</p>
+              <button
+                type="button"
+                title="Cerrar sesión"
+                aria-label="Cerrar sesión"
+                onClick={async () => {
+                  await authClient.signOut();
+                  router.push("/");
+                  router.refresh();
+                }}
+                className="grid size-7 place-items-center rounded-md text-faint hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5"
+              >
+                <LogOut className="size-4" />
+              </button>
+            </div>
           </div>
         </div>
       </aside>
@@ -190,36 +204,64 @@ export function AppShell({
         <button
           aria-label="Cerrar menú"
           onClick={() => setMobileOpen(false)}
-          className="fixed inset-0 z-[5] bg-black/30 md:hidden"
+          className="fixed inset-0 z-[5] bg-black/30 backdrop-blur-[1px] md:hidden"
         />
       )}
 
       <div className="min-w-0 flex-1 pt-14 md:pt-0">
-        {currentBusinessId && tabs.length > 1 && (
-          <nav
-            aria-label={location!.module.label}
-            className="sticky top-14 z-[4] flex gap-1 overflow-x-auto border-b border-border bg-background/95 px-4 backdrop-blur md:top-0 md:px-6"
-          >
-            {tabs.map((tab) => {
-              const active = tab.key === location!.tab.key;
-              return (
-                <Link
-                  key={tab.key}
-                  href={tabHref(currentBusinessId, tab)}
-                  aria-current={active ? "page" : undefined}
-                  className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium ${
-                    active ? "border-brand text-brand" : "border-transparent text-muted hover:text-foreground"
-                  }`}
-                >
-                  {tab.label}
-                </Link>
-              );
-            })}
-          </nav>
+        {currentBusinessId && location && (
+          <header className="sticky top-14 z-[6] border-b border-border bg-background/85 backdrop-blur-md md:top-0">
+            <div className="flex items-center gap-3 px-4 md:px-8">
+              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+                <span className="mr-2 hidden shrink-0 items-center gap-2 py-3 text-sm font-semibold lg:flex">
+                  <location.module.icon className="size-4 text-brand" />
+                  {location.module.label}
+                </span>
+                {tabs.length > 1 &&
+                  tabs.map((tab) => {
+                    const active = tab.key === location.tab.key;
+                    return (
+                      <Link
+                        key={tab.key}
+                        href={tabHref(currentBusinessId, tab)}
+                        aria-current={active ? "page" : undefined}
+                        className={`relative shrink-0 rounded-md px-3 py-3.5 text-sm font-medium transition-colors ${
+                          active ? "text-foreground" : "text-muted hover:text-foreground"
+                        }`}
+                      >
+                        {tab.label}
+                        {active && <span className="brand-gradient absolute inset-x-2 -bottom-px h-0.5 rounded-full" />}
+                      </Link>
+                    );
+                  })}
+                {tabs.length <= 1 && (
+                  <span className="py-3.5 text-sm font-semibold lg:hidden">{location.module.label}</span>
+                )}
+              </div>
+              {role === "owner" && (
+                <div className="shrink-0 py-2">
+                  <UsageMeter businessId={currentBusinessId} />
+                </div>
+              )}
+            </div>
+          </header>
         )}
         {children}
       </div>
     </div>
+  );
+}
+
+function Logo() {
+  return (
+    <span className="flex items-center gap-2">
+      <span className="brand-gradient grid size-7 place-items-center rounded-lg text-white shadow-sm">
+        <Sparkles className="size-4" />
+      </span>
+      <span className="text-[15px] font-bold tracking-tight">
+        Marketing<span className="text-gradient">AI</span>
+      </span>
+    </span>
   );
 }
 
@@ -235,8 +277,7 @@ function ModuleLink({
   active: boolean;
 }) {
   return (
-    <NavLink href={moduleHref(businessId, mod, role)} icon={mod.icon} active={active}>
-      {mod.step != null && <span className="mr-1 text-xs tabular-nums text-faint">{mod.step}.</span>}
+    <NavLink href={moduleHref(businessId, mod, role)} icon={mod.icon} active={active} step={mod.step}>
       {mod.label}
     </NavLink>
   );
@@ -246,25 +287,36 @@ function NavLink({
   href,
   icon: Icon,
   active,
+  step,
   children,
 }: {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   active: boolean;
+  step?: number;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium ${
+      className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
         active
           ? "bg-brand-soft text-brand"
-          : "text-muted hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5"
+          : "text-muted hover:bg-black/[0.04] hover:text-foreground dark:hover:bg-white/[0.05]"
       }`}
     >
-      <Icon className="size-4 shrink-0" />
-      <span className="truncate">{children}</span>
+      <Icon className={`size-4 shrink-0 ${active ? "text-brand" : "text-faint group-hover:text-foreground"}`} />
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+      {step != null && (
+        <span
+          className={`grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold tabular-nums ${
+            active ? "bg-brand text-brand-foreground" : "bg-black/[0.05] text-faint dark:bg-white/10"
+          }`}
+        >
+          {step}
+        </span>
+      )}
     </Link>
   );
 }

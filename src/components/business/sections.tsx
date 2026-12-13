@@ -79,7 +79,7 @@ export function AiSettingsCard({ businessId, configured }: { businessId: string;
         </p>
       </div>
       <LinkButton href={`/business/${businessId}/settings`} variant="secondary" size="sm" className="shrink-0">
-        {configured ? "Claves y consumo" : "Configurar"}
+        {configured ? "IA y consumo" : "Configurar"}
       </LinkButton>
     </Card>
   );

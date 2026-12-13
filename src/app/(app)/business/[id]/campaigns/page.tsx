@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { typicalClaudeCost } from "@/lib/aiCatalog";
 import { Megaphone, Target, ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
@@ -50,7 +51,11 @@ export default async function CampaignsPage({
 
       <Section icon={Target} title="¿Qué quieres conseguir esta semana?" className="mt-6">
         {aiConfigured ? (
-          <GoalPicker businessId={id} suggestions={goalSuggestions(products.map((p) => p.name))} />
+          <GoalPicker
+            businessId={id}
+            suggestions={goalSuggestions(products.map((p) => p.name))}
+            costUsd={typicalClaudeCost(business.aiModel, "campaign")}
+          />
         ) : (
           <AiRequired businessId={id} what="crear campañas" />
         )}

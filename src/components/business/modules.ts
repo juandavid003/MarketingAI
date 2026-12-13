@@ -111,7 +111,7 @@ export const MODULE_GROUPS: { label: string; modules: ModuleDef[] }[] = [
         description: "Perfil del negocio, claves y consumo de IA, conexiones y equipo.",
         tabs: [
           { key: "profile", label: "Perfil", path: "profile" },
-          { key: "settings", label: "Claves y consumo", path: "settings", ownerOnly: true },
+          { key: "settings", label: "IA y consumo", path: "settings", ownerOnly: true },
           { key: "connections", label: "Conexiones", path: "connections", ownerOnly: true },
           { key: "team", label: "Equipo", path: "team", ownerOnly: true },
         ],

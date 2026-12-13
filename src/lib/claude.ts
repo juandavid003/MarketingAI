@@ -6,8 +6,9 @@ import { claudeCostUsd, resolveClaudeModel, type UsageFeature } from "@/lib/aiUs
 import { claudeCapBlockedReason, recordUsage } from "@/lib/aiUsageServer";
 
 // The one door to Claude. Every text/strategy/review call in the app goes
-// through askClaude(): the business's own key, its chosen model, the
-// monthly cap it set, and a usage record per call (Negocio → Consumo).
+// through askClaude(): the business's own key, the model for the task
+// (its choice, or automatic per task — lib/aiUsage.ts CLAUDE_ROUTE), the
+// monthly cap it set, and a usage record per call (Negocio → IA y consumo).
 
 export type ClaudeAi = { businessId: string; apiKey: string; model: string | null };
 
@@ -56,7 +57,7 @@ export async function askClaude(
   const blocked = await claudeCapBlockedReason(ai.businessId);
   if (blocked) throw new ClaudeError(blocked);
 
-  const model = input.model ?? resolveClaudeModel(ai.model);
+  const model = input.model ?? resolveClaudeModel(ai.model, input.feature);
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   for (const img of input.images ?? []) {
     if (img.caption) content.push({ type: "text", text: img.caption });
@@ -114,10 +115,10 @@ export async function askClaude(
 
 function friendlyError(err: unknown): Error {
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
-    return new ClaudeError("Anthropic rechazó tu API key de Claude. Revísala en Negocio → Claves y consumo.");
+    return new ClaudeError("Anthropic rechazó tu API key de Claude. Revísala en Negocio → IA y consumo.");
   }
   if (err instanceof Anthropic.NotFoundError) {
-    return new ClaudeError("Anthropic no reconoce el modelo elegido. Cámbialo en Negocio → Claves y consumo.");
+    return new ClaudeError("Anthropic no reconoce el modelo elegido. Cámbialo en Negocio → IA y consumo.");
   }
   if (err instanceof Anthropic.RateLimitError) {
     return new ClaudeError("Tu cuenta de Anthropic llegó a su límite de uso por minuto. Espera un momento y vuelve a intentar.");

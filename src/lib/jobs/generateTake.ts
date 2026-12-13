@@ -31,8 +31,11 @@ export async function generateSceneTake(takeId: string): Promise<void> {
     // aiModel was set at request time to "<provider>:<model>" — the provider
     // the owner picked for this scene.
     const providerId = take.aiModel?.split(":")[0] ?? "";
-    const ai = businessVideoAi(business, providerId);
-    if (!ai) throw new VideoGenError("Ya no hay una key para el proveedor elegido. Revisa Negocio → Inteligencia artificial.");
+    const base = businessVideoAi(business, providerId);
+    if (!base) throw new VideoGenError("Ya no hay una key para el proveedor elegido. Revisa Negocio → IA y consumo.");
+    // …and the model chosen for this scene (automatic or by hand) at that moment.
+    const chosen = take.aiModel?.split(":").slice(1).join(":").trim();
+    const ai = chosen && chosen !== "auto" ? { ...base, model: chosen } : base;
 
     const content = JSON.parse(piece.content) as GeneratedContentPiece;
     const scene =

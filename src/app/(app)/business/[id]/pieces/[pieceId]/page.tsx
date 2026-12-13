@@ -10,7 +10,8 @@ import {
   FULL_TAKE_SLOT,
   type GeneratedContentPiece,
 } from "@/lib/contentAi";
-import { parsePlatformCopy, COPY_PLATFORMS } from "@/lib/platformCopy";
+import { parsePlatformCopy, COPY_PLATFORMS, copyPlatformsFor } from "@/lib/platformCopy";
+import { copyForPlatforms, copyText } from "@/lib/platformAdapt";
 import { parseReview } from "@/lib/takeReview";
 import { isTakeStalled } from "@/lib/jobs/processTake";
 import { isAssemblyStalled } from "@/lib/jobs/assemblePiece";
@@ -23,9 +24,11 @@ import { TakeUploadForm } from "./TakeUploadForm";
 import { TakeDetails } from "./TakeDetails";
 import { AiTakeForm } from "./AiTakeForm";
 import { GenerateAllForm } from "./GenerateAllForm";
-import { VIDEO_PROVIDERS, sceneVideoPrompt } from "@/lib/videoGen";
+import { getVideoProvider, sceneVideoPrompt, videoModelChoice } from "@/lib/videoGen";
 import { availableVideoProviderIds } from "@/lib/videoGen/credentials";
-import { recommendProvider } from "@/lib/videoGen/recommend";
+import { recommendSceneModel } from "@/lib/videoGen/recommend";
+import { VIDEO_MODELS, isVideoAuto, typicalClaudeCost, videoClipCost, videoModelName } from "@/lib/aiCatalog";
+import { CostChip } from "@/components/ui/CostChip";
 import { Notice } from "@/components/ui/Notice";
 
 type SourceRef = { permalink: string | null; competitor: string; why: string };
@@ -71,41 +74,66 @@ export default async function ContentPiecePage({
   const takesProcessing = piece.takes.some(
     (t) => ["generating", "uploaded", "processing"].includes(t.status) && !isTakeStalled(t)
   );
-  // AI video: which providers this business has keys for, and per scene
-  // which one is recommended (lib/videoGen/recommend.ts). A preferred
-  // provider from Settings wins when it's usable.
-  const availableVideo = availableVideoProviderIds(business);
-  const providerIds = VIDEO_PROVIDERS.map((p) => p.id);
+  // AI video on Higgsfield: per scene, the model recommended for what it
+  // shows (lib/aiCatalog.ts) and what each one would cost for its length.
+  const higgsfield = getVideoProvider("higgsfield")!;
+  const hasVideoAi = availableVideoProviderIds(business).includes("higgsfield");
+  const savedChoice = videoModelChoice(business.videoAiModels);
   const textAi = business.aiApiKeyEncrypted ? "Claude" : null;
+  const sceneSeconds = (scene: (typeof content.escenas)[number], model: string) =>
+    higgsfield.clampDuration(scene.duracionSegundos, model);
+  const sceneCost = (scene: (typeof content.escenas)[number], model: string) =>
+    videoClipCost(model, sceneSeconds(scene, model));
+  const catalogIds = VIDEO_MODELS.map((m) => m.id);
   const aiChoicesFor = (scene: (typeof content.escenas)[number]) => {
-    const rec = recommendProvider({ scene, platforms: business.mainPlatforms, available: availableVideo, providerIds });
-    const preferred =
-      business.videoAiProvider && availableVideo.includes(business.videoAiProvider) ? business.videoAiProvider : rec.best;
+    const rec = recommendSceneModel(scene);
+    const ids = !isVideoAuto(savedChoice) && !catalogIds.includes(savedChoice) ? [savedChoice, ...catalogIds] : catalogIds;
     return {
       kind: rec.kind,
-      upgradeHint: rec.upgradeHint,
-      choices: rec.ranking.map((r) => {
-        const p = VIDEO_PROVIDERS.find((v) => v.id === r.id)!;
-        return { id: r.id, label: p.label, strengths: p.strengths, available: r.available, recommended: r.id === preferred, reasons: r.reasons };
+      reason: rec.reason,
+      defaultModel: isVideoAuto(savedChoice) ? rec.model : savedChoice,
+      models: ids.map((mid) => {
+        const info = VIDEO_MODELS.find((m) => m.id === mid);
+        return {
+          id: mid,
+          name: info?.name ?? videoModelName(mid),
+          tagline: info?.tagline ?? "tu modelo",
+          costUsd: sceneCost(scene, mid),
+          recommended: mid === rec.model,
+        };
       }),
     };
   };
 
-  // "Generar todo con IA": scenes without a usable take, and which video AI
-  // to preselect (Settings preference, else the best for most scenes).
-  const missingCount = content.escenas.filter((s) => {
+  // "Generar todo con IA": scenes without a usable take, and the total per
+  // option — automatic picks the right model scene by scene.
+  const missingScenes = content.escenas.filter((s) => {
     const t = takeByScene.get(s.numero);
     return !t || t.status === "error" || isTakeStalled(t);
-  }).length;
-  const bestVotes = new Map<string, number>();
-  for (const s of content.escenas) {
-    const best = recommendProvider({ scene: s, platforms: business.mainPlatforms, available: availableVideo, providerIds }).best;
-    if (best) bestVotes.set(best, (bestVotes.get(best) ?? 0) + 1);
-  }
-  const wholePieceProvider =
-    business.videoAiProvider && availableVideo.includes(business.videoAiProvider)
-      ? business.videoAiProvider
-      : ([...bestVotes.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null);
+  });
+  const missingCount = missingScenes.length;
+  const costScenes = missingScenes.length > 0 ? missingScenes : content.escenas;
+  const autoPicks = costScenes.map((s) => recommendSceneModel(s).model);
+  const autoTotal = costScenes.reduce((sum, s, i) => sum + (sceneCost(s, autoPicks[i]) ?? 0), 0);
+  const pickCounts = new Map<string, number>();
+  for (const m of autoPicks) pickCounts.set(m, (pickCounts.get(m) ?? 0) + 1);
+  const wholeOptions = [
+    {
+      id: "auto",
+      label: "Automático por escena (recomendado)",
+      totalUsd: autoTotal,
+      detail: `El modelo justo para cada escena: ${[...pickCounts.entries()]
+        .map(([m, n]) => `${n} con ${videoModelName(m)}`)
+        .join(", ")}. Seedance solo donde hay voz, Kling donde basta.`,
+    },
+    ...VIDEO_MODELS.map((m) => ({
+      id: m.id,
+      label: `Todas con ${m.name}`,
+      totalUsd: costScenes.reduce((sum, s) => sum + (sceneCost(s, m.id) ?? 0), 0),
+      detail: m.bestFor,
+    })),
+  ];
+  const promptCost = typicalClaudeCost(business.aiModel, "scene_prompt") * costScenes.length;
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-12">
@@ -172,11 +200,13 @@ export default async function ContentPiecePage({
           <GenerateAllForm
             businessId={id}
             pieceId={pieceId}
-            providers={VIDEO_PROVIDERS.map((p) => ({ id: p.id, label: p.label, available: availableVideo.includes(p.id) }))}
-            defaultProvider={wholePieceProvider}
+            available={hasVideoAi}
+            options={wholeOptions}
+            defaultModel={isVideoAuto(savedChoice) || !wholeOptions.some((o) => o.id === savedChoice) ? "auto" : savedChoice}
             textAi={textAi}
             sceneCount={content.escenas.length}
             missingCount={missingCount}
+            promptCostUsd={promptCost}
           />
         </Card>
 
@@ -205,6 +235,7 @@ export default async function ContentPiecePage({
                     sceneNumber={scene.numero}
                     hasTake={!!take}
                     textAi={textAi}
+                    available={hasVideoAi}
                     {...aiChoicesFor(scene)}
                     defaultVisual={take?.source === "ai" && take.aiPrompt ? take.aiPrompt : sceneVideoPrompt(scene, business).visual}
                     defaultNarration={take?.source === "ai" && take.aiNarration != null ? take.aiNarration : scene.queDecir}
@@ -321,34 +352,44 @@ export default async function ContentPiecePage({
       </section>
 
       <section className="mt-10" id="textos">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-semibold">Texto para publicar</h2>
-          <form action={generatePieceCopy.bind(null, id, pieceId)}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">Texto para publicar en cada red</h2>
+            <p className="mt-1 max-w-xl text-sm text-muted">
+              {platformCopy.length > 0
+                ? "Claude los escribió para cada red. Al publicar se usan solos, sin volver a gastar."
+                : "Ya están adaptados a cada red a partir del guion, sin costo de IA. Si quieres, Claude los pule en una sola llamada."}
+            </p>
+          </div>
+          <form action={generatePieceCopy.bind(null, id, pieceId)} className="flex items-center gap-2">
             <Button type="submit" size="sm" variant="secondary">
-              <Sparkles className="size-4" /> {platformCopy.length > 0 ? "Reescribir textos por red" : "Escribir textos por red"}
+              <Sparkles className="size-4" /> {platformCopy.length > 0 ? "Reescribir con Claude" : "Pulir con Claude"}
             </Button>
+            {textAi && <CostChip usd={typicalClaudeCost(business.aiModel, "copy")} provider="Claude" />}
           </form>
         </div>
-        {platformCopy.length > 0 && (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {platformCopy.map((c) => (
-              <Card key={c.plataforma} className="space-y-2 p-4 text-sm">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {copyForPlatforms(
+            { title: content.titulo, hook: content.hook, description: content.descripcion, cta: content.ctas[0], hashtags: content.hashtags },
+            platformCopy,
+            copyPlatformsFor(business.mainPlatforms)
+          ).map((c) => (
+            <Card key={c.plataforma} className="space-y-2 p-4 text-sm">
+              <div className="flex items-center justify-between gap-2">
                 <p className="font-medium">{COPY_PLATFORMS[c.plataforma]?.label ?? c.plataforma}</p>
-                {c.titulo && (
-                  <p>
-                    <span className="text-muted">Título: </span>
-                    <span className="select-all font-medium">{c.titulo}</span>
-                  </p>
-                )}
-                <p className="select-all whitespace-pre-line rounded-md bg-black/[0.03] p-3 dark:bg-white/5">
-                  {c.caption}
-                  {c.hashtags.length > 0 && `\n\n${c.hashtags.join(" ")}`}
+                <span className="text-xs text-faint">{c.source === "claude" ? "Escrito por Claude" : "Adaptado · sin costo"}</span>
+              </div>
+              {c.titulo && (
+                <p>
+                  <span className="text-muted">Título: </span>
+                  <span className="select-all font-medium">{c.titulo}</span>
                 </p>
-                {c.nota && <p className="text-xs text-muted">{c.nota}</p>}
-              </Card>
-            ))}
-          </div>
-        )}
+              )}
+              <p className="select-all whitespace-pre-line rounded-lg bg-background p-3">{copyText(c)}</p>
+              {c.nota && <p className="text-xs text-muted">{c.nota}</p>}
+            </Card>
+          ))}
+        </div>
         <Card className="mt-3 space-y-4 p-4 text-sm">
           <div>
             <p className="font-medium text-muted">Descripción</p>

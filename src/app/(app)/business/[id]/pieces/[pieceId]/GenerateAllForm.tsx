@@ -1,44 +1,58 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Wand2 } from "lucide-react";
 import { generateAllScenesWithAi, type GenerateAllState } from "../../content-actions";
 import { Button } from "@/components/ui/Button";
 import { Select, Label } from "@/components/ui/Field";
+import { CostChip } from "@/components/ui/CostChip";
 
-// One click for the whole script: the text AI (Claude) writes each scene's
-// prompt seeing the whole reel, the video AI (e.g. Higgsfield) makes every
-// clip, and the takes land in their scenes ready to assemble.
+export type WholeVideoOption = {
+  id: string; // "auto" or a Higgsfield model
+  label: string;
+  totalUsd: number; // scenes to generate, at list price
+  detail: string;
+};
+
+// One click for the whole script: Claude writes each scene's prompt seeing
+// the whole reel, Higgsfield makes every clip (automatic = the right model
+// per scene), and the takes land in their scenes ready to assemble.
 export function GenerateAllForm({
   businessId,
   pieceId,
-  providers,
-  defaultProvider,
+  available,
+  options,
+  defaultModel,
   textAi,
   sceneCount,
   missingCount,
+  promptCostUsd,
 }: {
   businessId: string;
   pieceId: string;
-  providers: { id: string; label: string; available: boolean }[];
-  defaultProvider: string | null;
+  available: boolean;
+  options: WholeVideoOption[];
+  defaultModel: string;
   textAi: string | null; // "Claude" | null
   sceneCount: number;
   missingCount: number; // scenes without a usable take
+  promptCostUsd: number; // Claude writing the scene prompts
 }) {
   const [state, action, pending] = useActionState(
     generateAllScenesWithAi.bind(null, businessId, pieceId),
     {} as GenerateAllState
   );
-  const usable = providers.filter((p) => p.available);
+  const [modelId, setModelId] = useState(defaultModel);
+  const [improve, setImprove] = useState(true);
+  const selected = options.find((o) => o.id === modelId) ?? options[0];
 
-  if (usable.length === 0) {
+  if (!available) {
     return (
       <p className="text-sm text-muted">
-        Para generar el video con IA agrega tu key de Higgsfield.{" "}
-        <Link href={`/business/${businessId}/settings`} className="text-brand hover:underline">
-          Configúrala →
+        Para generar el video con IA conecta Higgsfield.{" "}
+        <Link href={`/business/${businessId}/settings`} className="font-medium text-brand hover:underline">
+          Conectar →
         </Link>
       </p>
     );
@@ -46,50 +60,58 @@ export function GenerateAllForm({
 
   return (
     <form action={action} className="space-y-3 text-sm">
+      <input type="hidden" name="provider" value="higgsfield" />
       <div className="space-y-1">
-        <Label htmlFor="generate-all-provider">Video con</Label>
-        <Select id="generate-all-provider" name="provider" defaultValue={defaultProvider ?? usable[0].id}>
-          {providers.map((p) => (
-            <option key={p.id} value={p.id} disabled={!p.available}>
-              {p.label}
-              {!p.available ? " (falta la key)" : ""}
+        <Label htmlFor="generate-all-model">Modelo de video</Label>
+        <Select id="generate-all-model" name="model" value={modelId} onChange={(e) => setModelId(e.target.value)}>
+          {options.map((o) => (
+            <option key={o.id} value={o.id}>
+              {o.label} · ≈ US${o.totalUsd.toFixed(2)}
             </option>
           ))}
         </Select>
+        {selected && <p className="text-xs text-muted">{selected.detail}</p>}
       </div>
       {textAi ? (
         <label className="flex items-start gap-2">
-          <input type="checkbox" name="improve" defaultChecked className="mt-0.5" />
+          <input
+            type="checkbox"
+            name="improve"
+            checked={improve}
+            onChange={(e) => setImprove(e.target.checked)}
+            className="mt-0.5 accent-[var(--brand)]"
+          />
           <span>
             {textAi} escribe la descripción de cada escena para el modelo de video, viendo el guion completo para que
-            todas las escenas tengan el mismo lugar, luz y estilo.
+            todas tengan el mismo lugar, luz y estilo.
           </span>
         </label>
       ) : (
-        <p className="text-xs text-muted">
-          Configura Claude como IA de texto para que escriba la descripción de cada escena antes de generarla.
-        </p>
+        <p className="text-xs text-muted">Conecta Claude para que escriba la descripción de cada escena antes de generarla.</p>
       )}
       {missingCount < sceneCount && (
         <label className="flex items-start gap-2">
-          <input type="checkbox" name="replace" className="mt-0.5" />
+          <input type="checkbox" name="replace" className="mt-0.5 accent-[var(--brand)]" />
           <span>Reemplazar también las escenas que ya tienen toma lista</span>
         </label>
       )}
-      <p className="text-xs text-muted">
-        Se genera con tus keys; cada proveedor te cobra lo que generes. Tarda unos minutos; puedes salir de esta página.
-        Cuando todas estén listas, arma el video abajo.
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending}>
+          <Wand2 className="size-4" />
+          {pending
+            ? "Enviando..."
+            : missingCount === sceneCount
+              ? `Generar las ${sceneCount} escenas`
+              : missingCount > 0
+                ? `Generar las ${missingCount} que faltan`
+                : "Generar escenas con IA"}
+        </Button>
+        {selected && <CostChip usd={selected.totalUsd} provider="Higgsfield" />}
+        {textAi && improve && promptCostUsd > 0 && <CostChip usd={promptCostUsd} provider="Claude" />}
+      </div>
+      <p className="text-xs text-faint">
+        Tarda unos minutos; puedes salir de esta página. Cuando todas estén listas, arma el video abajo.
       </p>
-      <Button type="submit" size="sm" disabled={pending}>
-        <Wand2 className="size-3.5" />
-        {pending
-          ? "Enviando..."
-          : missingCount === sceneCount
-            ? `Generar las ${sceneCount} escenas con IA`
-            : missingCount > 0
-              ? `Generar las ${missingCount} que faltan`
-              : "Generar escenas con IA"}
-      </Button>
       {state.error && <p className="text-red-700 dark:text-red-400">{state.error}</p>}
       {state.started != null && (
         <p className="text-green-700 dark:text-green-400">

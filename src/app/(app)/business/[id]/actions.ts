@@ -9,6 +9,7 @@ import { encryptSecret, decryptSecret, encryptToken, decryptToken } from "@/lib/
 import { generateCampaign, generateStoryboard, generateImagePrompt, type GeneratedCampaign } from "@/lib/ai";
 import { businessClaude } from "@/lib/claude";
 import { resolveClaudeModel } from "@/lib/aiUsage";
+import { CLAUDE_AUTO, CLAUDE_CHOICES } from "@/lib/aiCatalog";
 import { generateHiggsfieldImage } from "@/lib/higgsfieldImage";
 import { campaignLearnings } from "@/lib/growthMemory";
 import { fetchPages, publishPagePhoto } from "@/lib/meta";
@@ -54,8 +55,8 @@ export type AiSettingsState = {
   warning?: string;
 };
 
-// The business's Claude key (and optional model). Checked with a free,
-// read-only call before saving.
+// The business's Claude key. Checked with a free, read-only call before
+// saving.
 export async function saveAiSettings(
   businessId: string,
   _prevState: AiSettingsState,
@@ -63,8 +64,7 @@ export async function saveAiSettings(
 ): Promise<AiSettingsState> {
   const { user } = await requireBusinessAccess(businessId, "manage_settings");
 
-  const apiKey = formData.get("apiKey");
-  const modelOverride = formData.get("model");
+  const apiKey = formData.get("key") ?? formData.get("apiKey");
   if (typeof apiKey !== "string" || apiKey.trim().length < 10) {
     return { error: "Pega tu API key de Claude." };
   }
@@ -73,28 +73,31 @@ export async function saveAiSettings(
     return { error: 'Las API keys de Claude (Anthropic) empiezan con "sk-ant-". Verifica que copiaste la key correcta.' };
   }
 
-  const model = typeof modelOverride === "string" && modelOverride.trim() ? modelOverride.trim() : null;
-  const check = await checkAnthropicKey(trimmed, resolveClaudeModel(model));
+  // The model is chosen apart (saveClaudeModel); the key keeps the choice.
+  const current = await prisma.business.findUnique({ where: { id: businessId }, select: { aiModel: true } });
+  const check = await checkAnthropicKey(trimmed, resolveClaudeModel(current?.aiModel));
   if (check.status === "invalid") return { error: check.message };
 
   await prisma.business.update({
     where: { id: businessId },
-    data: { aiApiKeyEncrypted: encryptSecret(trimmed), aiModel: model, aiConfiguredAt: new Date() },
+    data: { aiApiKeyEncrypted: encryptSecret(trimmed), aiConfiguredAt: new Date() },
   });
-  await audit({ action: "ai_key.updated", actor: user, businessId, details: { provider: "anthropic", model } });
+  await audit({ action: "ai_key.updated", actor: user, businessId, details: { provider: "anthropic" } });
 
   revalidatePath(`/business/${businessId}`, "layout");
   return { success: true, warning: check.status === "unknown" ? check.message : undefined };
 }
 
-// Only the model, without re-entering the key.
+// Which Claude does the work: "auto" (each task on the model that gives the
+// best result for its cost) or one model for everything (lib/aiCatalog.ts).
 export async function saveClaudeModel(businessId: string, formData: FormData) {
   const { user } = await requireBusinessAccess(businessId, "manage_settings");
   const raw = String(formData.get("model") ?? "").trim();
-  const model = raw || null;
+  const model = !raw || raw === CLAUDE_AUTO ? null : CLAUDE_CHOICES.some((c) => c.id === raw) ? raw : undefined;
+  if (model === undefined) return;
   await prisma.business.update({ where: { id: businessId }, data: { aiModel: model } });
-  await audit({ action: "ai_model.updated", actor: user, businessId, details: { model } });
-  revalidatePath(`/business/${businessId}/settings`);
+  await audit({ action: "ai_model.updated", actor: user, businessId, details: { model: model ?? "auto" } });
+  revalidatePath(`/business/${businessId}`, "layout");
 }
 
 export async function clearAiSettings(businessId: string) {
@@ -120,7 +123,7 @@ export async function saveUsageCaps(businessId: string, formData: FormData) {
   const caps = { claudeMonthlyCapUsd: parse("claudeCap"), higgsfieldMonthlyCapUsd: parse("higgsfieldCap") };
   await prisma.business.update({ where: { id: businessId }, data: caps });
   await audit({ action: "usage_caps.updated", actor: user, businessId, details: caps });
-  revalidatePath(`/business/${businessId}/settings`);
+  revalidatePath(`/business/${businessId}`, "layout");
 }
 
 export async function createCampaign(

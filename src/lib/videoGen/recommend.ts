@@ -1,4 +1,5 @@
 import type { PieceScene } from "@/lib/contentAi";
+import { recommendVideoModel, type VideoPick } from "@/lib/aiCatalog";
 
 // Which AI to use, and why — shown next to every choice so the owner can
 // pick another one knowingly. These are editorial rules from how each
@@ -20,6 +21,17 @@ export function classifyScene(scene: Pick<PieceScene, "queMostrar" | "comoGrabar
   if (action && !still) return "action";
   if (still && !action) return "still";
   return "mixed";
+}
+
+// Which Higgsfield model makes this scene in automatic mode, and why
+// (lib/aiCatalog.ts): price follows what the scene needs, not the other way.
+export function recommendSceneModel(
+  scene: Pick<PieceScene, "queMostrar" | "comoGrabar" | "queDecir">,
+  narration?: string
+): VideoPick & { kind: SceneKind } {
+  const kind = classifyScene(scene);
+  const voice = (narration ?? scene.queDecir ?? "").trim().length > 0;
+  return { kind, ...recommendVideoModel({ kind, hasVoice: voice }) };
 }
 
 export type Ranked = { id: string; score: number; reasons: string[]; available: boolean };
@@ -64,7 +76,7 @@ export function recommendProvider(input: {
   const bestOverall = ranking[0].id;
   const upgradeHint =
     best !== bestOverall && ranking[0].score - (ranking.find((r) => r.id === best)?.score ?? 0) >= 1
-      ? `Para esta escena daría mejor resultado ${NAME[bestOverall] ?? bestOverall}: agrega su key en Negocio → Claves y consumo.`
+      ? `Para esta escena daría mejor resultado ${NAME[bestOverall] ?? bestOverall}: agrega su key en Negocio → IA y consumo.`
       : null;
   return { kind, ranking, best, bestOverall, upgradeHint };
 }
@@ -93,8 +105,8 @@ export const RECOMMENDED_STACK: {
   },
   {
     job: "Escenas de video con IA",
-    pick: "Higgsfield (Seedance 2.0 o Kling 3.0)",
-    why: "Movimiento real con la voz y el sonido en el mismo clip; Claude escribe la descripción de cada escena.",
+    pick: "Higgsfield (Seedance 2.0 o Kling 3.0, según la escena)",
+    why: "Movimiento real con la voz y el sonido en el mismo clip; Claude escribe la descripción de cada escena y el sistema elige el modelo que la resuelve al mejor precio.",
     needs: ["higgsfield"],
   },
   {

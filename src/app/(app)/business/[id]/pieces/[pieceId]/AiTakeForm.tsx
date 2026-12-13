@@ -11,14 +11,14 @@ import {
 } from "../../content-actions";
 import { Button } from "@/components/ui/Button";
 import { Select, Textarea, Label } from "@/components/ui/Field";
+import { CostChip } from "@/components/ui/CostChip";
 
-export type ProviderChoice = {
+export type SceneModelOption = {
   id: string;
-  label: string;
-  strengths: string;
-  available: boolean;
+  name: string;
+  tagline: string;
+  costUsd: number | null; // this scene, at list price
   recommended: boolean;
-  reasons: string[];
 };
 
 const KIND_LABEL = {
@@ -27,18 +27,20 @@ const KIND_LABEL = {
   mixed: "escena mixta",
 } as const;
 
-// "¿No puedes grabarla?" — pick which AI makes the clip (the recommended one
-// preselected, with why), review what it will show and what the voice says,
-// optionally let Claude polish the description, generate.
+// "¿No puedes grabarla?" — which Higgsfield model makes the clip (the one
+// recommended for this scene preselected, with why and its price), what it
+// shows and what the voice says; Claude can polish the description.
 export function AiTakeForm({
   businessId,
   pieceId,
   sceneNumber,
   defaultVisual,
   defaultNarration,
-  choices,
+  models,
+  defaultModel,
+  reason,
   kind,
-  upgradeHint,
+  available,
   textAi,
   hasTake,
 }: {
@@ -47,9 +49,11 @@ export function AiTakeForm({
   sceneNumber: number;
   defaultVisual: string;
   defaultNarration: string;
-  choices: ProviderChoice[];
+  models: SceneModelOption[];
+  defaultModel: string;
+  reason: string;
   kind: keyof typeof KIND_LABEL;
-  upgradeHint: string | null;
+  available: boolean; // Higgsfield key saved
   textAi: string | null; // "Claude" | null
   hasTake: boolean;
 }) {
@@ -62,8 +66,7 @@ export function AiTakeForm({
     {} as ImprovePromptState
   );
 
-  const usable = choices.filter((c) => c.available);
-  const [providerId, setProviderId] = useState((usable.find((c) => c.recommended) ?? usable[0])?.id ?? "");
+  const [modelId, setModelId] = useState(defaultModel);
   const [visual, setVisual] = useState(defaultVisual);
   // Apply an improved description once, keeping later manual edits.
   const [applied, setApplied] = useState<string | undefined>(undefined);
@@ -71,33 +74,34 @@ export function AiTakeForm({
     setApplied(improveState.visual);
     setVisual(improveState.visual);
   }
-  const selected = choices.find((c) => c.id === providerId);
+  const selected = models.find((m) => m.id === modelId);
 
-  if (usable.length === 0) {
+  if (!available) {
     return (
       <p className="text-xs text-muted">
-        Para generar escenas con IA necesitas tu key de Higgsfield.{" "}
-        <Link href={`/business/${businessId}/settings`} className="text-brand hover:underline">
-          Configúrala →
+        Para generar escenas con IA conecta Higgsfield.{" "}
+        <Link href={`/business/${businessId}/settings`} className="font-medium text-brand hover:underline">
+          Conectar →
         </Link>
       </p>
     );
   }
 
   return (
-    <details className="group rounded-md border border-dashed border-border p-3 text-sm">
+    <details className="group rounded-lg border border-dashed border-border bg-background/40 p-3 text-sm">
       <summary className="flex cursor-pointer items-center gap-1.5 font-medium text-brand">
         <Wand2 className="size-3.5" /> {hasTake ? "Reemplazar con una toma generada con IA" : "¿No puedes grabarla? Genérala con IA"}
       </summary>
       <form action={generateAction} className="mt-3 space-y-3">
+        <input type="hidden" name="provider" value="higgsfield" />
         <div className="space-y-1">
-          <Label htmlFor={`provider-${sceneNumber}`}>Generar con</Label>
-          <Select id={`provider-${sceneNumber}`} name="provider" value={providerId} onChange={(e) => setProviderId(e.target.value)}>
-            {choices.map((c) => (
-              <option key={c.id} value={c.id} disabled={!c.available}>
-                {c.label}
-                {c.recommended ? " — recomendada" : ""}
-                {!c.available ? " (falta la key)" : ""}
+          <Label htmlFor={`model-${sceneNumber}`}>Modelo de video</Label>
+          <Select id={`model-${sceneNumber}`} name="model" value={modelId} onChange={(e) => setModelId(e.target.value)}>
+            {models.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name} · {m.tagline}
+                {m.costUsd != null ? ` · ≈ US$${m.costUsd.toFixed(2)}` : ""}
+                {m.recommended ? " — recomendado" : ""}
               </option>
             ))}
           </Select>
@@ -105,14 +109,13 @@ export function AiTakeForm({
             Para esta {KIND_LABEL[kind]}
             {selected?.recommended ? (
               <span className="ml-1 inline-flex items-center gap-0.5 font-medium text-foreground">
-                <Star className="size-3" /> es la recomendada:
+                <Star className="size-3" /> recomendamos este:
               </span>
             ) : (
-              ":"
+              ", recomendamos otro:"
             )}{" "}
-            {selected?.reasons.join(" ")}
+            {reason}
           </p>
-          {upgradeHint && <p className="text-xs text-amber-700 dark:text-amber-300">{upgradeHint}</p>}
         </div>
 
         <div className="space-y-1">
@@ -143,14 +146,17 @@ export function AiTakeForm({
           <Textarea id={`narration-${sceneNumber}`} name="narration" rows={2} defaultValue={defaultNarration} />
         </div>
 
-        <p className="text-xs text-muted">
-          Se genera con tu key; el costo lo cobra el proveedor a tu cuenta. Luego la revisamos y se arma como cualquier
-          toma, con subtítulos y logo. Puede tardar unos minutos.
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" size="sm" disabled={generating || improving}>
+            <Wand2 className="size-3.5" />
+            {generating ? "Enviando..." : "Generar escena"}
+          </Button>
+          {selected?.costUsd != null && <CostChip usd={selected.costUsd} provider="Higgsfield" />}
+        </div>
+        <p className="text-xs text-faint">
+          Se cobra a tu cuenta de Higgsfield (las fallidas o bloqueadas no). Luego la revisamos y se arma como cualquier
+          toma, con subtítulos y logo. Tarda unos minutos.
         </p>
-        <Button type="submit" size="sm" disabled={generating || improving || !selected?.available}>
-          <Wand2 className="size-3.5" />
-          {generating ? "Enviando..." : "Generar escena"}
-        </Button>
         {genState.error && <p className="text-sm text-red-700 dark:text-red-400">{genState.error}</p>}
       </form>
     </details>

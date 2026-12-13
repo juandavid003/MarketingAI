@@ -171,7 +171,7 @@ export async function generateContentPiece(
   business: AiBusinessContext,
   input: PieceBrief
 ): Promise<{ content: GeneratedContentPiece; resolvedModel: string }> {
-  const resolvedModel = resolveClaudeModel(ai.model);
+  const resolvedModel = resolveClaudeModel(ai.model, "script");
   const raw = await askClaude(ai, { feature: "script", prompt: buildPiecePrompt(business, input), maxTokens: 4000 });
   return { content: validatePiece(extractJson(raw)), resolvedModel };
 }
@@ -315,7 +315,7 @@ export async function generateCompetitorIdeas(
   business: AiBusinessContext,
   posts: CompetitorPostInput[]
 ): Promise<{ content: GeneratedCompetitorIdeas; resolvedModel: string }> {
-  const resolvedModel = resolveClaudeModel(ai.model);
+  const resolvedModel = resolveClaudeModel(ai.model, "ideas");
   const raw = await askClaude(ai, { feature: "ideas", prompt: buildIdeasPrompt(business, posts), maxTokens: 4000 });
   return { content: validateIdeas(extractJson(raw), posts), resolvedModel };
 }

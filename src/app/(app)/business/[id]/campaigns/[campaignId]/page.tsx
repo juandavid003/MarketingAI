@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { typicalClaudeCost } from "@/lib/aiCatalog";
+import { CostChip } from "@/components/ui/CostChip";
 import Image from "next/image";
 import { Flame, CheckCircle2, Play, Pause, TrendingUp, ExternalLink } from "lucide-react";
 import { prisma } from "@/lib/prisma";
@@ -50,7 +52,8 @@ export default async function CampaignPage({
     ad_error: adError,
   } = await searchParams;
 
-  await requireBusinessAccess(id);
+  const { business: access } = await requireBusinessAccess(id);
+  const scriptCost = typicalClaudeCost(access.aiModel, "script");
 
   const [campaign, business] = await Promise.all([
     prisma.campaign.findUnique({
@@ -214,10 +217,11 @@ export default async function CampaignPage({
                         Ver guion y grabar escenas →
                       </a>
                     ) : (
-                      <form action={createPieceFromCampaign.bind(null, id, campaignId, i)}>
+                      <form action={createPieceFromCampaign.bind(null, id, campaignId, i)} className="flex items-center gap-2">
                         <Button type="submit" size="sm">
                           Generar guion completo
                         </Button>
+                        <CostChip usd={scriptCost} provider="Claude" />
                       </form>
                     )}
                     {storyboard && !piece && (

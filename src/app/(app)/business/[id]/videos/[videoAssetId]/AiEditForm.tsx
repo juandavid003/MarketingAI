@@ -80,7 +80,7 @@ export function AiEditForm({
       <p className="text-xs text-muted">
         La IA elige los mejores momentos (puede poner la frase más fuerte al inicio), agrega el gancho y el CTA en
         pantalla, subtítulos (si escribiste lo que se dice) y tu logo, y escribe el texto de la publicación. Se crea una
-        versión nueva; las anteriores se conservan. Usa tu key de Claude: el costo se ve en Negocio → Consumo.
+        versión nueva; las anteriores se conservan. Usa tu key de Claude: el costo se ve en Negocio → IA y consumo.
       </p>
       <Button type="submit" size="sm" disabled={pending || busy}>
         <Wand2 className="size-3.5" />

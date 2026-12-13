@@ -8,6 +8,7 @@ import { requireBusinessAccess } from "@/lib/dal";
 import { audit } from "@/lib/audit";
 import { runDuePublishJobs } from "@/lib/jobs/publishJobs";
 import { parseDestination, localInputToUtc, IG_PUBLISH_ENABLED } from "@/lib/publishing";
+import { fitCaption } from "@/lib/platformAdapt";
 
 const publishingPath = (businessId: string) => `/business/${businessId}/publishing`;
 const fail = (businessId: string, message: string): never =>
@@ -60,7 +61,8 @@ export async function schedulePublication(businessId: string, formData: FormData
       target: destination!.target,
       socialPageId,
       platform: destination!.platform,
-      caption,
+      // Never over the network's limit (the form warns before).
+      caption: fitCaption(caption, destination!.platform),
       scheduledAt: scheduledAt!,
     },
   });

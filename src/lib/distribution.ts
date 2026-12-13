@@ -266,7 +266,7 @@ export async function generateDistributionStrategy(
   piece: GeneratedContentPiece
 ): Promise<DistributionStrategy> {
   const platforms = planPlatforms(business.mainPlatforms);
-  const resolvedModel = resolveClaudeModel(ai.model);
+  const resolvedModel = resolveClaudeModel(ai.model, "distribution");
   const raw = await askClaude(ai, { feature: "distribution", prompt: buildStrategyPrompt(business, piece, platforms), maxTokens: 5000 });
   return {
     ...validateStrategy(extractJson(raw), piece, platforms),

@@ -1,4 +1,5 @@
 import { CheckCircle2, AlertTriangle, Loader2, Eye, Wand2 } from "lucide-react";
+import { videoModelName } from "@/lib/aiCatalog";
 import { fileUrl } from "@/lib/storage";
 import { parseReview } from "@/lib/takeReview";
 import { isTakeStalled } from "@/lib/jobs/processTake";
@@ -41,7 +42,7 @@ export function TakeDetails({
       <div className="min-w-0 flex-1 space-y-1.5 text-sm">
         {take.source === "ai" && (
           <Badge tone="brand">
-            <Wand2 className="size-3" /> Generada con IA{take.aiModel ? ` · ${take.aiModel.split(":").slice(1).join(":")}` : ""}
+            <Wand2 className="size-3" /> Generada con IA{take.aiModel ? ` · ${videoModelName(take.aiModel.split(":").slice(1).join(":"))}` : ""}
           </Badge>
         )}
         {generating && (

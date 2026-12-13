@@ -9,7 +9,7 @@
 
 export type UsageProvider = "claude" | "higgsfield";
 
-// What the spend was for — shown grouped in Negocio → Consumo.
+// What the spend was for — shown grouped in Negocio → IA y consumo.
 export const USAGE_FEATURES = {
   opportunities: "Detectar oportunidades",
   campaign: "Campañas",
@@ -89,17 +89,45 @@ export function claudeCostUsd(model: string, u: TokenUsage): number {
   );
 }
 
-// Models offered in Settings. Opus is the default: the strategy is the
-// product. The client can trade quality for cost.
-export const CLAUDE_MODELS = [
-  { id: "claude-opus-5-5", label: "Claude Opus 5.5 — la mejor estrategia (recomendado)" },
-  { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5 — equilibrio calidad / costo" },
-  { id: "claude-haiku-5-5", label: "Claude Haiku 5.5 — el más económico" },
-] as const;
+// "auto" (or nothing saved) = each task goes to the model that gives the
+// best result for its cost (CLAUDE_ROUTE); a model id = that model for
+// everything. Choices, prices and the why are in lib/aiCatalog.ts.
+export const CLAUDE_AUTO = "auto";
 export const DEFAULT_CLAUDE_MODEL = "claude-opus-5-5";
+const SONNET = "claude-sonnet-5-5";
 
-export function resolveClaudeModel(override: string | null | undefined): string {
-  return override?.trim() || process.env.CLAUDE_DEFAULT_MODEL?.trim() || DEFAULT_CLAUDE_MODEL;
+export const CLAUDE_ROUTE: Record<UsageFeature, string> = {
+  opportunities: DEFAULT_CLAUDE_MODEL,
+  campaign: DEFAULT_CLAUDE_MODEL,
+  plan: DEFAULT_CLAUDE_MODEL,
+  script: DEFAULT_CLAUDE_MODEL,
+  distribution: DEFAULT_CLAUDE_MODEL,
+  insights: DEFAULT_CLAUDE_MODEL,
+  ideas: SONNET,
+  copy: SONNET,
+  scene_prompt: SONNET,
+  image_prompt: SONNET,
+  take_review: SONNET,
+  video_edit: SONNET,
+  assistant: SONNET,
+  // Higgsfield features never reach Claude.
+  video: SONNET,
+  image: SONNET,
+};
+
+export function isClaudeAuto(model: string | null | undefined): boolean {
+  const m = model?.trim();
+  return !m || m === CLAUDE_AUTO;
+}
+
+// The model a call runs on. Without a feature (labels, key checks) the
+// automatic choice is the strategy model.
+export function resolveClaudeModel(choice: string | null | undefined, feature?: UsageFeature): string {
+  if (!isClaudeAuto(choice)) return choice!.trim();
+  const routed = feature ? CLAUDE_ROUTE[feature] : DEFAULT_CLAUDE_MODEL;
+  // CLAUDE_DEFAULT_MODEL (ops) moves the strategy model of every automatic
+  // business; the writing tasks stay on Sonnet.
+  return routed === DEFAULT_CLAUDE_MODEL ? process.env.CLAUDE_DEFAULT_MODEL?.trim() || routed : routed;
 }
 
 // ---------------------------------------------------------------------------
@@ -115,10 +143,10 @@ export function capBlockedReason(provider: UsageProvider, spentUsd: number, capU
   if (capUsd == null || capUsd <= 0) return null;
   const name = provider === "claude" ? "Claude" : "Higgsfield";
   if (spentUsd >= capUsd) {
-    return `Llegaste al tope mensual de ${formatUsd(capUsd)} que definiste para ${name} (llevas ${formatUsd(spentUsd)}). Súbelo en Negocio → Consumo o espera al día 1.`;
+    return `Llegaste al tope mensual de ${formatUsd(capUsd)} que definiste para ${name} (llevas ${formatUsd(spentUsd)}). Súbelo en Negocio → IA y consumo o espera al día 1.`;
   }
   if (nextUsd > 0 && spentUsd + nextUsd > capUsd) {
-    return `Esta generación cuesta unos ${formatUsd(nextUsd)} y superaría tu tope mensual de ${formatUsd(capUsd)} para ${name} (llevas ${formatUsd(spentUsd)}). Súbelo en Negocio → Consumo.`;
+    return `Esta generación cuesta unos ${formatUsd(nextUsd)} y superaría tu tope mensual de ${formatUsd(capUsd)} para ${name} (llevas ${formatUsd(spentUsd)}). Súbelo en Negocio → IA y consumo.`;
   }
   return null;
 }

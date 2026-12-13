@@ -58,7 +58,7 @@ export async function askAssistant(businessId: string, prev: AskState, formData:
     today: new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
   });
 
-  const model = resolveClaudeModel(ai.model);
+  const model = resolveClaudeModel(ai.model, "assistant");
   let answer: string;
   try {
     answer = (await askClaude(ai, { feature: "assistant", prompt, maxTokens: 1200, effort: "low" })).trim();

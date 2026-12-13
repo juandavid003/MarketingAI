@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CheckCircle2, Circle, ArrowRight } from "lucide-react";
+import { typicalClaudeCost } from "@/lib/aiCatalog";
+import { CheckCircle2, Circle, ArrowRight, Sparkles, Coins } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { OBJECTIVES } from "@/lib/constants";
@@ -104,11 +105,11 @@ export default async function BusinessOverviewPage({
   };
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
-      <p className="text-sm font-medium text-muted">
+    <main className="mx-auto max-w-5xl px-4 py-10 md:px-8">
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand">
         {business.industry} · {business.location}
       </p>
-      <h1 className="mt-1 text-2xl font-semibold">{business.name}</h1>
+      <h1 className="mt-1.5 text-[28px] leading-tight font-bold tracking-tight">{business.name}</h1>
 
       {business.isDemo && (
         <Card className="mt-4 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
@@ -131,14 +132,25 @@ export default async function BusinessOverviewPage({
         {sp.error && <Notice tone="danger">{sp.error}</Notice>}
       </div>
 
-      <Card className="mt-6 p-5">
-        <p className="text-lg font-semibold">¿Qué quieres conseguir esta semana?</p>
-        <p className="mt-1 text-sm text-muted">
-          Elige un objetivo y Claude arma la campaña completa: estrategia, piezas, captación por WhatsApp y cómo medirla.
-        </p>
-        <div className="mt-4">
+      <Card className="relative mt-6 overflow-hidden p-6">
+        <div className="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
+        <div className="brand-gradient pointer-events-none absolute -right-24 -top-24 size-64 rounded-full opacity-[0.12] blur-3xl" />
+        <div className="relative">
+          <p className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">
+            <Sparkles className="size-3.5" /> Empieza aquí
+          </p>
+          <p className="mt-3 text-xl font-bold tracking-tight">¿Qué quieres conseguir esta semana?</p>
+          <p className="mt-1 max-w-2xl text-sm text-muted">
+            Elige un objetivo y Claude arma la campaña completa: estrategia, piezas, captación por WhatsApp y cómo medirla.
+          </p>
+        </div>
+        <div className="relative mt-5">
           {aiConfigured ? (
-            <GoalPicker businessId={id} suggestions={goalSuggestions(products.map((p) => p.name))} />
+            <GoalPicker
+            businessId={id}
+            suggestions={goalSuggestions(products.map((p) => p.name))}
+            costUsd={typicalClaudeCost(business.aiModel, "campaign")}
+          />
           ) : (
             <AiRequired businessId={id} what="crear campañas" />
           )}
@@ -153,12 +165,12 @@ export default async function BusinessOverviewPage({
               Ver todas
             </Link>
           </div>
-          <ul className="mt-2 divide-y divide-border rounded-md border border-border">
+          <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
             {recentCampaigns.map((c) => {
               const f = funnels.get(c.id);
               const step = f ? funnelStep(f, c.id) : null;
               return (
-                <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3 text-sm">
+                <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-surface-2">
                   <Link href={`/business/${id}/campaigns/${c.id}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand">
                     {c.title}
                   </Link>
@@ -233,37 +245,40 @@ export default async function BusinessOverviewPage({
               Resultados
             </Link>
           </div>
-          <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-            <div>
-              <dt className="text-xs text-muted">Clics</dt>
-              <dd className="text-2xl font-semibold tabular-nums">{clicks30}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Leads</dt>
-              <dd className="text-2xl font-semibold tabular-nums">{leads30.length}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Clientes</dt>
-              <dd className="text-2xl font-semibold tabular-nums">{won30}</dd>
-            </div>
+          <dl className="mt-3 grid grid-cols-3 gap-2">
+            {[
+              ["Clics", clicks30],
+              ["Leads", leads30.length],
+              ["Clientes", won30],
+            ].map(([label, value]) => (
+              <div key={label} className="rounded-lg bg-surface-2 px-3 py-2.5 ring-1 ring-border ring-inset">
+                <dt className="text-xs font-medium text-muted">{label}</dt>
+                <dd className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums">{value}</dd>
+              </div>
+            ))}
           </dl>
         </Card>
       </div>
 
       {MODULE_GROUPS.slice(0, 1).map((group) => (
         <section key={group.label} className="mt-10">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-faint">Tu {group.label.toLowerCase()}</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-faint">Tu {group.label.toLowerCase()}</h2>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             {group.modules.map((mod) => (
               <Link key={mod.key} href={moduleHref(id, mod, role)} className="group">
-                <Card className="h-full p-4 transition-colors group-hover:border-brand">
-                  <p className="flex items-center gap-2 font-medium">
-                    <mod.icon className="size-4 text-brand" />
-                    {mod.step != null && <span className="text-faint">{mod.step}.</span>} {mod.label}
-                    <ArrowRight className="ml-auto size-4 text-faint group-hover:text-brand" />
-                  </p>
-                  <p className="mt-1.5 text-sm text-muted">{mod.description}</p>
-                  {moduleStat[mod.key] && <p className="mt-2 text-xs text-faint">{moduleStat[mod.key]}</p>}
+                <Card className="h-full p-5 transition-all group-hover:-translate-y-0.5 group-hover:border-brand/40 group-hover:shadow-md">
+                  <div className="flex items-center gap-3">
+                    <span className="grid size-9 place-items-center rounded-lg bg-brand-soft text-brand">
+                      <mod.icon className="size-[18px]" />
+                    </span>
+                    <p className="font-semibold tracking-tight">
+                      {mod.step != null && <span className="mr-1 text-faint">{mod.step}.</span>}
+                      {mod.label}
+                    </p>
+                    <ArrowRight className="ml-auto size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
+                  </div>
+                  <p className="mt-2.5 text-sm text-muted">{mod.description}</p>
+                  {moduleStat[mod.key] && <p className="mt-3 text-xs font-medium text-faint">{moduleStat[mod.key]}</p>}
                 </Card>
               </Link>
             ))}
@@ -273,12 +288,29 @@ export default async function BusinessOverviewPage({
 
       {usage && (
         <Link href={`/business/${id}/settings`} className="group mt-6 block">
-          <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm group-hover:border-brand">
-            <span className="font-medium">Consumo de IA este mes</span>
-            <span className="text-muted">
-              Claude {formatUsd(usage.claude.costUsd)} · Higgsfield {formatUsd(usage.higgsfield.costUsd)}
+          <Card className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5 transition-all group-hover:border-brand/40 group-hover:shadow-md">
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                <Coins className="size-[18px]" />
+              </span>
+              <div>
+                <p className="font-semibold tracking-tight">Consumo de IA este mes</p>
+                <p className="text-xs text-muted">En tus propias cuentas · con modelos recomendados</p>
+              </div>
+            </div>
+            <div className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-1 text-sm">
+              <span>
+                <span className="text-muted">Claude </span>
+                <span className="font-bold tabular-nums">{formatUsd(usage.claude.costUsd)}</span>
+              </span>
+              <span>
+                <span className="text-muted">Higgsfield </span>
+                <span className="font-bold tabular-nums">{formatUsd(usage.higgsfield.costUsd)}</span>
+              </span>
+            </div>
+            <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
+              IA y consumo <ArrowRight className="size-4" />
             </span>
-            <span className="text-brand">Claves y consumo →</span>
           </Card>
         </Link>
       )}

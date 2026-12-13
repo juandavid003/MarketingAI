@@ -31,9 +31,17 @@ export function parseVideoModels(raw: string | null | undefined): Record<string,
 // Business override → server default (VIDEO_AI_DEFAULT_MODEL_<ID>) → the
 // provider's built-in default. The env lets ops move every business that
 // didn't pick a model to a new one without changing code.
+// "auto" (choose per scene, lib/aiCatalog.ts) resolves here to the default:
+// callers that know the scene pick its model with recommendVideoModel().
 export function resolveVideoModel(provider: VideoGenProvider, override: string | null | undefined): string {
   const envKey = `VIDEO_AI_DEFAULT_MODEL_${provider.id.toUpperCase().replace(/[^A-Z0-9]/g, "_")}`;
-  return override?.trim() || process.env[envKey]?.trim() || provider.defaultModel;
+  const own = override?.trim();
+  return (own && own !== "auto" ? own : "") || process.env[envKey]?.trim() || provider.defaultModel;
+}
+
+// The business's choice for a provider: "auto" (default) or a model id.
+export function videoModelChoice(raw: string | null | undefined, providerId = "higgsfield"): string {
+  return parseVideoModels(raw)[providerId]?.trim() || "auto";
 }
 
 export { sceneVideoPrompt, promptWithNarration } from "./prompt";

@@ -196,7 +196,7 @@ export async function startAiVideoEdit(
   const removeSilences = formData.get("removeSilences") === "on";
   if (!(platform in EDIT_PLATFORMS)) return { error: "Elige la red donde lo vas a publicar." };
   if (!business.aiApiKeyEncrypted) {
-    return { error: "Falta tu API key de Claude. Agrégala en Negocio → Claves y consumo." };
+    return { error: "Falta tu API key de Claude. Agrégala en Negocio → IA y consumo." };
   }
 
   const asset = await prisma.videoAsset.findUnique({
@@ -213,7 +213,7 @@ export async function startAiVideoEdit(
     data: {
       videoAssetId,
       provider: "anthropic",
-      model: resolveClaudeModel(business.aiModel),
+      model: resolveClaudeModel(business.aiModel, "video_edit"),
       platform,
       instructions,
       removeSilences,

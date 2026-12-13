@@ -27,7 +27,10 @@ import { storageKey, saveUpload, deleteStored, fileSize } from "@/lib/storage";
 import { processSceneTake, isTakeStalled } from "@/lib/jobs/processTake";
 import { generateSceneTake } from "@/lib/jobs/generateTake";
 import { businessVideoAi, type VideoAi } from "@/lib/videoGen/credentials";
-import { getVideoProvider, sceneVideoPrompt } from "@/lib/videoGen";
+import { getVideoProvider, sceneVideoPrompt, videoModelChoice } from "@/lib/videoGen";
+import { recommendSceneModel } from "@/lib/videoGen/recommend";
+import { isVideoAuto, videoModelInfo, videoModelName } from "@/lib/aiCatalog";
+import type { PieceScene } from "@/lib/contentAi";
 import { improveVisualPrompt } from "@/lib/videoGen/improve";
 import { parseStrategy } from "@/lib/distribution";
 import { generatePlatformCopy, copyPlatformsFor } from "@/lib/platformCopy";
@@ -37,6 +40,23 @@ const MAX_TAKE_BYTES = 300 * 1024 * 1024;
 const ALLOWED_EXTENSIONS = new Set([".mp4", ".mov", ".m4v", ".webm"]);
 
 const piecePath = (businessId: string, pieceId: string) => `/business/${businessId}/pieces/${pieceId}`;
+
+// The model a scene is generated with: the one picked in the form, else the
+// business's choice; "auto" = the best for this scene at the best price
+// (lib/aiCatalog.ts). Only catalog models or the business's own saved model.
+function sceneVideoAi(
+  base: VideoAi,
+  business: { videoAiModels: string | null },
+  picked: string,
+  scene: Pick<PieceScene, "queMostrar" | "comoGrabar" | "queDecir">,
+  narration: string
+): VideoAi | { error: string } {
+  const saved = videoModelChoice(business.videoAiModels, base.provider.id);
+  const choice = picked.trim() || saved;
+  if (isVideoAuto(choice)) return { ...base, model: recommendSceneModel(scene, narration).model };
+  if (!videoModelInfo(choice) && choice !== saved) return { error: "Ese modelo de video no está disponible." };
+  return { ...base, model: choice };
+}
 
 function withError(url: string, message: string): string {
   return `${url}${url.includes("?") ? "&" : "?"}error=${encodeURIComponent(message.slice(0, 300))}`;
@@ -308,7 +328,7 @@ async function startAiTake(
   const key = storageKey(businessId, "pieces", pieceId, "takes", takeId, "original.mp4");
   const fresh = {
     id: takeId,
-    originalFilename: `Generada con IA · ${videoAi.provider.label}`,
+    originalFilename: `Generada con IA · ${videoModelName(videoAi.model)}`,
     originalPath: key,
     status: "generating",
     source: "ai",
@@ -353,13 +373,16 @@ export async function generateTakeWithAi(
   const content = JSON.parse(piece.content) as GeneratedContentPiece;
   if (!content.escenas.some((s) => s.numero === sceneNumber)) return { error: "Esa escena no existe." };
   const videoAi = businessVideoAi(business, String(formData.get("provider") ?? ""));
-  if (!videoAi) return { error: "Elige una IA para la que tengas key (Negocio → Inteligencia artificial)." };
+  if (!videoAi) return { error: "Elige una IA para la que tengas key (Negocio → IA y consumo)." };
 
   const prompt = String(formData.get("prompt") ?? "").trim().slice(0, 4000);
   if (prompt.length < 10) return { error: "Describe la escena que quieres generar." };
   const narration = String(formData.get("narration") ?? "").trim().slice(0, 1000);
+  const scene = content.escenas.find((s) => s.numero === sceneNumber)!;
+  const sceneAi = sceneVideoAi(videoAi, business, String(formData.get("model") ?? ""), scene, narration);
+  if ("error" in sceneAi) return { error: sceneAi.error };
 
-  const takeId = await startAiTake(businessId, pieceId, sceneNumber, videoAi, prompt, narration);
+  const takeId = await startAiTake(businessId, pieceId, sceneNumber, sceneAi, prompt, narration);
   if (!takeId) return { error: "Esta escena ya se está procesando. Espera a que termine." };
 
   after(() => generateSceneTake(takeId));
@@ -418,7 +441,7 @@ export async function generateAllScenesWithAi(
   if (!piece) return { error: "No encontramos este guion." };
   if (piece.assemblyStatus === "assembling") return { error: "Espera a que termine de armarse el video." };
   const videoAi = businessVideoAi(business, String(formData.get("provider") ?? ""));
-  if (!videoAi) return { error: "Elige una IA de video para la que tengas key (Negocio → Inteligencia artificial)." };
+  if (!videoAi) return { error: "Elige una IA de video para la que tengas key (Negocio → IA y consumo)." };
   const replaceReady = formData.get("replace") === "on";
   const textAi = formData.get("improve") === "on" ? businessClaude(business) : null;
 
@@ -433,10 +456,13 @@ export async function generateAllScenesWithAi(
     return { error: "Todas las escenas ya tienen su toma (o se están procesando). Marca “reemplazar” para generarlas de nuevo." };
   }
 
+  const picked = String(formData.get("model") ?? "");
   const started: { takeId: string; scene: (typeof todo)[number] }[] = [];
   for (const scene of todo) {
     const { visual, narration } = sceneVideoPrompt(scene, business);
-    const takeId = await startAiTake(businessId, pieceId, scene.numero, videoAi, visual, narration);
+    const sceneAi = sceneVideoAi(videoAi, business, picked, scene, narration);
+    if ("error" in sceneAi) return { error: sceneAi.error };
+    const takeId = await startAiTake(businessId, pieceId, scene.numero, sceneAi, visual, narration);
     if (takeId) started.push({ takeId, scene });
   }
 

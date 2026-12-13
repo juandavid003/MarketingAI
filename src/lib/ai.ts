@@ -138,7 +138,7 @@ export async function generateCampaign(input: {
   briefKind?: "insight" | "goal";
   learnings?: string[]; // what past campaigns of this business brought (lib/growthMemory.ts)
 }): Promise<{ content: GeneratedCampaign; resolvedModel: string }> {
-  const resolvedModel = resolveClaudeModel(input.ai.model);
+  const resolvedModel = resolveClaudeModel(input.ai.model, "campaign");
   const prompt = buildPrompt(input.business, input.insightSummary, input.briefKind ?? "insight", input.learnings ?? []);
   const rawText = await askClaude(input.ai, { feature: "campaign", prompt, maxTokens: 2500 });
   const content = validateCampaign(extractJson(rawText));
@@ -231,7 +231,7 @@ export async function generateStoryboard(input: {
   hook: string;
   formato: string;
 }): Promise<{ content: GeneratedStoryboard; resolvedModel: string }> {
-  const resolvedModel = resolveClaudeModel(input.ai.model);
+  const resolvedModel = resolveClaudeModel(input.ai.model, "script");
   const prompt = buildStoryboardPrompt(input);
   const rawText = await askClaude(input.ai, { feature: "script", prompt, maxTokens: 2000 });
   const content = validateStoryboard(extractJson(rawText));
@@ -321,7 +321,7 @@ export async function analyzeUploadedVideo(input: {
   spokenText: string | null;
   totalDurationSeconds: number;
 }): Promise<{ content: VideoAnalysis; resolvedModel: string }> {
-  const resolvedModel = resolveClaudeModel(input.ai.model);
+  const resolvedModel = resolveClaudeModel(input.ai.model, "video_edit");
   const prompt = buildVideoAnalysisPrompt({ ...input, frameCount: input.frames.length });
   const rawText = await askClaude(input.ai, { feature: "video_edit", prompt, images: input.frames, maxTokens: 800 });
   const content = validateVideoAnalysis(extractJson(rawText), input.totalDurationSeconds);
@@ -370,7 +370,7 @@ export async function generateImagePrompt(input: {
   hook: string;
   formato: string;
 }): Promise<{ imagePrompt: string; resolvedModel: string }> {
-  const resolvedModel = resolveClaudeModel(input.ai.model);
+  const resolvedModel = resolveClaudeModel(input.ai.model, "image_prompt");
   const prompt = buildImagePromptPrompt(input);
   const rawText = await askClaude(input.ai, { feature: "image_prompt", prompt, maxTokens: 800, effort: "low" });
   const imagePrompt = validateImagePromptResult(extractJson(rawText));

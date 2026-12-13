@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { typicalClaudeCost } from "@/lib/aiCatalog";
+import { CostChip } from "@/components/ui/CostChip";
 import { Brain, Eye, CalendarDays, Radar } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
@@ -72,7 +74,8 @@ export default async function IdeasPage({
         className="mt-6"
         actions={
           aiConfigured ? (
-            <form action={scanOpportunities.bind(null, id)}>
+            <form action={scanOpportunities.bind(null, id)} className="flex items-center gap-2">
+              <CostChip usd={typicalClaudeCost(business.aiModel, "opportunities")} provider="Claude" />
               <Button type="submit" size="sm" variant={scan ? "secondary" : "primary"}>
                 {scan ? "Volver a analizar" : "Detectar oportunidades"}
               </Button>

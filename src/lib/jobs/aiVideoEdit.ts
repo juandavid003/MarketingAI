@@ -61,7 +61,7 @@ export async function runAiVideoEdit(editId: string): Promise<void> {
     if (!(edit.platform in EDIT_PLATFORMS)) throw new Error("Red no soportada.");
     if (asset.originalDeletedAt) throw new Error("El video original ya se borró; vuelve a subirlo para editarlo.");
     const ai = businessClaude(business);
-    if (!ai) throw new Error("Falta tu API key de Claude en Negocio → Claves y consumo.");
+    if (!ai) throw new Error("Falta tu API key de Claude en Negocio → IA y consumo.");
 
     const inputPath = localPath(asset.originalPath);
     const { durationSeconds, hasAudio } = await probeMedia(inputPath);

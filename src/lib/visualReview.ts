@@ -7,7 +7,7 @@ import type { PieceScene } from "@/lib/contentAi";
 // take (lib/frames.ts) and says whether the framing, light, focus and
 // content match what the scene asked for. Claude doesn't hear audio: voice
 // problems are caught by the rules in lib/takeReview.ts (no voice, too
-// short, too long). Cost is recorded per call (Negocio → Consumo).
+// short, too long). Cost is recorded per call (Negocio → IA y consumo).
 
 const REVIEW_FRAMES = 6;
 
@@ -59,7 +59,7 @@ export async function reviewTakeVisually(input: {
     maxTokens: 800,
     effort: "low",
   });
-  return { ...parseVisualVerdict(text), model: resolveClaudeModel(input.ai.model) };
+  return { ...parseVisualVerdict(text), model: resolveClaudeModel(input.ai.model, "take_review") };
 }
 
 export function parseVisualVerdict(text: string): Pick<VisualReview, "verdict" | "issues" | "tip"> {
