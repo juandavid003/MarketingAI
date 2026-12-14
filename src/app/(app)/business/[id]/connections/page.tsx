@@ -7,6 +7,7 @@ import { fetchAdAccounts, type AdAccount } from "@/lib/meta";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { providerConfigured, PROVIDER_NAME, type Provider } from "@/lib/social/accounts";
 import { PlatformAccountCard } from "./PlatformAccountCard";
+import { ConnectedApps, type AppStatus } from "./ConnectedApps";
 import { Notice, ConnectionCard, AdAccountCard, AiSettingsCard, OwnerOnlyNotice } from "@/components/business/sections";
 
 export default async function ConnectionsPage({
@@ -35,6 +36,37 @@ export default async function ConnectionsPage({
   const accounts = await prisma.platformAccount.findMany({ where: { businessId: id } });
   const accountOf = (p: Provider) => accounts.find((a) => a.provider === p) ?? null;
 
+  const metaHref = `/api/auth/meta/start?businessId=${id}`;
+  const igPages = connection?.pages.filter((p) => p.instagramUsername) ?? [];
+  const tiktok = accountOf("tiktok");
+  const youtube = accountOf("youtube");
+  const apps: AppStatus[] = [
+    {
+      network: "facebook",
+      name: "Facebook",
+      account: connection?.pages.length ? connection.pages.map((p) => p.name).join(", ") : null,
+      connectHref: metaHref,
+    },
+    {
+      network: "instagram",
+      name: "Instagram",
+      account: igPages.length ? igPages.map((p) => `@${p.instagramUsername}`).join(", ") : null,
+      connectHref: metaHref,
+    },
+    {
+      network: "tiktok",
+      name: "TikTok",
+      account: tiktok ? (tiktok.handle ? `@${tiktok.handle}` : tiktok.displayName) : null,
+      connectHref: providerConfigured("tiktok") ? `/api/auth/tiktok/start?businessId=${id}` : null,
+    },
+    {
+      network: "youtube",
+      name: "YouTube Shorts",
+      account: youtube ? youtube.displayName : null,
+      connectHref: providerConfigured("youtube") ? `/api/auth/youtube/start?businessId=${id}` : null,
+    },
+  ];
+
   let availableAdAccounts: AdAccount[] = [];
   let adAccountsError: string | null = null;
   if (ADS_ENABLED && connection && !connection.adAccount) {
@@ -62,6 +94,7 @@ export default async function ConnectionsPage({
         {socialError && <Notice tone="danger">{socialError}</Notice>}
       </div>
       <div className="mt-4 space-y-4">
+        <ConnectedApps apps={apps} />
         <ConnectionCard business={{ id, socialConnection: connection }} />
         {(["tiktok", "youtube"] as const).map((p) => (
           <PlatformAccountCard key={p} businessId={id} provider={p} account={accountOf(p)} configured={providerConfigured(p)} />

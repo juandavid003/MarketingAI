@@ -10,10 +10,6 @@ import {
   Send,
   ChartColumnIncreasing,
   Brain,
-  Megaphone,
-  Layers,
-  FileText,
-  Store,
   X,
   KeyRound,
   Loader2,
@@ -22,10 +18,10 @@ import {
 } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { LogoMark } from "@/components/Logo";
-import { Reveal, CountUp } from "./landing/Reveal";
+import { Reveal } from "./landing/Reveal";
 import { FlowDemo } from "./landing/FlowDemo";
 import { Examples } from "./landing/Examples";
-import { NetworkIcon, NETWORK_NAME, type Network } from "./landing/NetworkIcon";
+import { NetworkIcon, NETWORK_NAME, type Network } from "@/components/NetworkIcon";
 
 const PRICE = 99;
 
@@ -78,7 +74,7 @@ export default async function Home() {
               </Link>
             </div>
             <ul className="animate-pop mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted" style={{ animationDelay: "320ms" }}>
-              {["Plan mensual listo", "12 piezas al mes", "Instagram, Facebook, TikTok y YouTube"].map((t) => (
+              {["Plan mensual listo", "Produces según tu consumo", "Instagram, Facebook, TikTok y YouTube"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check className="size-4 text-emerald-500" /> {t}
                 </li>
@@ -221,36 +217,6 @@ export default async function Home() {
         </div>
       </section>
 
-      {/* --------------------------------------------------- Deliverables */}
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <SectionEyebrow>Cada mes recibes</SectionEyebrow>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Entregables concretos, no funciones sueltas</h2>
-        </Reveal>
-        <div className="mt-12 grid grid-cols-2 gap-4 lg:grid-cols-3">
-          {[
-            { n: 1, icon: CalendarDays, t: "Plan mensual", d: "Estrategia y calendario de contenido." },
-            { n: 4, icon: Megaphone, t: "Campañas", d: "Promociones o temas comerciales." },
-            { n: 12, icon: Layers, t: "Piezas de contenido", d: "Videos o publicaciones planificadas." },
-            { n: 4, icon: Send, t: "Redes sociales", d: "Instagram, Facebook, TikTok y YouTube." },
-            { n: 1, icon: FileText, t: "Reporte mensual", d: "Resultados y oportunidades." },
-            { n: 1, icon: Store, t: "Perfil de marca", d: "Tu negocio y tu estilo, siempre a mano." },
-          ].map((x, i) => (
-            <Reveal key={x.t} delay={i * 80}>
-              <div className="group relative h-full overflow-hidden rounded-2xl border border-border bg-surface p-6 shadow-xs transition hover:-translate-y-1 hover:shadow-lg">
-                <div className="brand-gradient absolute -top-10 -right-10 size-28 rounded-full opacity-10 transition-transform duration-500 group-hover:scale-150" />
-                <x.icon className="size-5 text-brand" />
-                <p className="text-gradient mt-3 text-5xl font-extrabold">
-                  <CountUp to={x.n} duration={900 + x.n * 40} />
-                </p>
-                <p className="mt-1 font-bold">{x.t}</p>
-                <p className="mt-1 text-sm text-muted">{x.d}</p>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </section>
-
       {/* ---------------------------------------------------------- Value */}
       <section className="mx-auto max-w-6xl px-6 pb-24">
         <Reveal>
@@ -258,21 +224,22 @@ export default async function Home() {
             <div className="bg-dots absolute inset-0 opacity-20" />
             <div className="relative grid items-center gap-10 lg:grid-cols-2">
               <div>
-                <p className="text-sm font-semibold tracking-wider text-white/70 uppercase">Haz la cuenta</p>
+                <p className="text-sm font-semibold tracking-wider text-white/70 uppercase">Así de simple</p>
                 <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
                   Por ${PRICE} al mes tienes tu marketing de contenido organizado y funcionando
                 </h2>
                 <p className="mt-4 text-white/80">
-                  Y además del contenido, el calendario, la estrategia, la publicación y el análisis vienen incluidos. Sin estar
-                  pendiente de qué publicar todos los días.
+                  El calendario, la estrategia, la publicación y el análisis vienen incluidos. La producción con IA la pagas
+                  según tu consumo, directo en tus cuentas y con el tope que tú pongas: produces tanto como necesites.
                 </p>
               </div>
-              <div className="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-3 text-center">
-                <MathBox big={`$${PRICE}`} small="al mes" />
-                <span className="text-3xl font-light text-white/60">÷</span>
-                <MathBox big="12" small="piezas" />
-                <span className="text-3xl font-light text-white/60">=</span>
-                <MathBox big={<CountUp to={PRICE / 12} decimals={2} prefix="$" />} small="por pieza" highlight />
+              <div className="grid items-center gap-3 text-center sm:grid-cols-[1fr_auto_1fr]">
+                <MathBox big={`$${PRICE}`} small="al mes por el sistema" />
+                <span className="text-3xl font-light text-white/60">+</span>
+                <MathBox big="IA" small="según lo que produzcas, con tope" />
+                <div className="sm:col-span-3">
+                  <MathBox big="Marketing organizado todo el mes" small="tú decides cuánto contenido producir" highlight />
+                </div>
               </div>
             </div>
           </div>
@@ -429,7 +396,7 @@ function SectionEyebrow({ children }: { children: React.ReactNode }) {
 function MathBox({ big, small, highlight }: { big: React.ReactNode; small: string; highlight?: boolean }) {
   return (
     <div className={`rounded-2xl p-4 ${highlight ? "bg-white text-indigo-700 shadow-xl" : "bg-white/10 backdrop-blur"}`}>
-      <p className="text-2xl font-extrabold sm:text-3xl">{big}</p>
+      <p className="text-xl font-extrabold sm:text-2xl">{big}</p>
       <p className={`text-xs ${highlight ? "text-indigo-500" : "text-white/70"}`}>{small}</p>
     </div>
   );
@@ -439,7 +406,7 @@ function MathBox({ big, small, highlight }: { big: React.ReactNode; small: strin
 // floating chips around.
 function HeroVisual() {
   const tasks = [
-    { icon: CalendarDays, t: "Plan de diciembre", s: "12 piezas · 4 campañas", done: true },
+    { icon: CalendarDays, t: "Plan de diciembre", s: "Campañas y piezas listas", done: true },
     { icon: Clapperboard, t: "3 videos producidos", s: "Listos para revisar", done: true },
     { icon: Send, t: "Programado en 4 redes", s: "Vie 6:00 pm", done: true },
     { icon: ChartColumnIncreasing, t: "Reporte del mes", s: "Analizando campañas…", done: false },
@@ -486,7 +453,7 @@ function HeroVisual() {
         <div className="mt-4 rounded-2xl bg-background/60 p-3">
           <div className="flex justify-between text-xs">
             <span className="font-semibold">Contenido del mes</span>
-            <span className="text-muted">9 de 12</span>
+            <span className="text-muted">75 %</span>
           </div>
           <div className="mt-2 h-2 overflow-hidden rounded-full bg-border">
             <div className="brand-gradient animate-grow-x h-full w-3/4 rounded-full" style={{ animationDuration: "1600ms", animationDelay: "800ms" }} />

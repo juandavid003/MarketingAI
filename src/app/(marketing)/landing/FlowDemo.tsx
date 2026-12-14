@@ -2,13 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Brain, CalendarDays, Clapperboard, Send, ChartColumnIncreasing, Play, Pause, Check, Sparkles, MessageCircle, MousePointerClick } from "lucide-react";
-import { NetworkIcon, NETWORK_NAME, type Network } from "./NetworkIcon";
+import { NetworkIcon, NETWORK_NAME, type Network } from "@/components/NetworkIcon";
 
 // "Video" of the whole flow: an auto-playing, animated walkthrough of the
 // product with chapters. Pure CSS/React — no video file to load.
 const CHAPTERS = [
   { icon: Brain, title: "Aprende tu negocio", caption: "Le cuentas una vez qué vendes, a quién y qué te hace distinto. El sistema lo recuerda siempre." },
-  { icon: CalendarDays, title: "Planifica el mes", caption: "Arma el calendario: campañas, promociones y 12 piezas de contenido con fecha y objetivo." },
+  { icon: CalendarDays, title: "Planifica el mes", caption: "Arma el calendario: campañas, promociones y piezas de contenido con fecha y objetivo." },
   { icon: Clapperboard, title: "Produce el contenido", caption: "Escribe guiones y escenas, y genera los videos listos para que los revises." },
   { icon: Send, title: "Publica en tus redes", caption: "Programa en Instagram, Facebook, TikTok y YouTube Shorts, con el texto adaptado a cada red." },
   { icon: ChartColumnIncreasing, title: "Analiza y mejora", caption: "Mide qué campañas traen clics y consultas a WhatsApp, y usa eso en el plan del mes siguiente." },
@@ -184,7 +184,6 @@ function SceneCalendar() {
         <p className="text-lg font-semibold">Diciembre</p>
         <div className="flex gap-2 text-[11px]">
           <span className="rounded-full bg-white/10 px-2.5 py-1">4 campañas</span>
-          <span className="rounded-full bg-white/10 px-2.5 py-1">12 piezas</span>
           <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-emerald-300">Plan listo</span>
         </div>
       </div>

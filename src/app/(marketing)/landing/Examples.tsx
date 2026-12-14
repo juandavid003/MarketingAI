@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Play, Target, Lightbulb, CalendarDays } from "lucide-react";
-import { NetworkIcon, type Network } from "./NetworkIcon";
+import { NetworkIcon, type Network } from "@/components/NetworkIcon";
 
 // Illustrative examples of what the system delivers, per business type.
 const EXAMPLES = [
