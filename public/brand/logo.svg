@@ -1,54 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-label="MarketingAI">
-  <defs>
-    <linearGradient id="mai-t" x1="230" y1="0" x2="285" y2="0" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#1E3A8A"/>
-      <stop offset="1" stop-color="#5F8FD0"/>
-    </linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 296 64" role="img" aria-label="MarketingAI">
   <g transform="scale(.5)">
   <defs>
-    <linearGradient id="mai-bg" x1="10" y1="6" x2="118" y2="124" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#4E78B3"/>
-      <stop offset=".5" stop-color="#1E3A8A"/>
-      <stop offset="1" stop-color="#0B1A33"/>
+    <linearGradient id="mai-bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#395C8E"/>
+      <stop offset="1" stop-color="#1E3A8A"/>
     </linearGradient>
-    <radialGradient id="mai-shine" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(30 18) rotate(50) scale(96 80)">
-      <stop stop-color="#fff" stop-opacity=".38"/>
-      <stop offset=".6" stop-color="#fff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="mai-ring" x1="64" y1="104" x2="64" y2="26" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fff" stop-opacity=".55"/>
-      <stop offset="1" stop-color="#fff"/>
-    </linearGradient>
-    <linearGradient id="mai-bar" x1="0" y1="48" x2="0" y2="88" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fff"/>
-      <stop offset="1" stop-color="#DCEBFF"/>
-    </linearGradient>
-    <filter id="mai-soft" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0B1A33" flood-opacity=".35"/>
-    </filter>
   </defs>
-
-  <rect width="128" height="128" rx="32" fill="url(#mai-bg)"/>
-  <rect width="128" height="128" rx="32" fill="url(#mai-shine)"/>
-  <rect x="1.5" y="1.5" width="125" height="125" rx="30.5" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/>
-
-  <g filter="url(#mai-soft)">
-    <path d="M97.8 78.3A36 36 0 1 1 73.3 31.2" fill="none" stroke="url(#mai-ring)" stroke-width="9" stroke-linecap="round"/>
-    <path d="M60.8 39.3L77.2 32.3L66.5 18" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-
-    <rect x="42" y="68" width="11" height="18" rx="5.5" fill="url(#mai-bar)" fill-opacity=".72"/>
-    <rect x="58.5" y="59" width="11" height="27" rx="5.5" fill="url(#mai-bar)" fill-opacity=".86"/>
-    <rect x="75" y="50" width="11" height="36" rx="5.5" fill="url(#mai-bar)"/>
+  <rect width="128" height="128" rx="28" fill="url(#mai-bg)"/>
+  <g transform="translate(0 4)">
+    <path d="M32 98V42L62 72L88 46" fill="none" stroke="#FFFFFF" stroke-width="13" stroke-linejoin="miter" stroke-miterlimit="10"/>
+    <path d="M102 28V62L68 28Z" fill="#9DCBFF"/>
+    <path d="M54 20C55.4 29.4 57.4 31.4 66.8 32.8C57.4 34.2 55.4 36.2 54 45.6C52.6 36.2 50.6 34.2 41.2 32.8C50.6 31.4 52.6 29.4 54 20Z" fill="#9DCBFF"/>
   </g>
-
-  <g stroke="#1E3A8A" stroke-width="3">
-    <circle cx="32.8" cy="48" r="5" fill="#DCEBFF"/>
-    <circle cx="40.9" cy="93.6" r="5" fill="#DCEBFF"/>
-    <circle cx="97.8" cy="78.3" r="7.5" fill="#9DCBFF"/>
   </g>
-
-  <path d="M22 13C23.2 19.4 25.6 21.8 32 23C25.6 24.2 23.2 26.6 22 33C20.8 26.6 18.4 24.2 12 23C18.4 21.8 20.8 19.4 22 13Z" fill="#fff"/>
-  </g>
-  <text x="78" y="43" font-family="Manrope, 'Segoe UI', Arial, sans-serif" font-size="32" font-weight="800" letter-spacing="-0.8" fill="#0B1A33">Marketing<tspan fill="url(#mai-t)">AI</tspan></text>
+  <text x="78" y="43" font-family="Manrope, 'Segoe UI', Arial, sans-serif" font-size="31" font-weight="800" letter-spacing="-0.9" fill="#0B1A33">Marketing<tspan fill="#395C8E">AI</tspan></text>
 </svg>

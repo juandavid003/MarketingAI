@@ -2,52 +2,25 @@ import { useId } from "react";
 import { cn } from "@/components/ui/cn";
 
 // The MarketingAI brand. Files: public/brand/ (logo-mark.svg, logo.svg,
-// logo-white.svg) — keep this component in step with logo-mark.svg. The
-// mark is the monthly loop (learn, plan, produce, then the publish arrow
-// pointing up) around rising bars, with an AI spark: a system that keeps the
-// business's marketing running and growing, not a one-off video generator.
+// logo-white.svg) — keep this component in step with logo-mark.svg. The mark
+// is an M whose last stroke becomes a growth arrow, with an AI spark inside
+// the M: flat, geometric, two colors of the sapphire palette.
 export function LogoMark({ className, title }: { className?: string; title?: string }) {
   const id = useId().replace(/:/g, "");
   return (
     <svg viewBox="0 0 128 128" className={cn("size-8 shrink-0", className)} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
       <defs>
-      <linearGradient id={`mai-bg-${id}`} x1="10" y1="6" x2="118" y2="124" gradientUnits="userSpaceOnUse">
-      <stop stopColor="#4E78B3"/>
-      <stop offset=".5" stopColor="#1E3A8A"/>
-      <stop offset="1" stopColor="#0B1A33"/>
-      </linearGradient>
-      <radialGradient id={`mai-shine-${id}`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(30 18) rotate(50) scale(96 80)">
-      <stop stopColor="#fff" stopOpacity=".38"/>
-      <stop offset=".6" stopColor="#fff" stopOpacity="0"/>
-      </radialGradient>
-      <linearGradient id={`mai-ring-${id}`} x1="64" y1="104" x2="64" y2="26" gradientUnits="userSpaceOnUse">
-      <stop stopColor="#fff" stopOpacity=".55"/>
-      <stop offset="1" stopColor="#fff"/>
-      </linearGradient>
-      <linearGradient id={`mai-bar-${id}`} x1="0" y1="48" x2="0" y2="88" gradientUnits="userSpaceOnUse">
-      <stop stopColor="#fff"/>
-      <stop offset="1" stopColor="#DCEBFF"/>
-      </linearGradient>
-      <filter id={`mai-soft-${id}`} x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#0B1A33" floodOpacity=".35"/>
-      </filter>
+        <linearGradient id={`mai-bg-${id}`} x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#395C8E" />
+          <stop offset="1" stopColor="#1E3A8A" />
+        </linearGradient>
       </defs>
-      <rect width="128" height="128" rx="32" fill={`url(#mai-bg-${id})`}/>
-      <rect width="128" height="128" rx="32" fill={`url(#mai-shine-${id})`}/>
-      <rect x="1.5" y="1.5" width="125" height="125" rx="30.5" fill="none" stroke="#fff" strokeOpacity=".14" strokeWidth="3"/>
-      <g filter={`url(#mai-soft-${id})`}>
-      <path d="M97.8 78.3A36 36 0 1 1 73.3 31.2" fill="none" stroke={`url(#mai-ring-${id})`} strokeWidth="9" strokeLinecap="round"/>
-      <path d="M60.8 39.3L77.2 32.3L66.5 18" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round"/>
-      <rect x="42" y="68" width="11" height="18" rx="5.5" fill={`url(#mai-bar-${id})`} fillOpacity=".72"/>
-      <rect x="58.5" y="59" width="11" height="27" rx="5.5" fill={`url(#mai-bar-${id})`} fillOpacity=".86"/>
-      <rect x="75" y="50" width="11" height="36" rx="5.5" fill={`url(#mai-bar-${id})`}/>
+      <rect width="128" height="128" rx="28" fill={`url(#mai-bg-${id})`} />
+      <g transform="translate(0 4)">
+        <path d="M32 98V42L62 72L88 46" fill="none" stroke="#FFFFFF" strokeWidth="13" strokeLinejoin="miter" strokeMiterlimit="10" />
+        <path d="M102 28V62L68 28Z" fill="#9DCBFF" />
+        <path d="M54 20C55.4 29.4 57.4 31.4 66.8 32.8C57.4 34.2 55.4 36.2 54 45.6C52.6 36.2 50.6 34.2 41.2 32.8C50.6 31.4 52.6 29.4 54 20Z" fill="#9DCBFF" />
       </g>
-      <g stroke="#1E3A8A" strokeWidth="3">
-      <circle cx="32.8" cy="48" r="5" fill="#DCEBFF"/>
-      <circle cx="40.9" cy="93.6" r="5" fill="#DCEBFF"/>
-      <circle cx="97.8" cy="78.3" r="7.5" fill="#9DCBFF"/>
-      </g>
-      <path d="M22 13C23.2 19.4 25.6 21.8 32 23C25.6 24.2 23.2 26.6 22 33C20.8 26.6 18.4 24.2 12 23C18.4 21.8 20.8 19.4 22 13Z" fill="#fff"/>
     </svg>
   );
 }
@@ -57,7 +30,7 @@ export function Logo({ className, markClassName, size = "md" }: { className?: st
     <span className={cn("inline-flex items-center gap-2", className)}>
       <LogoMark className={cn(size === "sm" ? "size-6" : size === "lg" ? "size-10" : "size-8", markClassName)} />
       <span className={cn("font-extrabold tracking-tight", size === "sm" ? "text-sm" : size === "lg" ? "text-xl" : "text-[16px]")}>
-        Marketing<span className="text-gradient">AI</span>
+        Marketing<span className="text-brand">AI</span>
       </span>
     </span>
   );
