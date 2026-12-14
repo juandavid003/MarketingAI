@@ -5,6 +5,8 @@ import { ADS_ENABLED } from "@/lib/features";
 import { decryptToken } from "@/lib/crypto";
 import { fetchAdAccounts, type AdAccount } from "@/lib/meta";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { providerConfigured, PROVIDER_NAME, type Provider } from "@/lib/social/accounts";
+import { PlatformAccountCard } from "./PlatformAccountCard";
 import { Notice, ConnectionCard, AdAccountCard, AiSettingsCard, OwnerOnlyNotice } from "@/components/business/sections";
 
 export default async function ConnectionsPage({
@@ -12,18 +14,26 @@ export default async function ConnectionsPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ connected?: string; meta_error?: string; ad_error?: string }>;
+  searchParams: Promise<{ connected?: string; meta_error?: string; ad_error?: string; social_connected?: string; social_error?: string }>;
 }) {
   const { id } = await params;
-  const { connected, meta_error: metaError, ad_error: adError } = await searchParams;
+  const {
+    connected,
+    meta_error: metaError,
+    ad_error: adError,
+    social_connected: socialConnected,
+    social_error: socialError,
+  } = await searchParams;
   const { business, role } = await requireBusinessAccess(id);
   if (!can(role, "manage_connections")) {
-    return <OwnerOnlyNotice title="Conexiones" what="La conexión con Facebook e Instagram" />;
+    return <OwnerOnlyNotice title="Conexiones" what="La conexión con Facebook, Instagram, TikTok y YouTube" />;
   }
   const connection = await prisma.socialConnection.findUnique({
     where: { businessId: id },
     include: { pages: true, adAccount: true },
   });
+  const accounts = await prisma.platformAccount.findMany({ where: { businessId: id } });
+  const accountOf = (p: Provider) => accounts.find((a) => a.provider === p) ?? null;
 
   let availableAdAccounts: AdAccount[] = [];
   let adAccountsError: string | null = null;
@@ -46,9 +56,16 @@ export default async function ConnectionsPage({
         {connected === "1" && <Notice tone="success">Conectaste tu cuenta de Meta correctamente.</Notice>}
         {metaError && <Notice tone="danger">No se pudo conectar con Meta: {metaError}</Notice>}
         {adError && <Notice tone="danger">{adError}</Notice>}
+        {(socialConnected === "tiktok" || socialConnected === "youtube") && (
+          <Notice tone="success">Conectaste {PROVIDER_NAME[socialConnected]} correctamente.</Notice>
+        )}
+        {socialError && <Notice tone="danger">{socialError}</Notice>}
       </div>
       <div className="mt-4 space-y-4">
         <ConnectionCard business={{ id, socialConnection: connection }} />
+        {(["tiktok", "youtube"] as const).map((p) => (
+          <PlatformAccountCard key={p} businessId={id} provider={p} account={accountOf(p)} configured={providerConfigured(p)} />
+        ))}
         {ADS_ENABLED && connection && (
           <AdAccountCard
             businessId={id}

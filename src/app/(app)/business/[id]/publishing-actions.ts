@@ -31,9 +31,17 @@ export async function schedulePublication(businessId: string, formData: FormData
   if (!caption) fail(businessId, "Escribe el texto de la publicación.");
 
   let socialPageId: string | null = null;
-  if (destination!.target !== "manual") {
+  let platformAccountId: string | null = null;
+  if (destination!.target === "tiktok" || destination!.target === "youtube_shorts") {
+    const account = await prisma.platformAccount.findFirst({
+      where: { id: destination!.platformAccountId, businessId, provider: destination!.platform },
+    });
+    if (!account) fail(businessId, "Esa cuenta ya no está conectada.");
+    platformAccountId = account!.id;
+  } else if (destination!.target === "facebook_page" || destination!.target === "instagram_reels") {
+    const dest = destination as { socialPageId: string };
     const page = await prisma.socialPage.findFirst({
-      where: { id: destination!.socialPageId, connection: { businessId } },
+      where: { id: dest.socialPageId, connection: { businessId } },
     });
     if (!page) fail(businessId, "Esa página ya no está conectada.");
     if (destination!.target === "instagram_reels") {
@@ -60,6 +68,8 @@ export async function schedulePublication(businessId: string, formData: FormData
       planItemId: item?.id ?? null,
       target: destination!.target,
       socialPageId,
+      platformAccountId,
+      title: destination!.target === "youtube_shorts" ? String(formData.get("title") ?? "").trim().slice(0, 100) || null : null,
       platform: destination!.platform,
       // Never over the network's limit (the form warns before).
       caption: fitCaption(caption, destination!.platform),

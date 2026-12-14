@@ -65,9 +65,9 @@ model Business {
   // the client's own key as "KEY_ID:KEY_SECRET". videoAiProvider is the
   // preferred video provider (null = automatic); videoAiModels is JSON
   // {providerId: modelId} — a new model is a settings change, not a migration.
-  videoAiProvider    String?
+  videoAiProvider           String?
   higgsfieldApiKeyEncrypted String?
-  videoAiModels      String?
+  videoAiModels             String?
 
   // Sample business created for a new account (lib/demoBusiness.ts) — real
   // rows, clearly labeled; never connected to any social network.
@@ -75,6 +75,7 @@ model Business {
 
   products          Product[]
   socialConnection  SocialConnection?
+  platformAccounts  PlatformAccount[]
   campaigns         Campaign[]
   videoAssets       VideoAsset[]
   competitors       Competitor[]
@@ -450,6 +451,28 @@ model SocialConnection {
   adAccount MetaAdAccount?
 }
 
+// TikTok and YouTube accounts a business connected (OAuth, one per network).
+// Tokens are encrypted (lib/crypto.ts) and refreshed before each upload
+// (lib/tiktok.ts, lib/youtube.ts); Meta keeps its own SocialConnection.
+model PlatformAccount {
+  id             String    @id @default(cuid())
+  business       Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId     String
+  provider       String // tiktok | youtube
+  externalId     String // TikTok open_id / YouTube channel id
+  displayName    String
+  handle         String?
+  avatarUrl      String?
+  accessToken    String
+  refreshToken   String?
+  tokenExpiresAt DateTime?
+  scopes         String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([businessId, provider])
+}
+
 // A business connects at most one ad account — matches SocialConnection
 // being 1:1 with Business today. ads_management calls (see lib/meta.ts) use
 // SocialConnection.accessToken (the user token), not a page token.
@@ -692,27 +715,29 @@ model Lead {
 // without direct publishing (TikTok, YouTube...) that the owner marks done.
 // ---------------------------------------------------------------------------
 model PublishJob {
-  id             String           @id @default(cuid())
-  business       Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  businessId     String
-  videoVersion   VideoVersion     @relation(fields: [videoVersionId], references: [id], onDelete: Cascade)
-  videoVersionId String
-  planItem       ContentPlanItem? @relation(fields: [planItemId], references: [id], onDelete: SetNull)
-  planItemId     String?
-  target         String // facebook_page | instagram_reels | manual
-  socialPageId   String? // SocialPage.id for facebook_page / instagram_reels
-  platform       String // facebook | instagram | tiktok | youtube | other (display + manual)
-  caption        String
-  scheduledAt    DateTime
-  status         String           @default("scheduled") // scheduled | publishing | published | failed | canceled
-  attempts       Int              @default(0)
-  nextAttemptAt  DateTime?
-  lastError      String?
-  externalId     String?
-  permalink      String?
-  publishedAt    DateTime?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @default(now()) @updatedAt
+  id                String           @id @default(cuid())
+  business          Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  businessId        String
+  videoVersion      VideoVersion     @relation(fields: [videoVersionId], references: [id], onDelete: Cascade)
+  videoVersionId    String
+  planItem          ContentPlanItem? @relation(fields: [planItemId], references: [id], onDelete: SetNull)
+  planItemId        String?
+  target            String // facebook_page | instagram_reels | tiktok | youtube_shorts | manual
+  socialPageId      String? // SocialPage.id for facebook_page / instagram_reels
+  title             String? // YouTube title (other networks use the caption)
+  platformAccountId String? // PlatformAccount.id for tiktok / youtube_shorts
+  platform          String // facebook | instagram | tiktok | youtube | other (display + manual)
+  caption           String
+  scheduledAt       DateTime
+  status            String           @default("scheduled") // scheduled | publishing | published | failed | canceled
+  attempts          Int              @default(0)
+  nextAttemptAt     DateTime?
+  lastError         String?
+  externalId        String?
+  permalink         String?
+  publishedAt       DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @default(now()) @updatedAt
 
   @@index([status, scheduledAt])
   @@index([businessId, scheduledAt])

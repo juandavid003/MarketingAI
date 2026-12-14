@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Sparkles, Wand2, Check } from "lucide-react";
-import { Select, Textarea, Label } from "@/components/ui/Field";
+import { Select, Textarea, Label, Input } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { WhenField } from "./WhenField";
 
@@ -175,11 +175,18 @@ export function PublishForm({
             </button>
           )}
         </div>
-        {adapted?.title && platform === "youtube" && (
-          <p className="rounded-md bg-background px-3 py-2 text-xs">
-            <span className="text-muted">Título para YouTube: </span>
-            <span className="select-all font-medium">{adapted.title}</span>
-          </p>
+        {platform === "youtube" && (
+          <div className="space-y-1">
+            <Label htmlFor="publish-title">Título para YouTube</Label>
+            <Input
+              id="publish-title"
+              name="title"
+              key={`${asset?.id ?? ""}-${destination}`}
+              defaultValue={adapted?.title ?? ""}
+              maxLength={100}
+              placeholder="Si lo dejas vacío usamos la primera línea del texto · se agrega #Shorts"
+            />
+          </div>
         )}
         <Textarea
           id="publish-caption"

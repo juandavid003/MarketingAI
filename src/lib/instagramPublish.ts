@@ -10,7 +10,9 @@
 
 const GRAPH = `https://graph.facebook.com/${process.env.META_GRAPH_VERSION ?? "v21.0"}`;
 
-export class InstagramPermissionError extends Error {}
+import { PermanentPublishError } from "@/lib/publishErrors";
+
+export class InstagramPermissionError extends PermanentPublishError {}
 
 type GraphError = { message?: string; code?: number; error_user_msg?: string };
 

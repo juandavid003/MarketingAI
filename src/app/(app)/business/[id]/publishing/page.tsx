@@ -31,7 +31,7 @@ export default async function PublishingPage({
   const sp = await searchParams;
   const { business } = await requireBusinessAccess(id);
 
-  const [assets, pages, jobs, item] = await Promise.all([
+  const [assets, pages, accounts, jobs, item] = await Promise.all([
     prisma.videoAsset.findMany({
       where: { businessId: id, status: "ready" },
       orderBy: { createdAt: "desc" },
@@ -39,6 +39,7 @@ export default async function PublishingPage({
       include: { versions: { orderBy: { createdAt: "asc" } }, contentPiece: { select: { platformCopy: true, content: true } } },
     }),
     prisma.socialPage.findMany({ where: { connection: { businessId: id } }, orderBy: { name: "asc" } }),
+    prisma.platformAccount.findMany({ where: { businessId: id }, orderBy: { provider: "asc" } }),
     prisma.publishJob.findMany({
       where: { businessId: id },
       orderBy: { scheduledAt: "desc" },
@@ -106,6 +107,11 @@ export default async function PublishingPage({
         platform: "instagram",
         disabled: !IG_PUBLISH_ENABLED,
       })),
+    ...accounts.map((a) =>
+      a.provider === "tiktok"
+        ? { value: `tt:${a.id}`, label: `TikTok · ${a.handle ? `@${a.handle}` : a.displayName}`, platform: "tiktok" }
+        : { value: `yt:${a.id}`, label: `YouTube Shorts · ${a.displayName}`, platform: "youtube" }
+    ),
   ];
   const manualDestinations: PublishDestination[] = MANUAL_PLATFORMS.map((p) => ({
     value: `manual:${p.value}`,
@@ -124,10 +130,14 @@ export default async function PublishingPage({
   const busy = jobs.some((j) => j.status === "publishing" || (j.status === "scheduled" && j.target !== "manual" && j.scheduledAt.getTime() <= now));
 
   const pageName = new Map(pages.map((p) => [p.id, p]));
+  const accountById = new Map(accounts.map((a) => [a.id, a]));
   const destinationLabel = (j: (typeof jobs)[number]) => {
     const page = j.socialPageId ? pageName.get(j.socialPageId) : null;
     if (j.target === "facebook_page") return `Facebook · ${page?.name ?? "página"}`;
     if (j.target === "instagram_reels") return `Instagram Reels · @${page?.instagramUsername ?? "cuenta"}`;
+    const account = j.platformAccountId ? accountById.get(j.platformAccountId) : null;
+    if (j.target === "tiktok") return `TikTok · ${account?.handle ? `@${account.handle}` : (account?.displayName ?? "cuenta")}`;
+    if (j.target === "youtube_shorts") return `YouTube Shorts · ${account?.displayName ?? "canal"}`;
     return `${platformName(j.platform)} (lo publicas tú)`;
   };
 
@@ -137,7 +147,7 @@ export default async function PublishingPage({
       <PageHeader
         eyebrow={business.name}
         title="Publicaciones"
-        description="Publica ahora o programa tus videos en Facebook e Instagram. Para TikTok, YouTube y otras redes te dejamos un recordatorio y el paquete listo para subir."
+        description="Publica ahora o programa tus videos en Facebook, Instagram, TikTok y YouTube Shorts. Para otras redes te dejamos un recordatorio y el paquete listo para subir."
       />
       <div className="space-y-2">
         {sp.error && <Notice tone="danger">{sp.error}</Notice>}

@@ -8,8 +8,9 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "MarketingAI",
-  description: "Tu equipo de marketing con IA.",
+  title: "MarketingAI · Tu departamento de contenido y marketing",
+  description:
+    "Un sistema que planifica, produce, publica y analiza el contenido de tu negocio todo el mes: Instagram, Facebook, TikTok y YouTube.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

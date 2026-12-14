@@ -2,8 +2,8 @@
 // is lib/jobs/publishJobs.ts.
 
 export const MANUAL_PLATFORMS = [
-  { value: "tiktok", label: "TikTok" },
-  { value: "youtube", label: "YouTube Shorts" },
+  { value: "tiktok", label: "TikTok (lo publico yo)" },
+  { value: "youtube", label: "YouTube Shorts (lo publico yo)" },
   { value: "instagram", label: "Instagram (lo publico yo)" },
   { value: "facebook", label: "Facebook (lo publico yo)" },
   { value: "other", label: "Otra red" },
@@ -24,13 +24,17 @@ export function platformName(platform: string): string {
   );
 }
 
-// Destination field: "fb:<socialPageId>", "ig:<socialPageId>" or "manual:<platform>".
+// Destination field: "fb:<socialPageId>", "ig:<socialPageId>",
+// "tt:<platformAccountId>", "yt:<platformAccountId>" or "manual:<platform>".
 export function parseDestination(raw: string):
   | { target: "facebook_page" | "instagram_reels"; socialPageId: string; platform: "facebook" | "instagram" }
+  | { target: "tiktok" | "youtube_shorts"; platformAccountId: string; platform: "tiktok" | "youtube" }
   | { target: "manual"; platform: string }
   | null {
   const [kind, value] = raw.split(":", 2);
   if (!value) return null;
+  if (kind === "tt") return { target: "tiktok", platformAccountId: value, platform: "tiktok" };
+  if (kind === "yt") return { target: "youtube_shorts", platformAccountId: value, platform: "youtube" };
   if (kind === "fb") return { target: "facebook_page", socialPageId: value, platform: "facebook" };
   if (kind === "ig") return { target: "instagram_reels", socialPageId: value, platform: "instagram" };
   if (kind === "manual" && MANUAL_PLATFORMS.some((p) => p.value === value)) return { target: "manual", platform: value };

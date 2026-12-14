@@ -11,7 +11,7 @@ export default function AuthNav({ userEmail }: { userEmail: string | null }) {
   if (!userEmail) {
     return (
       <div className="flex items-center gap-3 text-sm">
-        <Link href="/login" className="text-muted hover:text-foreground">
+        <Link href="/login" className="whitespace-nowrap text-muted hover:text-foreground">
           Iniciar sesión
         </Link>
         <LinkButton href="/signup" size="sm">

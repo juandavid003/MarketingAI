@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Users, LogOut, Plus, Menu, X, ChevronsUpDown, Sparkles } from "lucide-react";
+import { Users, LogOut, Plus, Menu, X, ChevronsUpDown } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { Logo } from "@/components/Logo";
 import {
   MODULE_GROUPS,
   OVERVIEW,
@@ -249,19 +250,6 @@ export function AppShell({
         {children}
       </div>
     </div>
-  );
-}
-
-function Logo() {
-  return (
-    <span className="flex items-center gap-2">
-      <span className="brand-gradient grid size-7 place-items-center rounded-lg text-white shadow-sm">
-        <Sparkles className="size-4" />
-      </span>
-      <span className="text-[15px] font-bold tracking-tight">
-        Marketing<span className="text-gradient">AI</span>
-      </span>
-    </span>
   );
 }
 

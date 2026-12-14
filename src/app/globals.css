@@ -107,3 +107,99 @@ input[type="radio"] {
   background-clip: text;
   color: transparent;
 }
+
+/* ---------------------------------------------------------------------------
+   Landing page motion. Everything stops under prefers-reduced-motion.
+   ------------------------------------------------------------------------- */
+html {
+  scroll-behavior: smooth;
+}
+
+@keyframes mai-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes mai-blob {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(40px, -30px) scale(1.1); }
+  66% { transform: translate(-30px, 20px) scale(0.95); }
+}
+@keyframes mai-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@keyframes mai-pop {
+  0% { opacity: 0; transform: translateY(8px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes mai-grow-y {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes mai-grow-x {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes mai-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes mai-shimmer {
+  from { background-position: -200% 0; }
+  to { background-position: 200% 0; }
+}
+@keyframes mai-pulse-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent); }
+  100% { box-shadow: 0 0 0 14px transparent; }
+}
+@keyframes mai-gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+@keyframes mai-caret {
+  50% { border-color: transparent; }
+}
+
+.animate-float { animation: mai-float 6s ease-in-out infinite; }
+.animate-blob { animation: mai-blob 18s ease-in-out infinite; }
+.animate-marquee { animation: mai-marquee 32s linear infinite; }
+.animate-pop { animation: mai-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-grow-y { transform-origin: bottom; animation: mai-grow-y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.animate-grow-x { transform-origin: left; animation: mai-grow-x linear both; }
+.animate-spin-slow { animation: mai-spin 14s linear infinite; }
+.animate-pulse-ring { animation: mai-pulse-ring 1.8s ease-out infinite; }
+.animate-gradient { background-size: 200% 200%; animation: mai-gradient 8s ease infinite; }
+.shimmer {
+  background-image: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 55%, transparent), transparent);
+  background-size: 200% 100%;
+  animation: mai-shimmer 2.2s linear infinite;
+}
+.typing-caret { border-right: 2px solid currentColor; animation: mai-caret 1s step-end infinite; }
+
+/* Scroll reveal (components/Reveal.tsx adds .is-visible). */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.mask-fade-x {
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
+.bg-dots {
+  background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 90%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .animate-float, .animate-blob, .animate-marquee, .animate-spin-slow, .animate-pulse-ring,
+  .animate-gradient, .shimmer, .typing-caret, .animate-pop, .animate-grow-y, .animate-grow-x {
+    animation: none !important;
+  }
+  .reveal { opacity: 1; transform: none; transition: none; }
+}

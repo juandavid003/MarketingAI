@@ -1,18 +1,36 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 import { auth } from "@/lib/auth";
+import { Logo } from "@/components/Logo";
 import AuthNav from "./AuthNav";
+
+const NAV = [
+  { href: "/#demo", label: "Cómo funciona" },
+  { href: "/#ejemplos", label: "Ejemplos" },
+  { href: "/#precio", label: "Precio" },
+  { href: "/#faq", label: "Preguntas" },
+];
 
 export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
   const session = await auth.api.getSession({ headers: await headers() });
 
   return (
     <div className="flex min-h-full flex-1 flex-col">
-      <header className="border-b border-border">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-          <Link href="/" className="text-lg font-semibold">
-            Marketing<span className="text-brand">AI</span>
+      <noscript>
+        <style>{".reveal{opacity:1;transform:none}"}</style>
+      </noscript>
+      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/75 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3">
+          <Link href="/" className="transition-opacity hover:opacity-80" aria-label="MarketingAI, inicio">
+            <Logo />
           </Link>
+          <nav className="hidden items-center gap-6 text-sm font-medium text-muted md:flex">
+            {NAV.map((n) => (
+              <Link key={n.href} href={n.href} className="transition-colors hover:text-foreground">
+                {n.label}
+              </Link>
+            ))}
+          </nav>
           <AuthNav userEmail={session?.user.email ?? null} />
         </div>
       </header>
@@ -20,13 +38,19 @@ export default async function MarketingLayout({ children }: { children: React.Re
       <div className="flex flex-1 flex-col">{children}</div>
 
       <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-5xl flex-wrap gap-4 px-6 py-6 text-sm text-muted">
-          <Link href="/privacy" className="hover:text-foreground">
-            Política de privacidad
-          </Link>
-          <Link href="/terms" className="hover:text-foreground">
-            Condiciones del servicio
-          </Link>
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-muted">
+          <div>
+            <Logo size="sm" />
+            <p className="mt-2 text-xs text-faint">Tu departamento de contenido y marketing, impulsado por IA.</p>
+          </div>
+          <div className="flex flex-wrap gap-5">
+            <Link href="/privacy" className="hover:text-foreground">
+              Política de privacidad
+            </Link>
+            <Link href="/terms" className="hover:text-foreground">
+              Condiciones del servicio
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

@@ -2,7 +2,7 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-2xl font-semibold">Política de privacidad</h1>
-      <p className="mt-2 text-sm text-muted">Última actualización: 2 de septiembre de 2026</p>
+      <p className="mt-2 text-sm text-muted">Última actualización: 14 de diciembre de 2026</p>
 
       <div className="mt-8 space-y-8 text-sm leading-relaxed text-foreground">
         <Section title="Quiénes somos">
@@ -28,6 +28,16 @@ export default function PrivacyPage() {
               cuenta profesional de Instagram vinculada, publicaciones y su rendimiento público
               (compartidos, y likes/comentarios cuando el permiso lo permite), y —si conecta una
               cuenta publicitaria— su identificador, nombre y moneda.
+            </li>
+            <li>
+              <strong>Datos de TikTok y YouTube, solo si el usuario conecta su cuenta:</strong> los
+              tokens de acceso (cifrados), el identificador, nombre visible, usuario e imagen de la
+              cuenta o canal. Los usamos únicamente para publicar los videos que el propio usuario
+              programa; no leemos sus mensajes ni su contenido privado. El uso de datos de las API de
+              Google cumple la Política de Datos de Usuario de los Servicios de API de Google,
+              incluidos los requisitos de uso limitado. El usuario puede desconectar cualquier cuenta
+              en Conexiones, lo que borra sus tokens, o revocar el acceso desde la configuración de
+              TikTok o de su cuenta de Google.
             </li>
             <li>
               <strong>Contenido creado por el usuario:</strong> videos e imágenes que sube o que la
