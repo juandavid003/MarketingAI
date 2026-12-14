@@ -12,7 +12,7 @@ import {
   recalculateBusinessPeriod,
   saveBillingSettings,
 } from "@/lib/billing";
-import { deleteStored } from "@/lib/storage";
+import { deleteBusinessFolder, deleteStored } from "@/lib/storage";
 
 export async function setClientEnabled(userId: string, enabled: boolean) {
   const admin = await requireAdmin();
@@ -133,6 +133,36 @@ export async function deletePayment(paymentId: string) {
       reference: payment.reference,
       paidUntil: paidUntil?.toISOString() ?? null,
     },
+  });
+  revalidatePath("/admin");
+}
+
+// Deletes a client's account and everything anchored to it: their
+// businesses (and, by cascade, every campaign, piece, video, connection,
+// token, publication, lead, link, payment…), their files on disk, sessions,
+// logins, memberships in other businesses and feedback. The audit log keeps
+// a record of the deletion. Admin accounts can't be deleted here.
+export async function deleteClientAccount(userId: string) {
+  const admin = await requireAdmin();
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { id: true, email: true, role: true, businesses: { select: { id: true, name: true } } },
+  });
+  if (!user || user.role !== "client") return;
+
+  await prisma.$transaction([
+    prisma.feedback.deleteMany({ where: { userId } }),
+    prisma.business.deleteMany({ where: { userId } }),
+    prisma.user.delete({ where: { id: userId } }),
+  ]);
+  for (const b of user.businesses) {
+    await deleteBusinessFolder(b.id).catch((err) => console.error("[deleteClientAccount] files", b.id, err));
+  }
+  await audit({
+    action: "account.deleted",
+    actor: admin,
+    target: userId,
+    details: { email: user.email, businesses: user.businesses.map((b) => b.name) },
   });
   revalidatePath("/admin");
 }

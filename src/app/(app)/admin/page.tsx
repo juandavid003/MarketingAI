@@ -14,6 +14,7 @@ import { formatDate, formatUsd, getBillingSettings, subscriptionStatus, type Sub
 import { payphoneConfigured } from "@/lib/payphone";
 import {
   setClientEnabled,
+  deleteClientAccount,
   markFeedbackRead,
   approveTransfer,
   rejectTransfer,
@@ -23,6 +24,7 @@ import {
   deletePayment,
 } from "./actions";
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 const METHOD_LABEL: Record<string, string> = { payphone: "PayPhone", transfer: "Transferencia", manual: "Manual" };
 
@@ -180,11 +182,37 @@ export default async function AdminPage() {
                     {client.email} · desde {formatDate(client.createdAt)}
                   </p>
                 </div>
-                <form action={setClientEnabled.bind(null, client.id, !client.enabled)}>
-                  <Button type="submit" variant={client.enabled ? "destructive" : "primary"} size="sm">
-                    {client.enabled ? "Deshabilitar cuenta" : "Habilitar cuenta"}
-                  </Button>
-                </form>
+                <div className="flex flex-wrap items-center gap-2">
+                  {!client.enabled && (
+                    <form action={setClientEnabled.bind(null, client.id, true)}>
+                      <Button type="submit" size="sm">
+                        Habilitar cuenta
+                      </Button>
+                    </form>
+                  )}
+                  <ConfirmDialog
+                    action={deleteClientAccount.bind(null, client.id)}
+                    trigger="Eliminar cuenta"
+                    triggerClassName="inline-flex h-8 items-center rounded-lg border border-red-200 bg-surface px-3 text-[13px] font-semibold text-red-700 shadow-xs hover:bg-red-50 dark:border-red-900/70 dark:text-red-400 dark:hover:bg-red-950/50"
+                    title={`¿Eliminar la cuenta de ${client.name}?`}
+                    description={
+                      <>
+                        Se borra por completo la cuenta <strong className="text-foreground">{client.email}</strong> y
+                        todo lo que tiene anclado. El cliente ya no podrá entrar y, si quiere volver, tendrá que
+                        registrarse de nuevo desde cero.
+                      </>
+                    }
+                    items={[
+                      client.businesses.length === 0
+                        ? "Su usuario y acceso (todavía no creó negocios)"
+                        : `${client.businesses.length === 1 ? "Su negocio" : `Sus ${client.businesses.length} negocios`}: ${client.businesses.map((b) => b.name).join(", ")}`,
+                      "Perfiles, planes, campañas, piezas, guiones, videos y archivos subidos",
+                      "Redes conectadas (Facebook, Instagram, TikTok, YouTube), publicaciones programadas y claves de IA",
+                      "Enlaces, leads, resultados, encargados invitados y el historial de pagos",
+                    ]}
+                    confirmLabel="Sí, eliminar todo"
+                  />
+                </div>
               </div>
               {client.businesses.length === 0 ? (
                 <p className="text-xs text-faint">Todavía no creó ningún negocio.</p>

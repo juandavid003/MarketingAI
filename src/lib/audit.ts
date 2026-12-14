@@ -35,6 +35,7 @@ export type AuditAction =
   | "publish.failed"
   | "account.enabled"
   | "account.disabled"
+  | "account.deleted"
   | "payment.started"
   | "payment.reported"
   | "payment.approved"
@@ -118,6 +119,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "publish.failed": "Publicación fallida",
   "account.enabled": "Activó una cuenta",
   "account.disabled": "Desactivó una cuenta",
+  "account.deleted": "Eliminó una cuenta de cliente con todos sus datos",
   "payment.started": "Inició un pago con PayPhone",
   "payment.reported": "Reportó una transferencia",
   "payment.approved": "Pago aprobado",
