@@ -417,6 +417,34 @@ ahi configuras la configuracion de la api con inicio de sesion
      en el dashboard (Roles de la app → Agregar personas) — así ya puedes usarla hoy contigo
      mismo y con clientes de prueba que agregues ahí, sin esperar la aprobación
 
+
+Para activar TikTok y YouTube
+
+Son unos 15 minutos por plataforma.
+
+YouTube (Google Cloud):
+1. Entra a console.cloud.google.com y crea un proyecto llamado "MarketingAI".
+2. En APIs y servicios → Biblioteca, activa YouTube Data API v3.
+3. En Pantalla de consentimiento OAuth:
+   - Elige tipo Externo, con el nombre MarketingAI y tu correo.
+   - Como política de privacidad pon https://159-203-186-126.sslip.io/privacy.
+   - Agrega los permisos youtube.upload y youtube.readonly.
+   - En "Usuarios de prueba" agrega los Gmail de tus clientes.
+4. En Credenciales → Crear → ID de cliente OAuth:
+   - Tipo: Aplicación web.
+   - URI de redirección: https://159-203-186-126.sslip.io/api/auth/youtube/callback
+5. Copia el Client ID y el Client Secret.
+
+TikTok (developers.tiktok.com):
+1. Crea una app y agrega los productos Login Kit y Content Posting API.
+2. Activa los permisos user.info.basic y video.publish.
+3. Redirect URI: https://159-203-186-126.sslip.io/api/auth/tiktok/callback
+4. Pon la URL de términos (/terms) y la de privacidad (/privacy) del sitio, y envía la app a revisión.
+5. Copia el Client Key y el Client Secret.
+
+
+
+
 ## Cómo funciona el cobro (sin pasarela de pagos)
 
 Esta versión no usa Stripe ni ninguna pasarela de pagos — el cobro es manual, por

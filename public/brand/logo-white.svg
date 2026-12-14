@@ -1,16 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 64" role="img" aria-label="MarketingAI">
   <defs>
     <linearGradient id="mai-t" x1="230" y1="0" x2="285" y2="0" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#4F46E5"/>
-      <stop offset="1" stop-color="#9333EA"/>
+      <stop stop-color="#9DCBFF"/>
+      <stop offset="1" stop-color="#C3E0FF"/>
     </linearGradient>
   </defs>
   <g transform="scale(.5)">
   <defs>
     <linearGradient id="mai-bg" x1="10" y1="6" x2="118" y2="124" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#4F46E5"/>
-      <stop offset=".55" stop-color="#6D3AED"/>
-      <stop offset="1" stop-color="#9333EA"/>
+      <stop stop-color="#4E78B3"/>
+      <stop offset=".5" stop-color="#1E3A8A"/>
+      <stop offset="1" stop-color="#0B1A33"/>
     </linearGradient>
     <radialGradient id="mai-shine" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(30 18) rotate(50) scale(96 80)">
       <stop stop-color="#fff" stop-opacity=".38"/>
@@ -22,10 +22,10 @@
     </linearGradient>
     <linearGradient id="mai-bar" x1="0" y1="48" x2="0" y2="88" gradientUnits="userSpaceOnUse">
       <stop stop-color="#fff"/>
-      <stop offset="1" stop-color="#E0E7FF"/>
+      <stop offset="1" stop-color="#DCEBFF"/>
     </linearGradient>
     <filter id="mai-soft" x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#1E1B4B" flood-opacity=".35"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#0B1A33" flood-opacity=".35"/>
     </filter>
   </defs>
 
@@ -42,10 +42,10 @@
     <rect x="75" y="50" width="11" height="36" rx="5.5" fill="url(#mai-bar)"/>
   </g>
 
-  <g stroke="#5A3DE8" stroke-width="3">
-    <circle cx="32.8" cy="48" r="5" fill="#E0E7FF"/>
-    <circle cx="40.9" cy="93.6" r="5" fill="#E0E7FF"/>
-    <circle cx="97.8" cy="78.3" r="7.5" fill="#A5F3FC"/>
+  <g stroke="#1E3A8A" stroke-width="3">
+    <circle cx="32.8" cy="48" r="5" fill="#DCEBFF"/>
+    <circle cx="40.9" cy="93.6" r="5" fill="#DCEBFF"/>
+    <circle cx="97.8" cy="78.3" r="7.5" fill="#9DCBFF"/>
   </g>
 
   <path d="M22 13C23.2 19.4 25.6 21.8 32 23C25.6 24.2 23.2 26.6 22 33C20.8 26.6 18.4 24.2 12 23C18.4 21.8 20.8 19.4 22 13Z" fill="#fff"/>

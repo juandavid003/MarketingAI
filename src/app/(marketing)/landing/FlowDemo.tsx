@@ -48,7 +48,7 @@ export function FlowDemo() {
 
   return (
     <div ref={rootRef} className="mx-auto max-w-5xl">
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0d0f16] shadow-[0_40px_120px_-30px_rgba(79,70,229,0.55)]">
+      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0e2142] shadow-[0_40px_120px_-30px_rgba(57,92,142,0.6)]">
         {/* Window chrome */}
         <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
           <span className="size-3 rounded-full bg-[#ff5f57]" />
@@ -69,7 +69,7 @@ export function FlowDemo() {
         </div>
 
         {/* Stage */}
-        <div className="relative h-[400px] overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(99,102,241,0.25),transparent_60%)] p-5 text-white sm:h-[420px] sm:p-8">
+        <div className="relative h-[400px] overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(157,203,255,0.2),transparent_60%)] p-5 text-white sm:h-[420px] sm:p-8">
           <div key={`${step}-${cycle}`} className="h-full">
             {step === 0 && <SceneProfile />}
             {step === 1 && <SceneCalendar />}
@@ -78,7 +78,7 @@ export function FlowDemo() {
             {step === 4 && <SceneResults />}
           </div>
           {/* Subtitle */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0d0f16] via-[#0d0f16]/90 to-transparent px-6 pt-10 pb-4 text-center">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0e2142] via-[#0e2142]/90 to-transparent px-6 pt-10 pb-4 text-center">
             <p key={`cap-${step}-${cycle}`} className="animate-pop mx-auto max-w-2xl text-sm text-white/85 sm:text-base">
               <span className="font-semibold text-white">{step + 1}. {CHAPTERS[step].title}.</span> {CHAPTERS[step].caption}
             </p>
@@ -102,11 +102,11 @@ export function FlowDemo() {
                 <Icon className="size-4" />
                 <span className="hidden text-center sm:inline">{c.title}</span>
                 <span className="absolute inset-x-0 top-0 h-0.5 bg-white/10">
-                  {i < step && <span className="block h-full w-full bg-indigo-400" />}
+                  {i < step && <span className="block h-full w-full bg-brisa" />}
                   {active && (
                     <span
                       key={`bar-${cycle}`}
-                      className="animate-grow-x block h-full w-full bg-gradient-to-r from-indigo-400 to-violet-400"
+                      className="animate-grow-x block h-full w-full bg-gradient-to-r from-brisa to-brisa"
                       style={{ animationDuration: `${STEP_MS}ms`, animationPlayState: running ? "running" : "paused" }}
                     />
                   )}
@@ -133,7 +133,7 @@ function SceneProfile() {
   return (
     <div className="grid h-full gap-6 sm:grid-cols-[1.2fr_1fr]">
       <div className="space-y-3">
-        <p className="animate-pop text-xs font-semibold tracking-wider text-indigo-300 uppercase">Perfil de marca</p>
+        <p className="animate-pop text-xs font-semibold tracking-wider text-brisa uppercase">Perfil de marca</p>
         {fields.map(([label, value], i) => (
           <div key={label} className="animate-pop rounded-xl border border-white/10 bg-white/5 px-4 py-2.5" style={d(250 + i * 450)}>
             <p className="text-[11px] text-white/50">{label}</p>
@@ -142,9 +142,9 @@ function SceneProfile() {
         ))}
       </div>
       <div className="hidden flex-col justify-center gap-3 sm:flex">
-        <div className="animate-pop rounded-2xl border border-indigo-400/30 bg-indigo-500/10 p-4" style={d(2200)}>
+        <div className="animate-pop rounded-2xl border border-brisa/30 bg-zafiro/10 p-4" style={d(2200)}>
           <p className="flex items-center gap-2 text-sm font-semibold">
-            <Brain className="size-4 text-indigo-300" /> Memoria del negocio
+            <Brain className="size-4 text-brisa" /> Memoria del negocio
           </p>
           <ul className="mt-3 space-y-2 text-xs text-white/75">
             {["Producto estrella: combo 2x1", "Mejor día: viernes 6 pm", "Mensaje que más funciona: la masa de 48 h"].map((t, i) => (
@@ -163,16 +163,16 @@ function SceneProfile() {
 }
 
 const POSTS: Record<number, { label: string; tone: string }> = {
-  1: { label: "Reel", tone: "bg-indigo-500" },
+  1: { label: "Reel", tone: "bg-zafiro" },
   3: { label: "Post", tone: "bg-sky-500" },
-  4: { label: "2x1", tone: "bg-fuchsia-500" },
-  8: { label: "Reel", tone: "bg-indigo-500" },
+  4: { label: "2x1", tone: "bg-brisa text-noche" },
+  8: { label: "Reel", tone: "bg-zafiro" },
   10: { label: "Story", tone: "bg-amber-500" },
-  11: { label: "2x1", tone: "bg-fuchsia-500" },
-  15: { label: "Reel", tone: "bg-indigo-500" },
+  11: { label: "2x1", tone: "bg-brisa text-noche" },
+  15: { label: "Reel", tone: "bg-zafiro" },
   17: { label: "Post", tone: "bg-sky-500" },
-  18: { label: "2x1", tone: "bg-fuchsia-500" },
-  22: { label: "Reel", tone: "bg-indigo-500" },
+  18: { label: "2x1", tone: "bg-brisa text-noche" },
+  22: { label: "Reel", tone: "bg-zafiro" },
   24: { label: "Story", tone: "bg-amber-500" },
   25: { label: "Navidad", tone: "bg-emerald-500" },
 };
@@ -218,17 +218,17 @@ function SceneProduce() {
   const scenes = [
     { t: "Gancho", s: "“¿Sabías que nuestra masa reposa 48 horas?”", g: "from-orange-500 to-rose-600" },
     { t: "Escena 2", s: "Manos estirando la masa, harina en el aire", g: "from-amber-500 to-orange-700" },
-    { t: "Cierre", s: "“Viernes 2x1. Pide por WhatsApp”", g: "from-fuchsia-600 to-indigo-700" },
+    { t: "Cierre", s: "“Viernes 2x1. Pide por WhatsApp”", g: "from-zafiro to-crepusculo" },
   ];
   return (
     <div className="grid h-full gap-5 pb-14 sm:grid-cols-[1fr_1.3fr]">
       <div className="animate-pop space-y-2 rounded-2xl border border-white/10 bg-white/5 p-4 text-xs">
         <p className="flex items-center gap-2 text-sm font-semibold">
-          <Sparkles className="size-4 text-indigo-300" /> Guion · Reel 15 s
+          <Sparkles className="size-4 text-brisa" /> Guion · Reel 15 s
         </p>
         {scenes.map((x, i) => (
           <div key={x.t} className="animate-pop rounded-lg bg-black/30 p-2.5" style={d(300 + i * 400)}>
-            <p className="text-[10px] text-indigo-300 uppercase">{x.t}</p>
+            <p className="text-[10px] text-brisa uppercase">{x.t}</p>
             <p className="text-white/85">{x.s}</p>
           </div>
         ))}
@@ -251,7 +251,7 @@ function SceneProduce() {
             <span>Video listo para revisar</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
-            <div className="animate-grow-x h-full bg-gradient-to-r from-indigo-400 to-violet-400" style={{ animationDuration: "3800ms", ...d(900) }} />
+            <div className="animate-grow-x h-full bg-gradient-to-r from-brisa to-brisa" style={{ animationDuration: "3800ms", ...d(900) }} />
           </div>
         </div>
       </div>
@@ -268,7 +268,7 @@ function ScenePublish() {
   ];
   return (
     <div className="flex h-full items-start justify-center gap-6 pb-14 sm:gap-10">
-      <div className="animate-pop relative hidden h-[300px] w-[160px] shrink-0 overflow-hidden rounded-[28px] border-4 border-white/15 bg-gradient-to-br from-orange-500 via-rose-600 to-fuchsia-700 sm:block">
+      <div className="animate-pop relative hidden h-[300px] w-[160px] shrink-0 overflow-hidden rounded-[28px] border-4 border-white/15 bg-gradient-to-br from-orange-500 via-rose-600 to-crepusculo sm:block">
         <div className="absolute inset-x-0 top-0 mx-auto mt-1.5 h-4 w-16 rounded-full bg-black/60" />
         <div className="absolute inset-x-3 bottom-4 space-y-1 text-[10px]">
           <p className="font-bold">@pizzeriadonleo</p>
@@ -278,7 +278,7 @@ function ScenePublish() {
         <Play className="absolute inset-0 m-auto size-10 fill-white/80 text-white/80" />
       </div>
       <div className="w-full max-w-sm space-y-2.5">
-        <p className="animate-pop text-xs font-semibold tracking-wider text-indigo-300 uppercase">Programado en 4 redes</p>
+        <p className="animate-pop text-xs font-semibold tracking-wider text-brisa uppercase">Programado en 4 redes</p>
         {targets.map((t, i) => (
           <div key={t.n} className="animate-pop flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-2.5" style={d(400 + i * 550)}>
             <NetworkIcon network={t.n} className="size-8" />
@@ -334,7 +334,7 @@ function SceneResults() {
           <p className="mt-1.5 text-sm">Repite el 2x1 del viernes: fue la campaña con más consultas. Prueba una versión con testimonio.</p>
         </div>
         <div className="animate-pop rounded-2xl border border-white/10 bg-white/5 p-4" style={d(2600)}>
-          <p className="text-[11px] font-semibold tracking-wider text-indigo-300 uppercase">Plan de enero</p>
+          <p className="text-[11px] font-semibold tracking-wider text-brisa uppercase">Plan de enero</p>
           <p className="mt-1.5 text-sm text-white/80">Ya incluye lo aprendido este mes.</p>
         </div>
       </div>

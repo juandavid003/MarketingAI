@@ -178,7 +178,7 @@ function Account({
 }
 
 function Dot({ tone }: { tone: "claude" | "higgsfield" }) {
-  return <span className={`inline-block size-1.5 shrink-0 rounded-full ${tone === "claude" ? "bg-brand" : "bg-fuchsia-500"}`} />;
+  return <span className={`inline-block size-1.5 shrink-0 rounded-full ${tone === "claude" ? "bg-brand" : "bg-brisa"}`} />;
 }
 
 function pct(usd: number, cap: number | null): number | null {

@@ -1,25 +1,32 @@
 @import "tailwindcss";
 
 :root {
-  --background: #f6f7f9;
+  /* Palette "Susurro del anochecer zafiro" (2026-12-14):
+     Niebla etérea #F1F8FF · Brisa celeste #9DCBFF · Zafiro anochecer #395C8E
+     · Azul crepúsculo #1E3A8A · Noche profunda #0B1A33. */
+  --background: #f1f8ff;
   --surface: #ffffff;
-  --surface-2: #fafbfc;
-  --foreground: #0d111a;
-  --muted: #5a6272;
-  --faint: #8a91a1;
-  --border: #e5e7ec;
-  --border-strong: #d4d8e0;
+  --surface-2: #f7fbff;
+  --foreground: #0b1a33;
+  --muted: #4a5d7c;
+  --faint: #8293ad;
+  --border: #dbe8f7;
+  --border-strong: #c2d7ef;
 
-  --brand: #4f46e5;
-  --brand-hover: #4338ca;
-  --brand-soft: #eef0ff;
+  --brand: #395c8e;
+  --brand-hover: #1e3a8a;
+  --brand-soft: #e1efff;
   --brand-foreground: #ffffff;
-  --accent: #7c3aed;
+  --accent: #1e3a8a;
+  --highlight: #9dcbff;
+  --grad-a: #1e3a8a;
+  --grad-b: #395c8e;
+  --grad-c: #5f8fd0;
 
-  --shadow-xs: 0 1px 2px rgba(16, 24, 40, 0.05);
-  --shadow-sm: 0 1px 3px rgba(16, 24, 40, 0.06), 0 1px 2px rgba(16, 24, 40, 0.04);
-  --shadow-md: 0 8px 24px -8px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.05);
-  --shadow-lg: 0 24px 48px -16px rgba(16, 24, 40, 0.2);
+  --shadow-xs: 0 1px 2px rgba(11, 26, 51, 0.05);
+  --shadow-sm: 0 1px 3px rgba(11, 26, 51, 0.07), 0 1px 2px rgba(11, 26, 51, 0.04);
+  --shadow-md: 0 8px 24px -8px rgba(11, 26, 51, 0.14), 0 2px 6px rgba(11, 26, 51, 0.05);
+  --shadow-lg: 0 24px 48px -16px rgba(11, 26, 51, 0.22);
 }
 
 @theme inline {
@@ -36,6 +43,13 @@
   --color-brand-soft: var(--brand-soft);
   --color-brand-foreground: var(--brand-foreground);
   --color-accent: var(--accent);
+  --color-highlight: var(--highlight);
+  /* Fixed palette colors, same in light and dark. */
+  --color-niebla: #f1f8ff;
+  --color-brisa: #9dcbff;
+  --color-zafiro: #395c8e;
+  --color-crepusculo: #1e3a8a;
+  --color-noche: #0b1a33;
   --shadow-xs: var(--shadow-xs);
   --shadow-sm: var(--shadow-sm);
   --shadow-md: var(--shadow-md);
@@ -45,20 +59,24 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0b0f;
-    --surface: #121419;
-    --surface-2: #171a20;
-    --foreground: #eceef3;
-    --muted: #9ca3b2;
-    --faint: #6b7283;
-    --border: #23262e;
-    --border-strong: #30343e;
+    --background: #0b1a33;
+    --surface: #10223f;
+    --surface-2: #142949;
+    --foreground: #f1f8ff;
+    --muted: #a3b6d1;
+    --faint: #6f86a8;
+    --border: #1c3357;
+    --border-strong: #27426b;
 
-    --brand: #818cf8;
-    --brand-hover: #a5b4fc;
-    --brand-soft: #1c1d3a;
-    --brand-foreground: #0a0b0f;
-    --accent: #a78bfa;
+    --brand: #9dcbff;
+    --brand-hover: #c3e0ff;
+    --brand-soft: #16305a;
+    --brand-foreground: #0b1a33;
+    --accent: #5f8fd0;
+    --highlight: #9dcbff;
+    --grad-a: #9dcbff;
+    --grad-b: #c3e0ff;
+    --grad-c: #f1f8ff;
 
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.45);
@@ -98,11 +116,11 @@ input[type="radio"] {
 }
 
 .brand-gradient {
-  background-image: linear-gradient(135deg, var(--brand) 0%, var(--accent) 100%);
+  background-image: linear-gradient(135deg, #395c8e 0%, #1e3a8a 100%);
 }
 
 .text-gradient {
-  background-image: linear-gradient(135deg, var(--brand) 0%, var(--accent) 100%);
+  background-image: linear-gradient(120deg, var(--grad-a) 0%, var(--grad-b) 55%, var(--grad-c) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

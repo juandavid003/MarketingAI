@@ -36,8 +36,8 @@ export default async function Home() {
       <section className="relative isolate">
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
           <div className="bg-dots absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,#000_30%,transparent_75%)]" />
-          <div className="animate-blob absolute -top-40 left-1/2 size-[520px] -translate-x-[70%] rounded-full bg-indigo-500/25 blur-3xl" />
-          <div className="animate-blob absolute -top-20 left-1/2 size-[420px] translate-x-[10%] rounded-full bg-violet-500/25 blur-3xl [animation-delay:-6s]" />
+          <div className="animate-blob absolute -top-40 left-1/2 size-[520px] -translate-x-[70%] rounded-full bg-zafiro/25 blur-3xl" />
+          <div className="animate-blob absolute -top-20 left-1/2 size-[420px] translate-x-[10%] rounded-full bg-crepusculo/25 blur-3xl [animation-delay:-6s]" />
         </div>
 
         <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 pt-16 pb-20 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
@@ -61,7 +61,7 @@ export default async function Home() {
             <div className="animate-pop mt-8 flex flex-wrap items-center gap-3" style={{ animationDelay: "240ms" }}>
               <Link
                 href={ctaHref}
-                className="brand-gradient group inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-indigo-500/40"
+                className="brand-gradient group inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-zafiro/30 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-zafiro/40"
               >
                 {ctaLabel}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -147,14 +147,14 @@ export default async function Home() {
       </section>
 
       {/* ----------------------------------------------------------- Demo */}
-      <section id="demo" className="relative isolate scroll-mt-20 bg-[#07080d] py-24 text-white">
+      <section id="demo" className="relative isolate scroll-mt-20 bg-noche py-24 text-white">
         <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-          <div className="animate-blob absolute top-10 left-1/4 size-[480px] rounded-full bg-indigo-600/20 blur-3xl" />
-          <div className="animate-blob absolute right-1/4 bottom-0 size-[380px] rounded-full bg-violet-600/20 blur-3xl [animation-delay:-8s]" />
+          <div className="animate-blob absolute top-10 left-1/4 size-[480px] rounded-full bg-zafiro/20 blur-3xl" />
+          <div className="animate-blob absolute right-1/4 bottom-0 size-[380px] rounded-full bg-crepusculo/20 blur-3xl [animation-delay:-8s]" />
         </div>
         <div className="mx-auto max-w-6xl px-6">
           <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold tracking-wider text-indigo-300 uppercase">Míralo en acción</p>
+            <p className="text-sm font-semibold tracking-wider text-brisa uppercase">Míralo en acción</p>
             <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Un mes de marketing, en un minuto</h2>
             <p className="mt-4 text-white/70">
               Así trabaja MarketingAI con un negocio real: aprende, planifica, produce, publica y mide. Y vuelve a empezar, cada vez
@@ -174,7 +174,7 @@ export default async function Home() {
           <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Un ciclo que se repite cada mes, solo</h2>
         </Reveal>
         <div className="relative mt-14">
-          <div className="absolute top-7 right-[10%] left-[10%] hidden h-0.5 bg-gradient-to-r from-indigo-500/0 via-indigo-500/40 to-violet-500/0 lg:block" />
+          <div className="absolute top-7 right-[10%] left-[10%] hidden h-0.5 bg-gradient-to-r from-zafiro/0 via-zafiro/40 to-crepusculo/0 lg:block" />
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
             {[
               { icon: Brain, t: "Aprende", d: "Tu negocio, productos, clientes, promociones y lo que te diferencia." },
@@ -184,7 +184,7 @@ export default async function Home() {
               { icon: ChartColumnIncreasing, t: "Mejora", d: "Qué funcionó, qué repetir y qué cambiar el mes siguiente." },
             ].map((s, i) => (
               <Reveal key={s.t} delay={i * 100} className="relative text-center">
-                <div className="brand-gradient relative mx-auto grid size-14 place-items-center rounded-2xl text-white shadow-lg shadow-indigo-500/25">
+                <div className="brand-gradient relative mx-auto grid size-14 place-items-center rounded-2xl text-white shadow-lg shadow-zafiro/25">
                   <s.icon className="size-6" />
                   <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full border border-border bg-surface text-xs font-bold text-foreground">
                     {i + 1}
@@ -220,7 +220,7 @@ export default async function Home() {
       {/* ---------------------------------------------------------- Value */}
       <section className="mx-auto max-w-6xl px-6 pb-24">
         <Reveal>
-          <div className="brand-gradient animate-gradient relative overflow-hidden rounded-3xl p-8 text-white shadow-2xl shadow-indigo-500/30 sm:p-12">
+          <div className="brand-gradient animate-gradient relative overflow-hidden rounded-3xl p-8 text-white shadow-2xl shadow-zafiro/30 sm:p-12">
             <div className="bg-dots absolute inset-0 opacity-20" />
             <div className="relative grid items-center gap-10 lg:grid-cols-2">
               <div>
@@ -253,7 +253,7 @@ export default async function Home() {
           <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Un solo plan, sin sorpresas</h2>
         </Reveal>
         <Reveal delay={120} className="mx-auto mt-10 max-w-lg">
-          <div className="relative rounded-3xl bg-gradient-to-b from-indigo-500 to-violet-600 p-px shadow-2xl shadow-indigo-500/25">
+          <div className="relative rounded-3xl bg-gradient-to-b from-zafiro to-crepusculo p-px shadow-2xl shadow-zafiro/25">
             <div className="rounded-[23px] bg-surface p-8">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
@@ -289,7 +289,7 @@ export default async function Home() {
               </ul>
               <Link
                 href={ctaHref}
-                className="brand-gradient group mt-8 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-base font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:-translate-y-0.5"
+                className="brand-gradient group mt-8 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-base font-semibold text-white shadow-lg shadow-zafiro/30 transition hover:-translate-y-0.5"
               >
                 {session ? "Ir a mi cuenta" : "Empezar ahora"}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -360,7 +360,7 @@ export default async function Home() {
       {/* ------------------------------------------------------ Final CTA */}
       <section className="px-6 py-24">
         <Reveal className="mx-auto max-w-4xl text-center">
-          <LogoMark className="animate-float mx-auto size-16 shadow-2xl shadow-indigo-500/40 [border-radius:18px]" />
+          <LogoMark className="animate-float mx-auto size-16 shadow-2xl shadow-zafiro/40 [border-radius:18px]" />
           <h2 className="mt-8 text-3xl font-extrabold tracking-tight text-balance sm:text-5xl">
             Ten un sistema que trabaja tu marketing <span className="text-gradient">todo el mes</span>
           </h2>
@@ -368,7 +368,7 @@ export default async function Home() {
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link
               href={ctaHref}
-              className="brand-gradient group inline-flex items-center gap-2 rounded-xl px-7 py-4 text-base font-semibold text-white shadow-lg shadow-indigo-500/30 transition hover:-translate-y-0.5"
+              className="brand-gradient group inline-flex items-center gap-2 rounded-xl px-7 py-4 text-base font-semibold text-white shadow-lg shadow-zafiro/30 transition hover:-translate-y-0.5"
             >
               {ctaLabel}
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
@@ -395,9 +395,9 @@ function SectionEyebrow({ children }: { children: React.ReactNode }) {
 
 function MathBox({ big, small, highlight }: { big: React.ReactNode; small: string; highlight?: boolean }) {
   return (
-    <div className={`rounded-2xl p-4 ${highlight ? "bg-white text-indigo-700 shadow-xl" : "bg-white/10 backdrop-blur"}`}>
+    <div className={`rounded-2xl p-4 ${highlight ? "bg-white text-crepusculo shadow-xl" : "bg-white/10 backdrop-blur"}`}>
       <p className="text-xl font-extrabold sm:text-2xl">{big}</p>
-      <p className={`text-xs ${highlight ? "text-indigo-500" : "text-white/70"}`}>{small}</p>
+      <p className={`text-xs ${highlight ? "text-zafiro" : "text-white/70"}`}>{small}</p>
     </div>
   );
 }
@@ -413,7 +413,7 @@ function HeroVisual() {
   ];
   return (
     <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-      <div className="animate-float relative rounded-3xl border border-border bg-surface/90 p-5 shadow-2xl shadow-indigo-500/15 backdrop-blur">
+      <div className="animate-float relative rounded-3xl border border-border bg-surface/90 p-5 shadow-2xl shadow-zafiro/15 backdrop-blur">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <LogoMark className="size-9" />

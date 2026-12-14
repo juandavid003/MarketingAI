@@ -12,9 +12,9 @@ export function LogoMark({ className, title }: { className?: string; title?: str
     <svg viewBox="0 0 128 128" className={cn("size-8 shrink-0", className)} role={title ? "img" : undefined} aria-hidden={title ? undefined : true} aria-label={title}>
       <defs>
       <linearGradient id={`mai-bg-${id}`} x1="10" y1="6" x2="118" y2="124" gradientUnits="userSpaceOnUse">
-      <stop stopColor="#4F46E5"/>
-      <stop offset=".55" stopColor="#6D3AED"/>
-      <stop offset="1" stopColor="#9333EA"/>
+      <stop stopColor="#4E78B3"/>
+      <stop offset=".5" stopColor="#1E3A8A"/>
+      <stop offset="1" stopColor="#0B1A33"/>
       </linearGradient>
       <radialGradient id={`mai-shine-${id}`} cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(30 18) rotate(50) scale(96 80)">
       <stop stopColor="#fff" stopOpacity=".38"/>
@@ -26,10 +26,10 @@ export function LogoMark({ className, title }: { className?: string; title?: str
       </linearGradient>
       <linearGradient id={`mai-bar-${id}`} x1="0" y1="48" x2="0" y2="88" gradientUnits="userSpaceOnUse">
       <stop stopColor="#fff"/>
-      <stop offset="1" stopColor="#E0E7FF"/>
+      <stop offset="1" stopColor="#DCEBFF"/>
       </linearGradient>
       <filter id={`mai-soft-${id}`} x="-30%" y="-30%" width="160%" height="160%">
-      <feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#1E1B4B" floodOpacity=".35"/>
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#0B1A33" floodOpacity=".35"/>
       </filter>
       </defs>
       <rect width="128" height="128" rx="32" fill={`url(#mai-bg-${id})`}/>
@@ -42,10 +42,10 @@ export function LogoMark({ className, title }: { className?: string; title?: str
       <rect x="58.5" y="59" width="11" height="27" rx="5.5" fill={`url(#mai-bar-${id})`} fillOpacity=".86"/>
       <rect x="75" y="50" width="11" height="36" rx="5.5" fill={`url(#mai-bar-${id})`}/>
       </g>
-      <g stroke="#5A3DE8" strokeWidth="3">
-      <circle cx="32.8" cy="48" r="5" fill="#E0E7FF"/>
-      <circle cx="40.9" cy="93.6" r="5" fill="#E0E7FF"/>
-      <circle cx="97.8" cy="78.3" r="7.5" fill="#A5F3FC"/>
+      <g stroke="#1E3A8A" strokeWidth="3">
+      <circle cx="32.8" cy="48" r="5" fill="#DCEBFF"/>
+      <circle cx="40.9" cy="93.6" r="5" fill="#DCEBFF"/>
+      <circle cx="97.8" cy="78.3" r="7.5" fill="#9DCBFF"/>
       </g>
       <path d="M22 13C23.2 19.4 25.6 21.8 32 23C25.6 24.2 23.2 26.6 22 33C20.8 26.6 18.4 24.2 12 23C18.4 21.8 20.8 19.4 22 13Z" fill="#fff"/>
     </svg>
