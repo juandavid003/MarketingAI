@@ -1,18 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MarketingAI">
-  <!-- MarketingAI mark: a weekly loop (plan → produce → publish → learn) that
-       never stops, wrapped around three rising bars (each cycle builds on the
-       last). The loop exits up and to the right: the system grows the business. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="MarketingAI">
+  <!-- MarketingAI mark. A loop that never stops (the monthly cycle) with
+       stages on it (learn, plan, produce) closing in the publish
+       arrow that points up: each cycle builds on the last. Inside, three
+       rising bars (results that grow) and an AI spark in the corner. -->
   <defs>
-    <linearGradient id="mai-g" x1="6" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+    <linearGradient id="mai-bg" x1="10" y1="6" x2="118" y2="124" gradientUnits="userSpaceOnUse">
       <stop stop-color="#4F46E5"/>
-      <stop offset="1" stop-color="#7C3AED"/>
+      <stop offset=".55" stop-color="#6D3AED"/>
+      <stop offset="1" stop-color="#9333EA"/>
     </linearGradient>
+    <radialGradient id="mai-shine" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(30 18) rotate(50) scale(96 80)">
+      <stop stop-color="#fff" stop-opacity=".38"/>
+      <stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="mai-ring" x1="64" y1="104" x2="64" y2="26" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <linearGradient id="mai-bar" x1="0" y1="48" x2="0" y2="88" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#E0E7FF"/>
+    </linearGradient>
+    <filter id="mai-soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#1E1B4B" flood-opacity=".35"/>
+    </filter>
   </defs>
-  <rect width="64" height="64" rx="16" fill="url(#mai-g)"/>
-  <path d="M48.9 39.2A18 18 0 1 1 36.7 15.6" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
-  <path d="M30.6 21L39.2 16.2L33.4 8.4" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="21.5" y="35" width="5.5" height="9" rx="2.75" fill="#fff" fill-opacity=".7"/>
-  <rect x="29.25" y="30.5" width="5.5" height="13.5" rx="2.75" fill="#fff" fill-opacity=".85"/>
-  <rect x="37" y="26" width="5.5" height="18" rx="2.75" fill="#fff"/>
-  <circle cx="48.9" cy="39.2" r="3.4" fill="#C7D2FE"/>
+
+  <rect width="128" height="128" rx="32" fill="url(#mai-bg)"/>
+  <rect width="128" height="128" rx="32" fill="url(#mai-shine)"/>
+  <rect x="1.5" y="1.5" width="125" height="125" rx="30.5" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="3"/>
+
+  <g filter="url(#mai-soft)">
+    <path d="M97.8 78.3A36 36 0 1 1 73.3 31.2" fill="none" stroke="url(#mai-ring)" stroke-width="9" stroke-linecap="round"/>
+    <path d="M60.8 39.3L77.2 32.3L66.5 18" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="42" y="68" width="11" height="18" rx="5.5" fill="url(#mai-bar)" fill-opacity=".72"/>
+    <rect x="58.5" y="59" width="11" height="27" rx="5.5" fill="url(#mai-bar)" fill-opacity=".86"/>
+    <rect x="75" y="50" width="11" height="36" rx="5.5" fill="url(#mai-bar)"/>
+  </g>
+
+  <g stroke="#5A3DE8" stroke-width="3">
+    <circle cx="32.8" cy="48" r="5" fill="#E0E7FF"/>
+    <circle cx="40.9" cy="93.6" r="5" fill="#E0E7FF"/>
+    <circle cx="97.8" cy="78.3" r="7.5" fill="#A5F3FC"/>
+  </g>
+
+  <path d="M22 13C23.2 19.4 25.6 21.8 32 23C25.6 24.2 23.2 26.6 22 33C20.8 26.6 18.4 24.2 12 23C18.4 21.8 20.8 19.4 22 13Z" fill="#fff"/>
 </svg>
