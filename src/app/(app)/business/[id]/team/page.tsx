@@ -97,10 +97,8 @@ export default async function TeamPage({
         )}
       </Section>
 
-      <Section icon={ShieldCheck} title="Actividad sensible" className="mt-10">
-        <p className="text-sm text-muted">
-          Registro de cambios de API keys, conexiones, publicaciones y equipo en este negocio.
-        </p>
+      <Section icon={ShieldCheck} title="Actividad de pagos" className="mt-10">
+        <p className="text-sm text-muted">Registro de los pagos y cambios de suscripción de este negocio.</p>
         {events.length === 0 ? (
           <p className="mt-3 text-sm text-muted">Sin actividad registrada todavía.</p>
         ) : (

@@ -77,3 +77,13 @@ describe("audit details", () => {
     expect(sanitizeDetails({ token: "x" })).toBeNull();
   });
 });
+
+describe("what the audit log stores", () => {
+  it("keeps only payments and billing", async () => {
+    const { isRecorded } = await import("@/lib/audit");
+    expect(isRecorded("payment.approved")).toBe(true);
+    expect(isRecorded("billing.settings")).toBe(true);
+    expect(isRecorded("account.deleted")).toBe(false);
+    expect(isRecorded("ai_key.updated")).toBe(false);
+  });
+});

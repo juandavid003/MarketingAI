@@ -71,6 +71,10 @@ async function requestIp(): Promise<string | null> {
   }
 }
 
+export function isRecorded(action: AuditAction): boolean {
+  return action.startsWith("payment.") || action.startsWith("billing.");
+}
+
 export async function audit(event: {
   action: AuditAction;
   actor?: { id: string; email?: string | null } | null;
@@ -78,6 +82,10 @@ export async function audit(event: {
   target?: string | null;
   details?: Record<string, unknown>;
 }): Promise<void> {
+  // Only payments and billing are recorded (admin's choice, 2026-12-14): the
+  // rest of the actions stay typed and labeled but aren't stored, to keep
+  // the table small.
+  if (!isRecorded(event.action)) return;
   try {
     await prisma.auditEvent.create({
       data: {

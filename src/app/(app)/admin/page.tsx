@@ -362,7 +362,7 @@ export default async function AdminPage() {
       )}
 
       <h2 className="mt-12 flex items-center gap-2 text-lg font-semibold">
-        <ShieldCheck className="size-5" /> Actividad sensible (todas las cuentas)
+        <ShieldCheck className="size-5" /> Actividad de pagos
       </h2>
       {events.length === 0 ? (
         <p className="mt-2 text-sm text-muted">Sin actividad registrada todavía.</p>
