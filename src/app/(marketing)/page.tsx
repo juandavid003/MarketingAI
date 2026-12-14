@@ -298,7 +298,7 @@ export default async function Home() {
                 <KeyRound className="size-4 shrink-0 text-brand" />
                 <p>
                   La generación con IA (Claude e Higgsfield) se paga según tu consumo, directo en tus propias cuentas, con topes
-                  mensuales que tú defines. Pago del plan por transferencia: activamos tu cuenta al confirmarlo.
+                  mensuales que tú defines. Pagas por negocio con PayPhone (se activa al instante) o por transferencia.
                 </p>
               </div>
             </div>
@@ -339,7 +339,7 @@ export default async function Home() {
                 "¿Garantizan más ventas?",
                 "No prometemos ventas. Lo que sí tienes es continuidad, ahorro de tiempo y un proceso medible: sabrás qué campañas traen clics y consultas, y el sistema lo usa para mejorar.",
               ],
-              ["¿Puedo cancelar cuando quiera?", "Sí. Pagas mes a mes por transferencia, sin permanencia: si no renuevas, tu cuenta se pausa."],
+              ["¿Puedo cancelar cuando quiera?", "Sí. Pagas mes a mes, con PayPhone o transferencia, sin permanencia: si no renuevas, el negocio se pausa. Te recordamos antes de que venza."],
             ].map(([q, a]) => (
               <details key={q} className="group rounded-2xl border border-border bg-surface p-5 shadow-xs open:shadow-md">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">

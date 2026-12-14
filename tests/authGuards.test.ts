@@ -26,6 +26,7 @@ const PUBLIC_ROUTES = new Map([
   ["r/[slug]/route.ts", "tracked-link redirect: public by design, no private data"],
   ["api/media/route.ts", "HMAC-signed, expiring URL (lib/signedMedia.ts)"],
   ["api/auth/[...all]/route.ts", "Better Auth's own endpoints"],
+  ["api/payphone/callback/route.ts", "PayPhone return URL: approves only what PayPhone's Confirm API confirms"],
 ]);
 
 function walk(dir: string): string[] {

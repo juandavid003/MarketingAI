@@ -16,7 +16,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       <p className="mt-2 text-sm text-muted">
         {next
           ? "Te invitaron a un equipo: crea tu cuenta para aceptar la invitación. No necesitas pagar."
-          : "$99/mes por transferencia. Tu cuenta se activa al confirmar el pago."}
+          : "$99/mes por negocio, con PayPhone o transferencia. Creas tu cuenta y pagas al configurar tu negocio."}
       </p>
 
       <div className="mt-8">

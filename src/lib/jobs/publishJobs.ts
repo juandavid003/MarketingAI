@@ -97,13 +97,23 @@ async function runOnce(): Promise<void> {
     if (job) await failAttempt(job, new Error("La publicación se interrumpió."));
   }
 
-  // 3) Due jobs.
+  // 3) Due jobs — only for businesses in good standing (lib/access.ts
+  // businessPaid): an unpaid business's posts wait until it's paid again.
   const due = await prisma.publishJob.findMany({
     where: {
       status: "scheduled",
       target: { in: [...AUTO_TARGETS] },
       scheduledAt: { lte: now },
       OR: [{ nextAttemptAt: null }, { nextAttemptAt: { lte: now } }],
+      business: {
+        NOT: { billingOverride: "blocked" },
+        OR: [
+          { paidUntil: { gt: now } },
+          { billingOverride: "free" },
+          { isDemo: true },
+          { user: { role: "admin" } },
+        ],
+      },
     },
     orderBy: { scheduledAt: "asc" },
     take: 5,

@@ -35,6 +35,13 @@ export type AuditAction =
   | "publish.failed"
   | "account.enabled"
   | "account.disabled"
+  | "payment.started"
+  | "payment.reported"
+  | "payment.approved"
+  | "payment.rejected"
+  | "payment.manual"
+  | "billing.override"
+  | "billing.settings"
   | "member.invited"
   | "member.accepted"
   | "member.removed"
@@ -110,6 +117,13 @@ export const AUDIT_LABEL: Record<string, string> = {
   "publish.failed": "Publicación fallida",
   "account.enabled": "Activó una cuenta",
   "account.disabled": "Desactivó una cuenta",
+  "payment.started": "Inició un pago con PayPhone",
+  "payment.reported": "Reportó una transferencia",
+  "payment.approved": "Pago aprobado",
+  "payment.rejected": "Pago rechazado",
+  "payment.manual": "Registró un pago manual",
+  "billing.override": "Cambió el cobro de un negocio",
+  "billing.settings": "Cambió precio o datos de transferencia",
   "member.invited": "Invitó a un encargado",
   "member.accepted": "Aceptó la invitación",
   "member.removed": "Quitó a un encargado",

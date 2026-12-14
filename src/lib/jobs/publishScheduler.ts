@@ -1,5 +1,6 @@
 import { runDuePublishJobs } from "@/lib/jobs/publishJobs";
 import { cleanupOldOriginals } from "@/lib/jobs/storageCleanup";
+import { sendBillingReminders } from "@/lib/jobs/billingJobs";
 
 // Polls scheduled publications every minute inside the web server process
 // (single droplet, one instance — see docs/TECHNICAL_ARCHITECTURE.md).
@@ -21,5 +22,12 @@ export function startPublishScheduler(): void {
       .catch((err) => console.error("[storageCleanup]", err));
   setTimeout(cleanup, 5 * 60_000);
   setInterval(cleanup, CLEANUP_MS);
+  // Payment reminders (lib/jobs/billingJobs.ts): shortly after start, then hourly.
+  const reminders = () =>
+    void sendBillingReminders()
+      .then((n) => n > 0 && console.log(`[billingReminders] sent ${n}`))
+      .catch((err) => console.error("[billingReminders]", err));
+  setTimeout(reminders, 2 * 60_000);
+  setInterval(reminders, 60 * 60_000);
   console.log("[publishScheduler] started");
 }

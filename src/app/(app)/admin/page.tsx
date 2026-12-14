@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/dal";
 import { prisma } from "@/lib/prisma";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -5,75 +6,282 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Users, MessageSquare, ShieldCheck } from "lucide-react";
+import { FormField, Input, Select, Textarea } from "@/components/ui/Field";
+import { Users, MessageSquare, ShieldCheck, Landmark, ReceiptText, Settings2 } from "lucide-react";
 import { AUDIT_LABEL } from "@/lib/audit";
 import { LocalTime } from "@/components/LocalTime";
-import { setClientEnabled, markFeedbackRead } from "./actions";
+import { formatDate, formatUsd, getBillingSettings, subscriptionStatus, type SubscriptionStatus } from "@/lib/billing";
+import { payphoneConfigured } from "@/lib/payphone";
+import {
+  setClientEnabled,
+  markFeedbackRead,
+  approveTransfer,
+  rejectTransfer,
+  registerManualPayment,
+  setBillingOverride,
+  updateBillingSettings,
+} from "./actions";
+
+const METHOD_LABEL: Record<string, string> = { payphone: "PayPhone", transfer: "Transferencia", manual: "Manual" };
+
+function statusBadge(status: SubscriptionStatus) {
+  switch (status.kind) {
+    case "active":
+      return <Badge tone={status.daysLeft <= 5 ? "warning" : "success"}>Pagado hasta {formatDate(status.until)}</Badge>;
+    case "expired":
+      return <Badge tone="danger">Vencido desde {formatDate(status.since)}</Badge>;
+    case "never":
+      return <Badge tone="warning">Sin pagar</Badge>;
+    case "free":
+      return <Badge tone="brand">Cortesía</Badge>;
+    case "blocked":
+      return <Badge tone="danger">Bloqueado</Badge>;
+    case "demo":
+      return <Badge tone="neutral">Demo</Badge>;
+    case "owner_admin":
+      return <Badge tone="neutral">Tuyo · sin cobro</Badge>;
+  }
+}
 
 export default async function AdminPage() {
   await requireAdmin();
 
-  const clients = await prisma.user.findMany({
-    where: { role: "client" },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      enabled: true,
-      createdAt: true,
-      businesses: { select: { id: true, name: true } },
-    },
-    orderBy: { createdAt: "desc" },
-  });
-  const [feedback, events] = await Promise.all([
+  const [users, pendingTransfers, payments, settings, feedback, events] = await Promise.all([
+    prisma.user.findMany({
+      where: { OR: [{ role: "client" }, { businesses: { some: {} } }] },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        enabled: true,
+        createdAt: true,
+        businesses: {
+          select: { id: true, name: true, paidUntil: true, billingOverride: true, isDemo: true },
+          orderBy: { createdAt: "asc" },
+        },
+      },
+      orderBy: { createdAt: "desc" },
+    }),
+    prisma.payment.findMany({
+      where: { method: "transfer", status: "pending" },
+      include: { business: { select: { name: true } } },
+      orderBy: { createdAt: "asc" },
+    }),
+    prisma.payment.findMany({
+      where: { status: { in: ["approved", "rejected"] } },
+      include: { business: { select: { name: true } } },
+      orderBy: { createdAt: "desc" },
+      take: 50,
+    }),
+    getBillingSettings(),
     prisma.feedback.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
     prisma.auditEvent.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
   ]);
   const KIND_LABEL: Record<string, string> = { idea: "Idea", problem: "Problema", praise: "Le gustó" };
 
+  const now = new Date();
+  const rows = users.map((u) => ({
+    ...u,
+    businesses: u.businesses.map((b) => ({ ...b, status: subscriptionStatus(b, u.role, now) })),
+  }));
+  const clients = rows.filter((u) => u.role === "client");
+  const ownBusinesses = rows.filter((u) => u.role === "admin").flatMap((u) => u.businesses);
+  const clientBusinesses = clients.flatMap((c) => c.businesses);
+  const activePaid = clientBusinesses.filter((b) => b.status.kind === "active").length;
+  const unpaid = clientBusinesses.filter((b) => b.status.kind === "expired" || b.status.kind === "never").length;
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const collected = payments
+    .filter((p) => p.status === "approved" && p.createdAt >= monthStart)
+    .reduce((sum, p) => sum + p.amountCents, 0);
+
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main className="mx-auto max-w-4xl px-6 py-12">
       <PageHeader
-        title="Clientes"
-        description="Habilita el acceso cuando confirmes la transferencia de cada cliente, y deshabilítalo si deja de pagar."
+        title="Clientes y pagos"
+        description={`Cada negocio paga ${formatUsd(settings.priceCents)} al mes. PayPhone activa el negocio solo; las transferencias las apruebas tú aquí.`}
       />
 
-      {clients.length === 0 ? (
-        <EmptyState
-          icon={Users}
-          title="Todavía no hay clientes"
-          description="Cuando crees una cuenta para un cliente nuevo desde /signup, va a aparecer aquí."
-        />
-      ) : (
-        <div className="space-y-3">
-          {clients.map((client) => (
-            <Card key={client.id} className="flex flex-wrap items-center justify-between gap-4">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-medium">{client.name}</p>
-                  <Badge tone={client.enabled ? "success" : "warning"}>
-                    {client.enabled ? "Habilitado" : "Pendiente"}
-                  </Badge>
-                </div>
-                <p className="mt-0.5 truncate text-sm text-muted">{client.email}</p>
-                <p className="mt-1 text-xs text-faint">
-                  {client.businesses.length === 0
-                    ? "Sin negocio creado todavía"
-                    : client.businesses.map((b) => b.name).join(", ")}
-                  {" · desde "}
-                  {new Date(client.createdAt).toLocaleDateString()}
-                </p>
-              </div>
+      <div className="grid gap-3 sm:grid-cols-4">
+        {[
+          { label: "Clientes", value: String(clients.length) },
+          { label: "Negocios al día", value: String(activePaid) },
+          { label: "Negocios sin pagar", value: String(unpaid) },
+          { label: "Cobrado este mes", value: formatUsd(collected) },
+        ].map((k) => (
+          <Card key={k.label} className="p-4">
+            <p className="text-xs text-muted">{k.label}</p>
+            <p className="mt-1 text-2xl font-semibold">{k.value}</p>
+          </Card>
+        ))}
+      </div>
 
-              <form action={setClientEnabled.bind(null, client.id, !client.enabled)}>
-                <Button type="submit" variant={client.enabled ? "destructive" : "primary"} size="sm">
-                  {client.enabled ? "Deshabilitar" : "Habilitar"}
-                </Button>
+      <h2 className="mt-10 flex items-center gap-2 text-lg font-semibold">
+        <Landmark className="size-5" /> Transferencias por revisar
+        {pendingTransfers.length > 0 && <Badge tone="warning">{pendingTransfers.length}</Badge>}
+      </h2>
+      {pendingTransfers.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">No hay transferencias pendientes.</p>
+      ) : (
+        <div className="mt-3 space-y-3">
+          {pendingTransfers.map((p) => (
+            <Card key={p.id} className="space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="text-sm">
+                  <p className="font-semibold">
+                    {p.business.name} · {formatUsd(p.amountCents)}
+                  </p>
+                  <p className="text-muted">
+                    {p.userEmail} · N.º <strong className="text-foreground">{p.reference}</strong> ·{" "}
+                    <LocalTime iso={p.createdAt.toISOString()} />
+                  </p>
+                  {p.note && <p className="mt-1 text-muted">“{p.note}”</p>}
+                  {p.receiptPath && (
+                    <Link href={`/api/payments/${p.id}/receipt`} target="_blank" className="mt-1 inline-block text-brand hover:underline">
+                      Ver comprobante
+                    </Link>
+                  )}
+                </div>
+                <form action={approveTransfer.bind(null, p.id)}>
+                  <Button type="submit" size="sm">Aprobar y activar 1 mes</Button>
+                </form>
+              </div>
+              <form action={rejectTransfer.bind(null, p.id)} className="flex flex-wrap gap-2">
+                <Input name="reason" placeholder="Motivo del rechazo (se le envía al cliente)" className="h-8 min-w-0 flex-1" />
+                <Button type="submit" size="sm" variant="destructive">Rechazar</Button>
               </form>
             </Card>
           ))}
         </div>
       )}
+
+      <h2 className="mt-10 flex items-center gap-2 text-lg font-semibold">
+        <Users className="size-5" /> Clientes registrados
+      </h2>
+      {clients.length === 0 ? (
+        <EmptyState
+          icon={Users}
+          title="Todavía no hay clientes"
+          description="Cuando alguien se registre desde /signup, va a aparecer aquí con sus negocios."
+        />
+      ) : (
+        <div className="mt-3 space-y-3">
+          {clients.map((client) => (
+            <Card key={client.id} className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium">{client.name}</p>
+                    {!client.enabled && <Badge tone="danger">Cuenta deshabilitada</Badge>}
+                  </div>
+                  <p className="mt-0.5 truncate text-sm text-muted">
+                    {client.email} · desde {formatDate(client.createdAt)}
+                  </p>
+                </div>
+                <form action={setClientEnabled.bind(null, client.id, !client.enabled)}>
+                  <Button type="submit" variant={client.enabled ? "destructive" : "primary"} size="sm">
+                    {client.enabled ? "Deshabilitar cuenta" : "Habilitar cuenta"}
+                  </Button>
+                </form>
+              </div>
+              {client.businesses.length === 0 ? (
+                <p className="text-xs text-faint">Todavía no creó ningún negocio.</p>
+              ) : (
+                <ul className="divide-y divide-border rounded-lg border border-border">
+                  {client.businesses.map((b) => (
+                    <BusinessRow key={b.id} business={b} />
+                  ))}
+                </ul>
+              )}
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {ownBusinesses.length > 0 && (
+        <p className="mt-3 text-xs text-faint">
+          Tus negocios ({ownBusinesses.map((b) => b.name).join(", ")}) no se cobran: son de la plataforma.
+        </p>
+      )}
+
+      <h2 className="mt-10 flex items-center gap-2 text-lg font-semibold">
+        <ReceiptText className="size-5" /> Constancia de pagos
+      </h2>
+      {payments.length === 0 ? (
+        <p className="mt-2 text-sm text-muted">Todavía no hay pagos registrados.</p>
+      ) : (
+        <div className="mt-3 overflow-x-auto rounded-xl border border-border bg-surface">
+          <table className="w-full text-left text-sm">
+            <thead className="border-b border-border text-xs text-muted">
+              <tr>
+                <th className="px-3 py-2 font-medium">Fecha</th>
+                <th className="px-3 py-2 font-medium">Negocio</th>
+                <th className="px-3 py-2 font-medium">Cliente</th>
+                <th className="px-3 py-2 font-medium">Método</th>
+                <th className="px-3 py-2 font-medium">Monto</th>
+                <th className="px-3 py-2 font-medium">Cubre hasta</th>
+                <th className="px-3 py-2 font-medium">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {payments.map((p) => (
+                <tr key={p.id}>
+                  <td className="whitespace-nowrap px-3 py-2"><LocalTime iso={p.createdAt.toISOString()} /></td>
+                  <td className="px-3 py-2">{p.business.name}</td>
+                  <td className="px-3 py-2 text-muted">{p.userEmail}</td>
+                  <td className="px-3 py-2">
+                    {METHOD_LABEL[p.method] ?? p.method}
+                    {p.reference && <span className="block text-xs text-faint">N.º {p.reference}</span>}
+                    {p.receiptPath && (
+                      <Link href={`/api/payments/${p.id}/receipt`} target="_blank" className="block text-xs text-brand hover:underline">
+                        comprobante
+                      </Link>
+                    )}
+                  </td>
+                  <td className="px-3 py-2">{formatUsd(p.amountCents)}</td>
+                  <td className="whitespace-nowrap px-3 py-2">{p.periodEnd ? formatDate(p.periodEnd) : "—"}</td>
+                  <td className="px-3 py-2">
+                    <Badge tone={p.status === "approved" ? "success" : "danger"}>
+                      {p.status === "approved" ? "Aprobado" : "Rechazado"}
+                    </Badge>
+                    {p.reviewedBy && <span className="block text-xs text-faint">por {p.reviewedBy}</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <h2 className="mt-10 flex items-center gap-2 text-lg font-semibold">
+        <Settings2 className="size-5" /> Cobro
+      </h2>
+      <Card className="mt-3">
+        <form action={updateBillingSettings} className="space-y-4">
+          <FormField label="Precio mensual por negocio (USD)" htmlFor="price" hint="Se aplica a los pagos nuevos.">
+            <Input id="price" name="price" type="number" min="1" step="0.01" defaultValue={(settings.priceCents / 100).toString()} className="max-w-40" />
+          </FormField>
+          <FormField
+            label="Datos para transferencia"
+            htmlFor="transferDetails"
+            hint="Los ven tus clientes en la página de pago: banco, tipo y número de cuenta, titular, cédula/RUC, correo."
+          >
+            <Textarea
+              id="transferDetails"
+              name="transferDetails"
+              rows={5}
+              defaultValue={settings.transferDetails}
+              placeholder={"Banco Pichincha\nCuenta de ahorros N.º 0000000000\nTitular: ...\nC.I.: ..."}
+            />
+          </FormField>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-muted">
+              PayPhone: {payphoneConfigured() ? "activo, los pagos se aprueban solos." : "falta configurar el token (PAYPHONE_TOKEN)."}
+            </p>
+            <Button type="submit">Guardar</Button>
+          </div>
+        </form>
+      </Card>
 
       <h2 className="mt-12 flex items-center gap-2 text-lg font-semibold">
         <MessageSquare className="size-5" /> Comentarios de los clientes
@@ -133,5 +341,57 @@ export default async function AdminPage() {
         </ul>
       )}
     </main>
+  );
+}
+
+function BusinessRow({
+  business,
+}: {
+  business: { id: string; name: string; billingOverride: string | null; status: SubscriptionStatus };
+}) {
+  const { status } = business;
+  return (
+    <li className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 text-sm">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="font-medium">{business.name}</span>
+        {statusBadge(status)}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {status.kind !== "demo" && (
+          <form action={registerManualPayment.bind(null, business.id)} className="flex items-center gap-1.5">
+            <Select name="months" defaultValue="1" className="h-8 w-auto py-0 text-xs" aria-label="Meses">
+              {[1, 2, 3, 6, 12].map((m) => (
+                <option key={m} value={m}>
+                  {m} {m === 1 ? "mes" : "meses"}
+                </option>
+              ))}
+            </Select>
+            <Button type="submit" size="sm" variant="secondary">
+              Registrar pago
+            </Button>
+          </form>
+        )}
+        {business.billingOverride === "free" || business.billingOverride === "blocked" ? (
+          <form action={setBillingOverride.bind(null, business.id, null)}>
+            <Button type="submit" size="sm" variant="ghost">
+              {business.billingOverride === "free" ? "Quitar cortesía" : "Desbloquear"}
+            </Button>
+          </form>
+        ) : (
+          <>
+            <form action={setBillingOverride.bind(null, business.id, "free")}>
+              <Button type="submit" size="sm" variant="ghost">
+                Cortesía
+              </Button>
+            </form>
+            <form action={setBillingOverride.bind(null, business.id, "blocked")}>
+              <Button type="submit" size="sm" variant="destructive">
+                Bloquear
+              </Button>
+            </form>
+          </>
+        )}
+      </div>
+    </li>
   );
 }

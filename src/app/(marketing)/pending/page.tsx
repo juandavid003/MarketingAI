@@ -16,10 +16,10 @@ export default async function PendingPage() {
       <div className="flex size-12 items-center justify-center rounded-full bg-brand-soft text-brand">
         <Clock className="size-6" />
       </div>
-      <h1 className="mt-4 text-2xl font-semibold">Tu cuenta está pendiente de activación</h1>
+      <h1 className="mt-4 text-2xl font-semibold">Tu cuenta está deshabilitada</h1>
       <p className="mt-3 text-sm text-muted">
-        Te contactaremos para confirmar el pago. En cuanto se active tu cuenta vas a poder
-        entrar aquí mismo, sin hacer nada más.
+        MarketingAI pausó el acceso a esta cuenta. Escríbenos para reactivarla; en cuanto
+        lo hagamos vas a poder entrar aquí mismo, sin hacer nada más.
       </p>
     </main>
   );

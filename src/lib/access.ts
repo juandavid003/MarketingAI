@@ -9,9 +9,12 @@
 // - The platform admin has no access to clients' businesses through this
 //   path; /admin is separate.
 //
-// Access is paid by the owner: an owner whose account isn't enabled (no
-// transfer yet) can't use the business, and neither can its managers. A
-// manager's own `enabled` flag doesn't matter — they don't pay.
+// Access is paid per business (lib/billing.ts): a business is usable while
+// it's paid (paidUntil in the future), on courtesy ("free"), a demo, or owned
+// by the platform admin. Unpaid, its owner and managers only reach its
+// payment page. The admin can also switch off a whole account (an owner whose
+// account isn't enabled closes all their businesses) or block one business.
+// A manager's own `enabled` flag doesn't matter — they don't pay.
 
 export type BusinessRole = "owner" | "manager";
 
@@ -27,22 +30,40 @@ const ROLE_PERMISSIONS: Record<BusinessRole, ReadonlySet<Permission>> = {
 };
 
 export type AccessUser = { id: string; role: string; enabled: boolean };
-export type AccessBusiness = { userId: string };
+export type AccessBusiness = {
+  userId: string;
+  paidUntil: Date | null;
+  billingOverride: string | null;
+  isDemo: boolean;
+};
 export type AccessMembership = { userId: string | null; acceptedAt: Date | null } | null;
 
 export type AccessDecision =
   | { ok: true; role: BusinessRole }
-  | { ok: false; reason: "not_member" | "owner_not_enabled" };
+  | { ok: false; reason: "not_member" | "owner_not_enabled" }
+  | { ok: false; reason: "unpaid"; role: BusinessRole };
 
 export function accountActive(user: { role: string; enabled: boolean }): boolean {
   return user.role === "admin" || user.enabled;
+}
+
+// Is this business's subscription in good standing?
+export function businessPaid(
+  business: Omit<AccessBusiness, "userId">,
+  owner: { role: string } | null,
+  now: Date = new Date()
+): boolean {
+  if (business.billingOverride === "blocked") return false;
+  if (owner?.role === "admin" || business.isDemo || business.billingOverride === "free") return true;
+  return business.paidUntil != null && business.paidUntil.getTime() > now.getTime();
 }
 
 export function resolveBusinessAccess(
   user: AccessUser,
   business: AccessBusiness,
   owner: { role: string; enabled: boolean } | null,
-  membership: AccessMembership
+  membership: AccessMembership,
+  now: Date = new Date()
 ): AccessDecision {
   let role: BusinessRole | null = null;
   if (business.userId === user.id) {
@@ -52,6 +73,7 @@ export function resolveBusinessAccess(
   }
   if (!role) return { ok: false, reason: "not_member" };
   if (!owner || !accountActive(owner)) return { ok: false, reason: "owner_not_enabled" };
+  if (!businessPaid(business, owner, now)) return { ok: false, reason: "unpaid", role };
   return { ok: true, role };
 }
 

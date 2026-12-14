@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { accountActive, can, resolveBusinessAccess } from "@/lib/access";
+import { accountActive, businessPaid, can, resolveBusinessAccess } from "@/lib/access";
 
 const owner = { id: "u-owner", role: "client", enabled: true };
 const manager = { id: "u-manager", role: "client", enabled: false };
 const stranger = { id: "u-stranger", role: "client", enabled: true };
 const admin = { id: "u-admin", role: "admin", enabled: false };
-const business = { userId: owner.id };
+const NOW = new Date("2026-12-14T12:00:00Z");
+const nextMonth = new Date("2027-01-14T12:00:00Z");
+const billing = { paidUntil: nextMonth, billingOverride: null, isDemo: false };
+const business = { userId: owner.id, ...billing };
 const accepted = { userId: manager.id, acceptedAt: new Date() };
 
 describe("resolveBusinessAccess — isolation between businesses", () => {
@@ -44,8 +47,37 @@ describe("resolveBusinessAccess — isolation between businesses", () => {
   });
 
   it("treats an admin-owned business as active", () => {
-    const adminBusiness = { userId: admin.id };
+    const adminBusiness = { userId: admin.id, ...billing, paidUntil: null };
     expect(resolveBusinessAccess(admin, adminBusiness, admin, null)).toEqual({ ok: true, role: "owner" });
+  });
+});
+
+describe("billing per business", () => {
+  it("closes an unpaid business but tells who it is, so they reach the payment page", () => {
+    const expired = { ...business, paidUntil: new Date("2026-12-01T00:00:00Z") };
+    expect(resolveBusinessAccess(owner, expired, owner, null, NOW)).toEqual({ ok: false, reason: "unpaid", role: "owner" });
+    expect(resolveBusinessAccess(manager, expired, owner, accepted, NOW)).toEqual({ ok: false, reason: "unpaid", role: "manager" });
+    const neverPaid = { ...business, paidUntil: null };
+    expect(resolveBusinessAccess(owner, neverPaid, owner, null, NOW)).toEqual({ ok: false, reason: "unpaid", role: "owner" });
+  });
+
+  it("each business is paid on its own", () => {
+    const paid = { ...business };
+    const other = { ...business, paidUntil: null };
+    expect(resolveBusinessAccess(owner, paid, owner, null, NOW).ok).toBe(true);
+    expect(resolveBusinessAccess(owner, other, owner, null, NOW).ok).toBe(false);
+  });
+
+  it("courtesy, demos and the admin's own businesses are never charged", () => {
+    const unpaid = { paidUntil: null, billingOverride: null, isDemo: false };
+    expect(businessPaid({ ...unpaid, billingOverride: "free" }, owner, NOW)).toBe(true);
+    expect(businessPaid({ ...unpaid, isDemo: true }, owner, NOW)).toBe(true);
+    expect(businessPaid(unpaid, admin, NOW)).toBe(true);
+    expect(businessPaid(unpaid, owner, NOW)).toBe(false);
+  });
+
+  it("a business the admin blocked is closed even if paid", () => {
+    expect(businessPaid({ ...billing, billingOverride: "blocked" }, owner, NOW)).toBe(false);
   });
 });
 

@@ -53,9 +53,9 @@ export const auth = betterAuth({
       // "client". input: false so a signup request body can never set its
       // own role — only ever changed server-side (see /admin actions).
       role: { type: "string", defaultValue: "client", input: false },
-      // No payment gateway in this version — the admin flips this on from
-      // /admin once a client's bank transfer arrives.
-      enabled: { type: "boolean", defaultValue: false, input: false },
+      // The admin's switch for a whole account (/admin). New accounts start
+      // enabled: what they pay for is each business (lib/billing.ts).
+      enabled: { type: "boolean", defaultValue: true, input: false },
     },
   },
 });

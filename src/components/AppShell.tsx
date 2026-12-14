@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Users, LogOut, Plus, Menu, X, ChevronsUpDown } from "lucide-react";
+import { Users, LogOut, Plus, Menu, X, ChevronsUpDown, CreditCard } from "lucide-react";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Logo } from "@/components/Logo";
@@ -19,7 +19,15 @@ import {
 import { FeedbackButton } from "@/components/FeedbackButton";
 import { UsageMeter } from "@/components/UsageMeter";
 
-type BusinessSummary = { id: string; name: string; industry: string; isDemo: boolean; role: "owner" | "manager" };
+type BusinessSummary = {
+  id: string;
+  name: string;
+  industry: string;
+  isDemo: boolean;
+  role: "owner" | "manager";
+  unpaid: boolean;
+  expiresInDays: number | null;
+};
 
 // Remembered so /start (after login) opens the last business used.
 const LAST_BUSINESS_COOKIE = "lastBusinessId";
@@ -126,6 +134,7 @@ export function AppShell({
                     <option key={b.id} value={b.id}>
                       {b.name}
                       {b.isDemo ? " (demo)" : ""}
+                      {b.unpaid ? " · pago pendiente" : ""}
                     </option>
                   ))}
                 </select>
@@ -158,6 +167,21 @@ export function AppShell({
               </>
             ) : (
               businesses.length > 0 && <p className="px-2 text-sm text-muted">Elige un negocio para ver sus módulos.</p>
+            )}
+
+            {current && (
+              <div className="space-y-0.5 border-t border-border pt-4">
+                <NavLink
+                  href={`/business/${current.id}/billing`}
+                  icon={CreditCard}
+                  active={pathname === `/business/${current.id}/billing`}
+                >
+                  Suscripción
+                  {(current.unpaid || current.expiresInDays != null) && (
+                    <span className="ml-1.5 inline-block size-2 rounded-full bg-amber-500 align-middle" aria-label="Pago pendiente" />
+                  )}
+                </NavLink>
+              </div>
             )}
 
             {(canCreateBusiness || isAdmin) && (
@@ -246,6 +270,16 @@ export function AppShell({
               )}
             </div>
           </header>
+        )}
+        {current && (current.unpaid || current.expiresInDays != null) && !pathname.endsWith("/billing") && (
+          <div className="border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-sm text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-200">
+            {current.unpaid
+              ? `La suscripción de ${current.name} no está activa.`
+              : `La suscripción de ${current.name} vence en ${current.expiresInDays} ${current.expiresInDays === 1 ? "día" : "días"}.`}{" "}
+            <Link href={`/business/${current.id}/billing`} className="font-semibold underline underline-offset-2">
+              {current.role === "owner" ? "Pagar ahora" : "Ver detalles"}
+            </Link>
+          </div>
         )}
         {children}
       </div>
