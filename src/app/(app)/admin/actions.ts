@@ -9,8 +9,10 @@ import {
   escapeHtml,
   getBillingSettings,
   notify,
+  recalculateBusinessPeriod,
   saveBillingSettings,
 } from "@/lib/billing";
+import { deleteStored } from "@/lib/storage";
 
 export async function setClientEnabled(userId: string, enabled: boolean) {
   const admin = await requireAdmin();
@@ -107,5 +109,30 @@ export async function updateBillingSettings(formData: FormData) {
   const transferDetails = String(formData.get("transferDetails") ?? "").trim().slice(0, 1000);
   await saveBillingSettings({ priceCents: Math.round(price * 100), transferDetails });
   await audit({ action: "billing.settings", actor: admin, details: { priceCents: Math.round(price * 100) } });
+  revalidatePath("/admin");
+}
+
+// Deletes a payment entered by mistake and recalculates the business's
+// paidUntil from the payments that remain (lib/billing.ts replayPeriods).
+export async function deletePayment(paymentId: string) {
+  const admin = await requireAdmin();
+  const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
+  if (!payment) return;
+  await prisma.payment.delete({ where: { id: paymentId } });
+  if (payment.receiptPath) await deleteStored(payment.receiptPath).catch(() => {});
+  const paidUntil = await recalculateBusinessPeriod(payment.businessId);
+  await audit({
+    action: "payment.deleted",
+    actor: admin,
+    businessId: payment.businessId,
+    target: paymentId,
+    details: {
+      method: payment.method,
+      status: payment.status,
+      amountCents: payment.amountCents,
+      reference: payment.reference,
+      paidUntil: paidUntil?.toISOString() ?? null,
+    },
+  });
   revalidatePath("/admin");
 }

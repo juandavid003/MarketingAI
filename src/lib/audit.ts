@@ -40,6 +40,7 @@ export type AuditAction =
   | "payment.approved"
   | "payment.rejected"
   | "payment.manual"
+  | "payment.deleted"
   | "billing.override"
   | "billing.settings"
   | "member.invited"
@@ -122,6 +123,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "payment.approved": "Pago aprobado",
   "payment.rejected": "Pago rechazado",
   "payment.manual": "Registró un pago manual",
+  "payment.deleted": "Borró una constancia de pago y recalculó el vencimiento",
   "billing.override": "Cambió el cobro de un negocio",
   "billing.settings": "Cambió precio o datos de transferencia",
   "member.invited": "Invitó a un encargado",

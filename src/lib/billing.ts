@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { audit } from "@/lib/audit";
 import { sendEmail } from "@/lib/email";
 import { publicBaseUrl } from "@/lib/links";
+import { reminderStageDue } from "@/lib/billingReminders";
 
 // Subscriptions: $99 a month per business (the admin can change the price
 // in /admin). Each approved Payment extends Business.paidUntil by its months:
@@ -57,6 +58,44 @@ export function addMonths(date: Date, months: number): Date {
 export function periodFor(paidUntil: Date | null, months: number, now: Date = new Date()): { start: Date; end: Date } {
   const start = paidUntil && paidUntil.getTime() > now.getTime() ? paidUntil : now;
   return { start, end: addMonths(start, months) };
+}
+
+// Replays a business's approved payments in the order they were approved,
+// each one extending from where the previous left off (or from its own
+// approval date if there was a gap). Used after deleting a payment, so
+// paidUntil and every period are recalculated as if it never existed.
+export function replayPeriods(
+  payments: { id: string; months: number; approvedAt: Date }[]
+): { id: string; start: Date; end: Date }[] {
+  let paidUntil: Date | null = null;
+  return [...payments]
+    .sort((a, b) => a.approvedAt.getTime() - b.approvedAt.getTime())
+    .map((p) => {
+      const { start, end } = periodFor(paidUntil, p.months, p.approvedAt);
+      paidUntil = end;
+      return { id: p.id, start, end };
+    });
+}
+
+export async function recalculateBusinessPeriod(businessId: string): Promise<Date | null> {
+  const approved = await prisma.payment.findMany({
+    where: { businessId, status: "approved" },
+    select: { id: true, months: true, reviewedAt: true, createdAt: true },
+  });
+  const periods = replayPeriods(approved.map((p) => ({ id: p.id, months: p.months, approvedAt: p.reviewedAt ?? p.createdAt })));
+  const paidUntil = periods.at(-1)?.end ?? null;
+  await prisma.$transaction([
+    ...periods.map((p) =>
+      prisma.payment.update({ where: { id: p.id }, data: { periodStart: p.start, periodEnd: p.end } })
+    ),
+    // Reminders: treat the stage already due as sent, so a correction
+    // doesn't fire an email by itself.
+    prisma.business.update({
+      where: { id: businessId },
+      data: { paidUntil, reminderStage: paidUntil ? reminderStageDue(paidUntil, 0) : 0 },
+    }),
+  ]);
+  return paidUntil;
 }
 
 export type SubscriptionStatus =

@@ -4,7 +4,7 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 
-const { addMonths, periodFor, subscriptionStatus, formatUsd } = await import("@/lib/billing");
+const { addMonths, periodFor, subscriptionStatus, formatUsd, replayPeriods } = await import("@/lib/billing");
 const { reminderStageDue } = await import("@/lib/billingReminders");
 
 const day = 86_400_000;
@@ -65,5 +65,31 @@ describe("formatUsd", () => {
     expect(formatUsd(9900)).toBe("$99");
     expect(formatUsd(19800)).toBe("$198");
     expect(formatUsd(9950)).toBe("$99.50");
+  });
+});
+
+describe("replayPeriods (after deleting a payment)", () => {
+  const d = (iso: string) => new Date(iso);
+  it("chains consecutive payments", () => {
+    const r = replayPeriods([
+      { id: "b", months: 1, approvedAt: d("2026-11-20T00:00:00Z") },
+      { id: "a", months: 1, approvedAt: d("2026-10-10T00:00:00Z") },
+    ]);
+    expect(r.map((p) => p.id)).toEqual(["a", "b"]);
+    expect(r[0].end.toISOString()).toBe("2026-11-10T00:00:00.000Z");
+    // b paid after a expired → starts on its own date
+    expect(r[1].start.toISOString()).toBe("2026-11-20T00:00:00.000Z");
+    expect(r[1].end.toISOString()).toBe("2026-12-20T00:00:00.000Z");
+  });
+
+  it("an early renewal stacks; removing a duplicate shortens the period", () => {
+    const first = { id: "a", months: 1, approvedAt: d("2026-12-01T00:00:00Z") };
+    const dup = { id: "dup", months: 1, approvedAt: d("2026-12-02T00:00:00Z") };
+    expect(replayPeriods([first, dup]).at(-1)!.end.toISOString()).toBe("2027-02-01T00:00:00.000Z");
+    expect(replayPeriods([first]).at(-1)!.end.toISOString()).toBe("2027-01-01T00:00:00.000Z");
+  });
+
+  it("no payments left → nothing paid", () => {
+    expect(replayPeriods([])).toEqual([]);
   });
 });

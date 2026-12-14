@@ -20,7 +20,9 @@ import {
   registerManualPayment,
   setBillingOverride,
   updateBillingSettings,
+  deletePayment,
 } from "./actions";
+import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 
 const METHOD_LABEL: Record<string, string> = { payphone: "PayPhone", transfer: "Transferencia", manual: "Manual" };
 
@@ -221,6 +223,7 @@ export default async function AdminPage() {
                 <th className="px-3 py-2 font-medium">Monto</th>
                 <th className="px-3 py-2 font-medium">Cubre hasta</th>
                 <th className="px-3 py-2 font-medium">Estado</th>
+                <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -245,6 +248,16 @@ export default async function AdminPage() {
                       {p.status === "approved" ? "Aprobado" : "Rechazado"}
                     </Badge>
                     {p.reviewedBy && <span className="block text-xs text-faint">por {p.reviewedBy}</span>}
+                  </td>
+                  <td className="px-3 py-2 text-right">
+                    <form action={deletePayment.bind(null, p.id)}>
+                      <ConfirmSubmit
+                        message={`¿Borrar este pago de ${formatUsd(p.amountCents)} de ${p.business.name}? El vencimiento del negocio se recalcula con los pagos que quedan.${p.method === "payphone" ? " Esto no devuelve el dinero en PayPhone." : ""}`}
+                        className="text-xs text-red-600 hover:underline dark:text-red-400"
+                      >
+                        Borrar
+                      </ConfirmSubmit>
+                    </form>
                   </td>
                 </tr>
               ))}
