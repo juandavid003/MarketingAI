@@ -7,6 +7,7 @@ export type AppStatus = {
   name: string;
   account: string | null; // who it's connected as; null = not connected
   connectHref: string | null; // null = not available yet on the platform
+  connectLabel?: string;
 };
 
 // The networks this business is connected to, at a glance.
@@ -45,7 +46,7 @@ export function ConnectedApps({ apps }: { apps: AppStatus[] }) {
                   href={app.connectHref}
                   className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-brand px-2.5 py-1.5 text-xs font-semibold text-brand-foreground hover:bg-brand-hover"
                 >
-                  <Plus className="size-3.5" /> Conectar
+                  <Plus className="size-3.5" /> {app.connectLabel ?? "Conectar"}
                 </Link>
               ) : (
                 <span className="inline-flex shrink-0 items-center gap-1 text-xs text-faint">

@@ -211,13 +211,13 @@ export default async function IdeasPage({
           <EmptyState
             icon={Brain}
             title={
-              connection
+              connection?.pages.length
                 ? "Todavía no hay suficientes datos para detectar oportunidades"
                 : "Conecta Facebook/Instagram para detectar oportunidades reales"
             }
             description="Solo mostramos oportunidades basadas en tus datos reales, nunca cifras de ejemplo."
             action={
-              !connection ? (
+              !connection?.pages.length ? (
                 <LinkButton href={`/business/${id}/connections`} size="sm">
                   Ir a Conexiones
                 </LinkButton>

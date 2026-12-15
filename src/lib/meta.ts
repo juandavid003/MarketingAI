@@ -120,6 +120,7 @@ export async function fetchPages(accessToken: string): Promise<MetaPage[]> {
   const json = await graphGet<{ data: MetaPage[] }>("/me/accounts", {
     access_token: accessToken,
     fields: "id,name,access_token,instagram_business_account{id,username}",
+    limit: "100",
   });
   return json.data;
 }

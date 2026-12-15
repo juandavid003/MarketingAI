@@ -5,14 +5,15 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { audit } from "@/lib/audit";
-import { encryptSecret, decryptSecret, encryptToken, decryptToken } from "@/lib/crypto";
+import { encryptSecret, decryptSecret, decryptToken } from "@/lib/crypto";
 import { generateCampaign, generateStoryboard, generateImagePrompt, type GeneratedCampaign } from "@/lib/ai";
 import { businessClaude } from "@/lib/claude";
 import { resolveClaudeModel } from "@/lib/aiUsage";
 import { CLAUDE_AUTO, CLAUDE_CHOICES } from "@/lib/aiCatalog";
 import { generateHiggsfieldImage } from "@/lib/higgsfieldImage";
 import { campaignLearnings } from "@/lib/growthMemory";
-import { fetchPages, publishPagePhoto } from "@/lib/meta";
+import { fetchPages, publishPagePhoto, type MetaPage } from "@/lib/meta";
+import { pageData, pagesUsedElsewhere, syncLinkedPage } from "@/lib/metaPages";
 import { toAiBusiness } from "@/lib/businessContext";
 import { generatePlaceholderImage } from "@/lib/placeholderImage";
 import { checkAnthropicKey } from "@/lib/keyCheck";
@@ -30,23 +31,65 @@ export async function refreshPages(businessId: string) {
   const connection = await prisma.socialConnection.findUnique({ where: { businessId } });
   if (!connection) return;
 
-  const pages = await fetchPages(decryptToken(connection.accessToken));
-
-  await prisma.$transaction([
-    prisma.socialPage.deleteMany({ where: { connectionId: connection.id } }),
-    prisma.socialPage.createMany({
-      data: pages.map((page) => ({
-        connectionId: connection.id,
-        facebookPageId: page.id,
-        name: page.name,
-        pageAccessToken: encryptToken(page.access_token),
-        instagramAccountId: page.instagram_business_account?.id,
-        instagramUsername: page.instagram_business_account?.username,
-      })),
-    }),
-  ]);
+  let pages: MetaPage[];
+  try {
+    pages = await fetchPages(decryptToken(connection.accessToken));
+  } catch (err) {
+    connectionsError(businessId, err instanceof Error ? err.message : "No se pudieron leer tus páginas.");
+  }
+  await syncLinkedPage(connection.id, pages);
 
   revalidatePath(`/business/${businessId}`, "layout");
+}
+
+function connectionsError(businessId: string, message: string): never {
+  redirect(`/business/${businessId}/connections?meta_error=${encodeURIComponent(message)}`);
+}
+
+// The owner picks which of their pages belongs to this business. From then on
+// it's the only one the business can read or publish on (lib/metaPages.ts).
+export async function linkMetaPage(businessId: string, formData: FormData) {
+  const { user, business } = await requireBusinessAccess(businessId, "manage_connections");
+  const pageId = String(formData.get("pageId") ?? "");
+  const connection = await prisma.socialConnection.findUnique({ where: { businessId }, include: { pages: true } });
+  if (!connection) connectionsError(businessId, "Primero conecta tu cuenta de Meta.");
+
+  // Asked to Meta again rather than trusting the form: the page must be one
+  // this account administers.
+  let pages: MetaPage[];
+  try {
+    pages = await fetchPages(decryptToken(connection.accessToken));
+  } catch (err) {
+    connectionsError(businessId, err instanceof Error ? err.message : "No se pudieron leer tus páginas.");
+  }
+  const page = pages.find((p) => p.id === pageId);
+  if (!page) connectionsError(businessId, "Elige una de tus páginas.");
+  const usedBy = (await pagesUsedElsewhere(business.userId, businessId)).get(page.id);
+  if (usedBy) connectionsError(businessId, `La página ${page.name} ya es la de ${usedBy}. Cámbiala o desconéctala allí primero.`);
+
+  const previous = connection.pages[0];
+  if (previous?.facebookPageId === page.id) {
+    await syncLinkedPage(connection.id, pages);
+  } else {
+    // A new row, never an update of the old one: posts scheduled for the
+    // previous page must not go out on this one.
+    await prisma.$transaction([
+      prisma.publishJob.updateMany({
+        where: { businessId, status: "scheduled", target: { in: ["facebook_page", "instagram_reels"] } },
+        data: {
+          status: "failed",
+          nextAttemptAt: null,
+          lastError: "Cambiaste la página de este negocio. Descarta esta publicación y prográmala de nuevo.",
+        },
+      }),
+      prisma.socialPage.deleteMany({ where: { connectionId: connection.id } }),
+      prisma.socialPage.create({ data: { connectionId: connection.id, ...pageData(page) } }),
+    ]);
+    await audit({ action: "meta.page_linked", actor: user, businessId, details: { page: page.name } });
+  }
+
+  revalidatePath(`/business/${businessId}`, "layout");
+  redirect(`/business/${businessId}/connections?linked=1`);
 }
 
 export type AiSettingsState = {

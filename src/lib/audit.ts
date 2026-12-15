@@ -22,6 +22,7 @@ export type AuditAction =
   | "video_ai.cleared"
   | "meta.connected"
   | "meta.disconnected"
+  | "meta.page_linked"
   | "tiktok.connected"
   | "tiktok.disconnected"
   | "youtube.connected"
@@ -114,6 +115,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "gemini_key.cleared": "Quitó la key de Gemini",
   "meta.connected": "Conectó Facebook/Instagram",
   "meta.disconnected": "Desconectó Facebook/Instagram",
+  "meta.page_linked": "Eligió la página de Facebook/Instagram",
   "tiktok.connected": "Conectó TikTok",
   "tiktok.disconnected": "Desconectó TikTok",
   "youtube.connected": "Conectó YouTube",

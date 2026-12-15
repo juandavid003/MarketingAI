@@ -11,6 +11,7 @@ import {
   fetchMe,
   fetchPages,
 } from "@/lib/meta";
+import { syncLinkedPage } from "@/lib/metaPages";
 
 const STATE_COOKIE = "meta_oauth_state";
 
@@ -60,42 +61,20 @@ export async function GET(request: NextRequest) {
       ? new Date(Date.now() + longLived.expires_in * 1000)
       : null;
 
-    await prisma.socialConnection.upsert({
+    const data = {
+      accessToken: encryptToken(longLived.access_token),
+      tokenExpiresAt: expiresAt,
+      metaUserId: me.id,
+      metaUserName: me.name,
+    };
+    const connection = await prisma.socialConnection.upsert({
       where: { businessId },
-      create: {
-        businessId,
-        provider: "meta",
-        accessToken: encryptToken(longLived.access_token),
-        tokenExpiresAt: expiresAt,
-        metaUserId: me.id,
-        metaUserName: me.name,
-        pages: {
-          create: pages.map((page) => ({
-            facebookPageId: page.id,
-            name: page.name,
-            pageAccessToken: encryptToken(page.access_token),
-            instagramAccountId: page.instagram_business_account?.id,
-            instagramUsername: page.instagram_business_account?.username,
-          })),
-        },
-      },
-      update: {
-        accessToken: encryptToken(longLived.access_token),
-        tokenExpiresAt: expiresAt,
-        metaUserId: me.id,
-        metaUserName: me.name,
-        pages: {
-          deleteMany: {},
-          create: pages.map((page) => ({
-            facebookPageId: page.id,
-            name: page.name,
-            pageAccessToken: encryptToken(page.access_token),
-            instagramAccountId: page.instagram_business_account?.id,
-            instagramUsername: page.instagram_business_account?.username,
-          })),
-        },
-      },
+      create: { businessId, provider: "meta", ...data },
+      update: data,
     });
+    // Only renews the page already chosen for this business. A new connection
+    // has none: the owner picks it in Conexiones (lib/metaPages.ts).
+    await syncLinkedPage(connection.id, pages);
 
     await audit({
       action: "meta.connected",

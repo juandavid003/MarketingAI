@@ -98,19 +98,20 @@ export default async function PublishingPage({
     };
   });
   const automaticDestinations: PublishDestination[] = [
-    ...pages.map((p) => ({ value: `fb:${p.id}`, label: `Facebook · ${p.name}`, platform: "facebook" })),
+    ...pages.map((p) => ({ value: `fb:${p.id}`, label: `Facebook · ${p.name}`, platform: "facebook", account: p.name })),
     ...pages
       .filter((p) => p.instagramAccountId)
       .map((p) => ({
         value: `ig:${p.id}`,
         label: `Instagram Reels · @${p.instagramUsername}${IG_PUBLISH_ENABLED ? "" : " (pendiente de aprobación de Meta)"}`,
         platform: "instagram",
+        account: `@${p.instagramUsername}`,
         disabled: !IG_PUBLISH_ENABLED,
       })),
     ...accounts.map((a) =>
       a.provider === "tiktok"
-        ? { value: `tt:${a.id}`, label: `TikTok · ${a.handle ? `@${a.handle}` : a.displayName}`, platform: "tiktok" }
-        : { value: `yt:${a.id}`, label: `YouTube Shorts · ${a.displayName}`, platform: "youtube" }
+        ? { value: `tt:${a.id}`, label: `TikTok · ${a.handle ? `@${a.handle}` : a.displayName}`, platform: "tiktok", account: a.handle ? `@${a.handle}` : a.displayName }
+        : { value: `yt:${a.id}`, label: `YouTube Shorts · ${a.displayName}`, platform: "youtube", account: a.displayName }
     ),
   ];
   const manualDestinations: PublishDestination[] = MANUAL_PLATFORMS.map((p) => ({
@@ -171,6 +172,7 @@ export default async function PublishingPage({
           <>
             <PublishForm
               action={schedulePublication.bind(null, id)}
+              businessName={business.name}
               assets={publishAssets}
               destinations={[...automaticDestinations, ...manualDestinations]}
               automatic={automaticDestinations.length}
@@ -182,7 +184,7 @@ export default async function PublishingPage({
             />
             {pages.length === 0 && (
               <p className="mt-3 text-xs text-muted">
-                Para publicar automáticamente, conecta Facebook e Instagram en{" "}
+                Para publicar automáticamente, conecta Facebook e Instagram y elige la página de {business.name} en{" "}
                 <Link href={`/business/${id}/connections`} className="text-brand hover:underline">
                   Conexiones
                 </Link>

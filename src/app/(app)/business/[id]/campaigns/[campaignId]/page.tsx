@@ -27,7 +27,6 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Select } from "@/components/ui/Field";
 import { Notice } from "@/components/ui/Notice";
 
 export default async function CampaignPage({
@@ -267,15 +266,9 @@ export default async function CampaignPage({
                           action={publishCampaignImage.bind(null, id, campaignId, i)}
                           className="flex flex-wrap items-center gap-2"
                         >
-                          <Select name="pageId" required className="w-auto">
-                            {pages.map((page) => (
-                              <option key={page.id} value={page.facebookPageId}>
-                                {page.name}
-                              </option>
-                            ))}
-                          </Select>
+                          <input type="hidden" name="pageId" value={pages[0].facebookPageId} />
                           <Button type="submit" size="sm">
-                            Publicar en Facebook
+                            Publicar en Facebook · {pages[0].name}
                           </Button>
                         </form>
                       ) : (

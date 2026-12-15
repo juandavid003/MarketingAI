@@ -534,18 +534,19 @@ model MetaAdAccount {
   createdAt    DateTime         @default(now())
 }
 
+// The one Facebook page (and its Instagram) this business publishes on, chosen
+// by the owner in Conexiones. At most one per connection; the account's other
+// pages are never stored (lib/metaPages.ts).
 model SocialPage {
   id                 String           @id @default(cuid())
   connection         SocialConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
-  connectionId       String
+  connectionId       String           @unique
   facebookPageId     String
   name               String
   pageAccessToken    String
   instagramAccountId String?
   instagramUsername  String?
   createdAt          DateTime         @default(now())
-
-  @@unique([connectionId, facebookPageId])
 }
 
 model User {

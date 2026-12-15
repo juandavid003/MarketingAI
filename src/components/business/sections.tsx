@@ -9,8 +9,6 @@ import { Badge } from "@/components/ui/Badge";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { Select, Textarea } from "@/components/ui/Field";
 import {
-  disconnectMeta,
-  refreshPages,
   createCampaign,
 } from "@/app/(app)/business/[id]/actions";
 import { createPieceFromBrief } from "@/app/(app)/business/[id]/content-actions";
@@ -81,76 +79,6 @@ export function AiSettingsCard({ businessId, configured }: { businessId: string;
       <LinkButton href={`/business/${businessId}/settings`} variant="secondary" size="sm" className="shrink-0">
         {configured ? "IA y consumo" : "Configurar"}
       </LinkButton>
-    </Card>
-  );
-}
-
-export function ConnectionCard({
-  business,
-}: {
-  business: {
-    id: string;
-    socialConnection: {
-      metaUserName: string;
-      pages: { id: string; name: string; instagramUsername: string | null }[];
-    } | null;
-  };
-}) {
-  if (!business.socialConnection) {
-    return (
-      <Card className="flex items-center justify-between gap-4">
-        <div>
-          <p className="font-medium">Conecta Facebook e Instagram</p>
-          <p className="mt-1 text-sm text-muted">
-            Necesario para que la IA empiece a analizar tus datos reales.
-          </p>
-        </div>
-        <LinkButton href={`/api/auth/meta/start?businessId=${business.id}`} size="sm" className="shrink-0">
-          Conectar
-        </LinkButton>
-      </Card>
-    );
-  }
-
-  const { pages, metaUserName } = business.socialConnection;
-
-  return (
-    <Card>
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="flex items-center gap-1.5 font-medium">
-            <CheckCircle2 className="size-4 text-green-600 dark:text-green-400" />
-            Conectado como {metaUserName}
-          </p>
-          <p className="mt-1 text-sm text-muted">
-            {pages.length === 0
-              ? "No encontramos páginas de Facebook administradas por esta cuenta."
-              : `${pages.length} página(s) conectada(s).`}
-          </p>
-        </div>
-        <div className="flex shrink-0 gap-2">
-          <form action={refreshPages.bind(null, business.id)}>
-            <Button type="submit" variant="secondary" size="sm">
-              Actualizar
-            </Button>
-          </form>
-          <form action={disconnectMeta.bind(null, business.id)}>
-            <Button type="submit" variant="secondary" size="sm">
-              Desconectar
-            </Button>
-          </form>
-        </div>
-      </div>
-      {pages.length > 0 && (
-        <ul className="mt-4 space-y-1">
-          {pages.map((page) => (
-            <li key={page.id} className="text-sm">
-              {page.name}
-              {page.instagramUsername && <span className="text-muted"> · @{page.instagramUsername}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
     </Card>
   );
 }

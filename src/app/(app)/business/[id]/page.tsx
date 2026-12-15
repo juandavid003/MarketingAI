@@ -40,7 +40,7 @@ export default async function BusinessOverviewPage({
   const since30 = daysAgo(30);
   const [products, connection, counts, upcoming, leads30, clicks30, recentCampaigns, funnels, usage] = await Promise.all([
     prisma.product.findMany({ where: { businessId: id } }),
-    prisma.socialConnection.findUnique({ where: { businessId: id }, select: { id: true } }),
+    prisma.socialPage.findFirst({ where: { connection: { businessId: id } }, select: { id: true } }),
     Promise.all([
       prisma.campaign.count({ where: { businessId: id } }),
       prisma.contentPiece.count({ where: { businessId: id } }),

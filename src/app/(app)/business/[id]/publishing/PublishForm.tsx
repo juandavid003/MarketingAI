@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Sparkles, Wand2, Check } from "lucide-react";
 import { Select, Textarea, Label, Input } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
+import { NetworkIcon, type Network } from "@/components/NetworkIcon";
 import { WhenField } from "./WhenField";
 
 export type PublishVersion = { id: string; label: string };
@@ -16,7 +17,7 @@ export type PublishAsset = {
   // format of this video for that network.
   copy: Record<string, { text: string; title: string; source: "claude" | "auto"; bestVersionId: string | null }>;
 };
-export type PublishDestination = { value: string; label: string; platform: string; disabled?: boolean };
+export type PublishDestination = { value: string; label: string; platform: string; disabled?: boolean; account?: string };
 
 const LIMITS: Record<string, number> = { instagram: 2200, facebook: 5000, tiktok: 2200, youtube: 5000, other: 2200 };
 const NAMES: Record<string, string> = {
@@ -31,6 +32,7 @@ const NAMES: Record<string, string> = {
 // network on their own — no AI call, no cost. The owner can still edit.
 export function PublishForm({
   action,
+  businessName,
   assets,
   destinations,
   automatic,
@@ -41,6 +43,7 @@ export function PublishForm({
   planItemId,
 }: {
   action: (formData: FormData) => void | Promise<void>;
+  businessName: string;
   assets: PublishAsset[];
   destinations: PublishDestination[]; // automatic first, then manual
   automatic: number; // how many of `destinations` are automatic
@@ -57,7 +60,8 @@ export function PublishForm({
   const [formatNote, setFormatNote] = useState<string | null>(null);
 
   const asset = assets.find((a) => a.versions.some((v) => v.id === versionId)) ?? null;
-  const platform = destinations.find((d) => d.value === destination)?.platform ?? null;
+  const chosen = destinations.find((d) => d.value === destination) ?? null;
+  const platform = chosen?.platform ?? null;
   const adapted = asset && platform ? asset.copy[platform] : null;
   const limit = LIMITS[platform ?? "other"];
 
@@ -144,6 +148,16 @@ export function PublishForm({
           </Select>
         </div>
       </div>
+
+      {chosen?.account && (
+        <div className="flex items-center gap-3 rounded-xl border border-green-600/25 bg-green-500/5 p-3">
+          <NetworkIcon network={chosen.platform as Network} className="size-9" />
+          <p className="min-w-0">
+            <span className="block text-xs text-muted">Se publicará en la cuenta de {businessName}</span>
+            <span className="block truncate font-semibold">{chosen.account}</span>
+          </p>
+        </div>
+      )}
 
       {formatNote && (
         <p className="flex items-center gap-1.5 text-xs text-muted">

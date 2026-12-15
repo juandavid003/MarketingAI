@@ -232,13 +232,13 @@ export default async function ResultsPage({
           </>
         ) : (
           <p className="text-sm text-muted">
-            {connection ? "Tus páginas conectadas no tienen actividad reciente." : "Conecta Facebook e Instagram en "}
-            {!connection && (
+            {connection?.pages.length ? "Tu página conectada no tiene actividad reciente." : "Conecta Facebook e Instagram en "}
+            {!connection?.pages.length && (
               <Link href={`/business/${id}/connections`} className="text-brand hover:underline">
                 Conexiones
               </Link>
             )}
-            {!connection && " para ver la actividad de tus páginas."}
+            {!connection?.pages.length && " para ver la actividad de tus páginas."}
           </p>
         )}
       </Section>
