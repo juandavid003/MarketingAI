@@ -100,7 +100,43 @@ export function adLibraryWebUrl(searchTerm: string, countryCode: string): string
   url.searchParams.set("country", countryCode);
   url.searchParams.set("q", searchTerm);
   url.searchParams.set("search_type", "keyword_unordered");
+  sortByImpressions(url);
   return url.toString();
+}
+
+// Same public page showing only one advertiser's active ads. ad_type is "all":
+// the "political and issue ads" category leaves commercial ads out.
+export function adLibraryPageUrl(pageId: string, countryCode: string): string {
+  const url = new URL("https://www.facebook.com/ads/library/");
+  url.searchParams.set("active_status", "active");
+  url.searchParams.set("ad_type", "all");
+  url.searchParams.set("country", countryCode);
+  url.searchParams.set("is_targeted_country", "false");
+  url.searchParams.set("media_type", "all");
+  url.searchParams.set("search_type", "page");
+  url.searchParams.set("view_all_page_id", pageId);
+  sortByImpressions(url);
+  return url.toString();
+}
+
+function sortByImpressions(url: URL) {
+  url.searchParams.set("sort_data[mode]", "total_impressions");
+  url.searchParams.set("sort_data[direction]", "desc");
+}
+
+// The advertiser id from what the owner pastes: the Ad Library link after
+// choosing the advertiser, or the bare id.
+export function parseAdLibraryPageId(raw: string): string | null {
+  const value = raw.trim();
+  if (/^\d{5,20}$/.test(value)) return value;
+  try {
+    const url = new URL(value);
+    if (!/(^|\.)facebook\.com$/.test(url.hostname)) return null;
+    const id = url.searchParams.get("view_all_page_id") ?? "";
+    return /^\d{5,20}$/.test(id) ? id : null;
+  } catch {
+    return null;
+  }
 }
 
 // Thrown when the app hasn't been granted Ad Library API access yet (needs

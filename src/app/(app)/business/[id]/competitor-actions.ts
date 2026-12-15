@@ -8,7 +8,8 @@ import { decryptToken } from "@/lib/crypto";
 import { businessClaude } from "@/lib/claude";
 import { toAiBusiness } from "@/lib/businessContext";
 import { generateCompetitorIdeas, type CompetitorPostInput } from "@/lib/contentAi";
-import { interactions } from "@/lib/competitorStats";
+import { AD_MEDIA_TYPE, interactions } from "@/lib/competitorStats";
+import { parseAdLibraryPageId } from "@/lib/adLibrary";
 import {
   discoverInstagramAccount,
   normalizeInstagramUsername,
@@ -193,6 +194,49 @@ export async function addManualPost(businessId: string, competitorId: string, fo
   back(businessId);
 }
 
+// The advertiser in Meta's Ad Library, from the link the owner pastes (empty
+// = forget it). We only link there; its ads are never scraped.
+export async function saveAdLibraryPage(businessId: string, competitorId: string, formData: FormData) {
+  await requireBusinessAccess(businessId);
+  await ownCompetitor(businessId, competitorId);
+  const raw = text(formData, "adLibraryLink");
+  const adLibraryPageId = raw ? parseAdLibraryPageId(raw) : null;
+  if (raw && !adLibraryPageId) {
+    back(businessId, {
+      error: "Ese enlace no es el de un anunciante. En la Biblioteca, elige al anunciante en la lista y copia el enlace que queda en el navegador (contiene view_all_page_id).",
+    });
+  }
+  await prisma.competitor.update({ where: { id: competitorId }, data: { adLibraryPageId } });
+  back(businessId);
+}
+
+// An ad the owner saw in the Ad Library and wants Claude to take into account.
+export async function addCompetitorAd(businessId: string, competitorId: string, formData: FormData) {
+  await requireBusinessAccess(businessId);
+  await ownCompetitor(businessId, competitorId);
+  const caption = text(formData, "caption");
+  const permalink = text(formData, "permalink");
+  const since = text(formData, "since");
+  if (!caption) back(businessId, { error: "Pega el texto del anuncio." });
+  if (permalink && !/^https?:\/\//i.test(permalink)) {
+    back(businessId, { error: "El enlace debe empezar con http:// o https://" });
+  }
+  // Noon UTC: the same calendar day in all of the Americas and Europe.
+  const postedAt = /^\d{4}-\d{2}-\d{2}$/.test(since) ? new Date(`${since}T12:00:00Z`) : null;
+  await prisma.competitorPost.create({
+    data: {
+      competitorId,
+      source: "manual",
+      mediaType: AD_MEDIA_TYPE,
+      caption,
+      notes: text(formData, "notes") || null,
+      permalink: permalink || null,
+      postedAt: postedAt && !Number.isNaN(postedAt.getTime()) ? postedAt : null,
+    },
+  });
+  back(businessId);
+}
+
 export async function removeManualPost(businessId: string, postId: string) {
   await requireBusinessAccess(businessId);
   await prisma.competitorPost.deleteMany({
@@ -210,8 +254,9 @@ export async function generateIdeasFromCompetitors(businessId: string) {
   const ai = businessClaude(business);
   if (!ai) back(businessId, { error: "Configura tu proveedor de IA para generar ideas." });
 
-  // Best-performing first; manual posts without metrics go after.
-  const posts: (CompetitorPostInput & { score: number })[] = business.competitors
+  // Saved ads first (at most 10, newest saved), then posts by performance;
+  // manual posts without metrics go last.
+  const ranked: (CompetitorPostInput & { score: number; savedAt: number })[] = business.competitors
     .flatMap((c) =>
       c.posts.map((p) => ({
         id: p.id,
@@ -224,14 +269,17 @@ export async function generateIdeasFromCompetitors(businessId: string) {
         postedAt: p.postedAt,
         notes: p.notes,
         score: interactions(p) ?? -1,
+        savedAt: p.createdAt.getTime(),
       }))
     )
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 30);
+    .sort((a, b) => b.score - a.score);
+  const isAd = (p: CompetitorPostInput) => p.mediaType === AD_MEDIA_TYPE;
+  const ads = ranked.filter(isAd).sort((a, b) => b.savedAt - a.savedAt).slice(0, 10);
+  const posts = [...ads, ...ranked.filter((p) => !isAd(p))].slice(0, 30);
 
   if (posts.length < 2) {
     back(businessId, {
-      error: "Necesitamos al menos 2 publicaciones de la competencia (de Instagram o registradas a mano) para proponer ideas con fundamento.",
+      error: "Necesitamos al menos 2 publicaciones de la competencia o anuncios (de Instagram o registrados a mano) para proponer ideas con fundamento.",
     });
   }
 

@@ -231,7 +231,11 @@ function buildIdeasPrompt(business: AiBusinessContext, posts: CompetitorPostInpu
   const lines = posts
     .map((p, i) => {
       const when = p.postedAt ? p.postedAt.toISOString().slice(0, 10) : "fecha desconocida";
-      return `[P${i + 1}] ${p.competitor} · ${p.mediaType ?? "formato desconocido"} · ${when} · ${describeMetrics(p)}
+      const facts =
+        p.mediaType === "AD"
+          ? `ANUNCIO PAGADO activo en Meta · en circulación desde: ${when} · sin métricas públicas`
+          : `${p.mediaType ?? "formato desconocido"} · ${when} · ${describeMetrics(p)}`;
+      return `[P${i + 1}] ${p.competitor} · ${facts}
 Texto: "${p.caption.slice(0, 600) || "(sin texto)"}"${p.notes ? `\nNota del dueño: ${p.notes}` : ""}`;
     })
     .join("\n\n");
@@ -240,7 +244,7 @@ Texto: "${p.caption.slice(0, 600) || "(sin texto)"}"${p.notes ? `\nNota del due�
 
 ${formatBusinessContext(business)}
 
-Publicaciones de la competencia (ordenadas de mayor a menor interacción):
+Publicaciones de la competencia (primero los anuncios pagados, si hay; luego de mayor a menor interacción). De los anuncios no conocemos resultados: que lleven mucho tiempo en circulación solo sugiere que les funcionan, no lo afirmes como un hecho:
 ${lines}
 
 ${languageInstruction(business)}

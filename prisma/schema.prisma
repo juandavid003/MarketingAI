@@ -119,6 +119,9 @@ model Competitor {
   mediaCount        Int?
   lastSyncedAt      DateTime?
   syncError         String?
+  // Advertiser id in Meta's Ad Library (view_all_page_id), from a link the
+  // owner pastes: opens only this competitor's ads.
+  adLibraryPageId   String?
 
   posts CompetitorPost[]
 }
@@ -135,7 +138,7 @@ model CompetitorPost {
   externalId    String? // Instagram media id
   permalink     String?
   caption       String?
-  mediaType     String? // VIDEO | IMAGE | CAROUSEL_ALBUM | REELS ...
+  mediaType     String? // VIDEO | IMAGE | CAROUSEL_ALBUM | REELS ... | AD (manual; postedAt = running since)
   likeCount     Int?
   commentsCount Int?
   postedAt      DateTime?

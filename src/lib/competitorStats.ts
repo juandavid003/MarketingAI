@@ -16,7 +16,11 @@ export const FORMAT_LABEL: Record<string, string> = {
   VIDEO: "Video",
   IMAGE: "Imagen",
   CAROUSEL_ALBUM: "Carrusel",
+  AD: "Anuncio",
 };
+
+// An ad the owner saved from the Ad Library (Meta gives no metrics for it).
+export const AD_MEDIA_TYPE = "AD";
 
 export function formatLabel(mediaType: string | null): string {
   return mediaType ? (FORMAT_LABEL[mediaType] ?? mediaType) : "Sin formato";
@@ -37,7 +41,9 @@ export type CompetitorStats = {
   top: StatPost[];
 };
 
-export function competitorStats(posts: StatPost[], followersCount: number | null): CompetitorStats {
+export function competitorStats(all: StatPost[], followersCount: number | null): CompetitorStats {
+  // Ads aren't organic posts: they would distort frequency and engagement.
+  const posts = all.filter((p) => p.mediaType !== AD_MEDIA_TYPE);
   const dated = posts
     .map((p) => p.postedAt?.getTime())
     .filter((t): t is number => typeof t === "number")
