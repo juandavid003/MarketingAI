@@ -35,6 +35,9 @@ services:
       STORAGE_DIR: /data/storage
       BETTER_AUTH_URL: https://${APP_DOMAIN}
       META_REDIRECT_URI: https://${APP_DOMAIN}/api/auth/meta/callback
+      # Instagram Business Discovery (competitors). Enabled for the app in Meta on
+      # 2026-12-17; set it to false in .env if the Meta login dialog rejects it.
+      META_REQUEST_IG_INSIGHTS: ${META_REQUEST_IG_INSIGHTS:-true}
     volumes:
       - appdata:/data
     depends_on:
