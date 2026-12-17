@@ -20,6 +20,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Notice } from "@/components/ui/Notice";
 import { FormField, Input, Textarea } from "@/components/ui/Field";
 import { formatDate, formatUsd, getBillingSettings, subscriptionStatus } from "@/lib/billing";
@@ -299,9 +300,9 @@ export default async function BillingPage({
               </p>
               {payphoneConfigured() ? (
                 <form action={startPayphonePayment.bind(null, id)} className="mt-4">
-                  <Button type="submit" size="lg" className="w-full">
+                  <SubmitButton size="lg" className="w-full" pendingLabel="Abriendo PayPhone…">
                     Pagar {price} con PayPhone
-                  </Button>
+                  </SubmitButton>
                 </form>
               ) : (
                 <p className="mt-4 rounded-lg bg-surface-2 px-3 py-2 text-sm text-muted">
