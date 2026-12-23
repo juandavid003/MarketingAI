@@ -6,12 +6,12 @@ import { VideoStage } from "@/app/(marketing)/landing/VideoStage";
 const render = (video: Parameters<typeof VideoStage>[0]["video"]) => renderToStaticMarkup(createElement(VideoStage, { video }));
 
 describe("the landing's explainer video", () => {
-  it("without a video, the tour goes first and the place is announced", () => {
+  it("without a video, the place is kept and points to the walkthrough", () => {
     const html = render(null);
-    expect(html).toContain("Video (muy pronto)");
-    expect(html).toContain("Aprende tu negocio");
+    expect(html).toContain("llega muy pronto");
+    expect(html).toContain('href="#como-funciona"');
   });
-  it("YouTube: shows first, and loads nothing from YouTube before the click", () => {
+  it("YouTube: loads nothing from YouTube before the click", () => {
     const html = render({ kind: "youtube", id: "19g66ezsKAg" });
     expect(html).toContain("Mira cómo funciona");
     expect(html).not.toContain("youtube-nocookie.com");

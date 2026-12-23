@@ -31,7 +31,9 @@ export function PricingPanel({ plan, href, signedIn }: { plan: { priceCents: num
   return (
     <div className="brand-gradient grid gap-8 rounded-3xl p-5 text-white shadow-lg sm:p-10 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
       <div className="flex flex-col justify-between gap-10">
-        <h2 className="display text-4xl text-balance sm:text-5xl">Tu marketing de contenido, organizado y funcionando</h2>
+        <h2 className="text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
+          Por ${price} al mes tienes tu marketing de contenido organizado y funcionando
+        </h2>
 
         <div aria-live="polite" className="grid items-center gap-3 text-center sm:grid-cols-[1fr_auto_1fr]">
           <Sum big={`$${total}`} small={extra > 0 ? `$${price} del plan + $${extra} en recargas` : "al mes, todo incluido"} />
@@ -57,11 +59,11 @@ export function PricingPanel({ plan, href, signedIn }: { plan: { priceCents: num
 
       <div className="rounded-2xl bg-surface p-5 text-foreground sm:p-7">
         <p className="flex items-baseline gap-2">
-          <span className="display text-6xl">${price}</span>
+          <span className="text-6xl font-extrabold tracking-tight">${price}</span>
           <span className="text-muted">al mes, por negocio</span>
         </p>
 
-        <div className="mt-5 border-t-2 border-foreground">
+        <div className="mt-5 border-t border-border-strong">
           {INCLUDED.map(([t, d], i) => (
             <details key={t} name="incluye" open={i === 0} className="group border-b border-border">
               <summary className="flex cursor-pointer list-none items-center gap-3 py-3 font-semibold transition-colors hover:text-brand">

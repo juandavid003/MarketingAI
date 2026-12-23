@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { impact, orderFor, parseLandingVideo, previewFor, visitsFromBudget } from "@/lib/landing";
+import { orderFor, parseLandingVideo } from "@/lib/landing";
 import { CREDIT_PACKS } from "@/lib/plan";
 
 const PLAN = { priceCents: 14_900, creditsUsd: 40 };
@@ -17,29 +17,6 @@ describe("price for the videos wanted", () => {
       expect(o.videos).toBeGreaterThanOrEqual(v);
       expect(o.totalCents).toBe(14_900 + o.packs.reduce((s, p) => s + p.pack.priceCents * p.count, 0));
     }
-  });
-});
-
-describe("impact calculator", () => {
-  it("follows the visitor's numbers", () => {
-    const r = impact({ visits: 3000, contactPct: 4, closePct: 25, ticket: 35, liftPct: 20 }, 149);
-    expect(r.salesNow).toBeCloseTo(30);
-    expect(r.extraRevenue).toBeCloseTo(210);
-    expect(r.net).toBeCloseTo(61);
-    expect(r.breakEvenSales).toBe(5);
-  });
-  it("says so when the plan doesn't pay", () => {
-    expect(impact({ visits: 200, contactPct: 1, closePct: 5, ticket: 5, liftPct: 0 }, 149).net).toBe(-149);
-    expect(visitsFromBudget(300, 0.1)).toBe(3000);
-    expect(visitsFromBudget(300, 0)).toBe(0);
-  });
-});
-
-describe("hero preview", () => {
-  it("uses what was typed, trimmed; never empty", () => {
-    expect(previewFor("  hamburguesas  ", "vender").scenes).toContain("Hamburguesas");
-    expect(previewFor("   ", "visitar").scenes).toContain("Tu producto");
-    expect(previewFor("x".repeat(200), "reservar").scenes[1].length).toBe(40);
   });
 });
 

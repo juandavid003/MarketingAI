@@ -3,7 +3,7 @@
 import { useId, useRef, useSyncExternalStore } from "react";
 import { cn } from "@/components/ui/cn";
 
-// Shared controls of the landing page: tabs, single choice and slider, all
+// Shared controls of the landing page: tabs and slider, both
 // usable with the keyboard and announced to screen readers.
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
@@ -89,39 +89,6 @@ export const panelProps = (base: string, value: string) => ({
   "aria-labelledby": `${base}-tab-${value}`,
   tabIndex: 0,
 });
-
-// One choice out of a few: native radios, so the arrows work on their own.
-export function Choice<T extends string>({
-  label,
-  options,
-  value,
-  onChange,
-  className,
-}: {
-  label: string;
-  options: { id: T; label: string }[];
-  value: T;
-  onChange: (id: T) => void;
-  className?: string;
-}) {
-  const name = useId();
-  return (
-    <fieldset className={className}>
-      <legend className="mb-2 text-sm font-semibold">{label}</legend>
-      <div className="flex flex-wrap gap-2">
-        {options.map((o) => (
-          <label
-            key={o.id}
-            className="press cursor-pointer rounded-lg border-2 border-border-strong bg-surface px-3.5 py-2 text-sm font-semibold select-none hover:border-foreground has-checked:border-foreground has-checked:bg-foreground has-checked:text-background has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand"
-          >
-            <input type="radio" name={name} value={o.id} checked={o.id === value} onChange={() => onChange(o.id)} className="sr-only" />
-            {o.label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
 
 export function Slider({
   label,

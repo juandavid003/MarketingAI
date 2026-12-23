@@ -137,6 +137,10 @@ html {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
 }
+@keyframes mai-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
 @keyframes mai-pop {
   0% { opacity: 0; transform: translateY(8px) scale(0.96); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -155,6 +159,7 @@ html {
 }
 
 .animate-float { animation: mai-float 6s ease-in-out infinite; }
+.animate-marquee { animation: mai-marquee 32s linear infinite; }
 .animate-pop { animation: mai-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .animate-grow-y { transform-origin: bottom; animation: mai-grow-y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .animate-grow-x { transform-origin: left; animation: mai-grow-x linear both; }
@@ -164,13 +169,19 @@ html {
   animation: mai-shimmer 2.2s linear infinite;
 }
 
-/* Landing page: headline face, pressable controls, sliders, folds. */
-.display {
-  font-family: var(--font-display), var(--font-manrope), sans-serif;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.02;
+/* Scroll reveal (components/Reveal.tsx adds .is-visible). */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--reveal-delay, 0ms);
 }
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+/* Landing page: pressable controls, sliders and what moves with the scroll. */
 .press {
   transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.25s, opacity 0.2s,
     transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -218,39 +229,37 @@ html {
 .mai-range:active::-webkit-slider-thumb { transform: scale(0.94); }
 .mai-range:active::-moz-range-thumb { transform: scale(0.94); }
 
-.fold {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.fold[data-open="true"] { grid-template-rows: 1fr; }
-.fold > div { min-height: 0; overflow: hidden; }
-
-@keyframes mai-reel-word {
-  from { opacity: 0; transform: translateY(18px) scale(0.94); }
-}
-.reel-word { animation: mai-reel-word 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-/* The improvised post covers the frame, then slides away. */
-@keyframes mai-wipe {
-  0%, 35% { clip-path: inset(0); }
-}
-.wipe { animation: mai-wipe 1.5s cubic-bezier(0.6, 0, 0.2, 1); }
-
-/* How far down the page you are (browsers with scroll-driven animations). */
-.scroll-progress { display: none; }
-@supports (animation-timeline: scroll()) {
-  .scroll-progress {
-    display: block;
-    position: absolute;
-    inset: auto 0 -2px 0;
-    height: 2px;
-    background: var(--highlight);
-    transform-origin: left;
-    animation: mai-grow-x linear both;
-    animation-timeline: scroll();
-  }
+/* Steps pinned while the page advances (landing/ScrollStory.tsx). */
+.story-track { height: 420svh; }
+.story-pin { position: sticky; top: 57px; height: calc(100svh - 57px); }
+.story-line { transform: scaleY(var(--p, 0)); transform-origin: top; }
+.story-caption { grid-template-rows: 0fr; transition: grid-template-rows 0.4s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.story-caption.is-on { grid-template-rows: 1fr; }
+@media (max-height: 540px) {
+  .story-track { height: auto; }
+  .story-pin { position: static; height: auto; }
 }
 
+/* A worry gets crossed out and its answer comes in (landing/Worries.tsx). */
+.worry-text {
+  background: linear-gradient(currentColor, currentColor) 0 55% / 0% 3px no-repeat;
+  transition: background-size 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s;
+}
+.worry-fix { opacity: 0; transform: translateX(-16px); transition: opacity 0.5s 0.25s, transform 0.5s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.worry.is-solved .worry-text { background-size: 100% 3px; opacity: 0.75; }
+.worry.is-solved .worry-fix { opacity: 1; transform: none; }
+
+/* Tied to the scroll position where the browser can. */
+@keyframes mai-widen { from { transform: scale(0.8); } }
+@keyframes mai-drift { to { transform: translateY(var(--drift, -60px)); } }
+@supports (animation-timeline: view()) {
+  .widen { animation: mai-widen linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  .drift { animation: mai-drift linear both; animation-timeline: scroll(); animation-range: 0 700px; }
+}
+
+.mask-fade-x {
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
+}
 .bg-dots {
   background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 90%, transparent) 1px, transparent 1px);
   background-size: 22px 22px;
@@ -258,10 +267,11 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .animate-float, .shimmer, .animate-pop, .animate-grow-y, .animate-grow-x {
+  .animate-float, .animate-marquee, .shimmer, .animate-pop, .animate-grow-y, .animate-grow-x {
     animation: none !important;
   }
-  .reel-word, .wipe { animation: none !important; }
-  .fold, .press, .mai-range::-webkit-slider-thumb, .mai-range::-moz-range-thumb { transition: none; }
+  .widen, .drift { animation: none; }
+  .press, .worry-text, .worry-fix, .story-caption, .mai-range::-webkit-slider-thumb, .mai-range::-moz-range-thumb { transition: none; }
   .press:active { transform: none; }
+  .reveal { opacity: 1; transform: none; transition: none; }
 }
