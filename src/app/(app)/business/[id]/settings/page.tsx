@@ -15,6 +15,8 @@ import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { can } from "@/lib/access";
 import { decryptSecret } from "@/lib/crypto";
+import { creditBalance } from "@/lib/credits";
+import { CreditUsage } from "./CreditUsage";
 import { OwnerOnlyNotice } from "@/components/business/sections";
 import { clearAiSettings, saveAiSettings, saveClaudeModel, saveUsageCaps } from "../actions";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -50,7 +52,7 @@ import {
   type SceneForModel,
 } from "@/lib/aiCatalog";
 
-// Negocio → IA y consumo. The system runs on two AIs, each on the client's
+// Negocio → Consumo de IA. The system runs on two AIs, each on the client's
 // own account: Claude (strategy, copy, reviews) and Higgsfield (video scenes
 // and images). Here the owner connects both (one field each), picks the
 // models — always with a recommendation and its price — and sees what each
@@ -90,8 +92,13 @@ export default async function AiSettingsPage({
 
   const { role } = await requireBusinessAccess(id);
   if (!can(role, "manage_settings")) {
-    return <OwnerOnlyNotice title="IA y consumo" what="Las API keys de Claude y Higgsfield" />;
+    return <OwnerOnlyNotice title="Consumo de IA" what="El consumo de créditos" />;
   }
+
+  // Clients run on the platform's AI: only what their credits went to. The
+  // rest of this page (keys, models, caps) is for the platform owner's own
+  // businesses.
+  if ((await creditBalance(id)).metered) return <CreditUsage businessId={id} error={redirectError} />;
 
   const business = await prisma.business.findUnique({
     where: { id },

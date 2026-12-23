@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { ExternalLink, RefreshCw, Sparkles, Eye, Info, Lightbulb, Megaphone } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { aiAvailable } from "@/lib/credits";
 import { detectCountry, adLibraryWebUrl, adLibraryPageUrl, adLibraryCoverage } from "@/lib/adLibrary";
 import { AD_MEDIA_TYPE, competitorStats, formatLabel, interactions } from "@/lib/competitorStats";
 import { purposeLabel, type GeneratedCompetitorIdeas } from "@/lib/contentAi";
@@ -38,6 +39,7 @@ export default async function CompetitorsPage({
   const { id } = await params;
   const { error, ideas: ideasJustGenerated } = await searchParams;
   await requireBusinessAccess(id);
+  const aiConfigured = await aiAvailable(id);
 
   const business = await prisma.business.findUnique({
     where: { id },
@@ -317,7 +319,7 @@ export default async function CompetitorsPage({
             <Lightbulb className="size-5" /> Ideas de video basadas en tu competencia
           </h2>
           <form action={generateIdeasFromCompetitors.bind(null, id)}>
-            <Button type="submit" size="sm" disabled={totalPosts < 2 || !business.aiApiKeyEncrypted}>
+            <Button type="submit" size="sm" disabled={totalPosts < 2 || !aiConfigured}>
               <Sparkles className="size-3.5" /> {ideas ? "Generar ideas nuevas" : "Generar ideas"}
             </Button>
           </form>
@@ -326,7 +328,7 @@ export default async function CompetitorsPage({
           La IA analiza las publicaciones reales de arriba (hooks, temas, formatos, CTAs) y propone
           videos para tu negocio. Cada idea cita las publicaciones en las que se basa.
           {totalPosts < 2 && " Necesitas al menos 2 publicaciones o anuncios de la competencia."}
-          {!business.aiApiKeyEncrypted && " Configura tu proveedor de IA primero."}
+          {!aiConfigured && " Te quedaste sin créditos: recarga en Plan y créditos."}
         </p>
 
         {ideas && batch && (

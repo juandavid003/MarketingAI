@@ -7,6 +7,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { creditBalance, notEnoughCredits } from "@/lib/credits";
+import { typicalClaudeCost } from "@/lib/aiCatalog";
 import { audit } from "@/lib/audit";
 import { uploadBlockedReason } from "@/lib/usageServer";
 import { decryptToken } from "@/lib/crypto";
@@ -31,11 +33,10 @@ export async function uploadAndProcessVideo(
   _prevState: UploadVideoState,
   formData: FormData
 ): Promise<UploadVideoState> {
-  const { business } = await requireBusinessAccess(businessId);
+  await requireBusinessAccess(businessId);
 
-  if (!business.aiApiKeyEncrypted) {
-    return { error: "Agrega tu API key de Claude antes de editar video." };
-  }
+  const { metered, leftUsd } = await creditBalance(businessId);
+  if (metered && leftUsd <= 0) return { error: notEnoughCredits(typicalClaudeCost(null, "video_edit"), leftUsd) };
   // Claude can't hear audio: what is said, typed by the owner, becomes the
   // subtitles. Optional.
   const spokenText = String(formData.get("spokenText") ?? "").trim().slice(0, 5000) || null;
@@ -195,9 +196,9 @@ export async function startAiVideoEdit(
   const instructions = String(formData.get("instructions") ?? "").trim().slice(0, 1000) || null;
   const removeSilences = formData.get("removeSilences") === "on";
   if (!(platform in EDIT_PLATFORMS)) return { error: "Elige la red donde lo vas a publicar." };
-  if (!business.aiApiKeyEncrypted) {
-    return { error: "Falta tu API key de Claude. Agrégala en Negocio → IA y consumo." };
-  }
+  const cost = typicalClaudeCost(null, "video_edit");
+  const { metered, leftUsd } = await creditBalance(businessId);
+  if (metered && leftUsd < cost) return { error: notEnoughCredits(cost, leftUsd) };
 
   const asset = await prisma.videoAsset.findUnique({
     where: { id: videoAssetId },

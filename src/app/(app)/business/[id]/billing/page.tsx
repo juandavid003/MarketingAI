@@ -23,7 +23,10 @@ import { Button } from "@/components/ui/Button";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { Notice } from "@/components/ui/Notice";
 import { FormField, Input, Textarea } from "@/components/ui/Field";
-import { formatDate, formatUsd, getBillingSettings, subscriptionStatus } from "@/lib/billing";
+import { formatDate, formatUsd, getBillingSettings, paymentLabel, quoteItem, subscriptionStatus } from "@/lib/billing";
+import { creditBalance, platformAiReady } from "@/lib/credits";
+import { CREDIT_PACKS, formatCredits, planReels, reelsFor } from "@/lib/plan";
+import { LinkButton } from "@/components/ui/Button";
 import { payphoneConfigured } from "@/lib/payphone";
 import { reportTransfer, startPayphonePayment } from "../billing-actions";
 
@@ -46,8 +49,10 @@ const STATUS: Record<string, { label: string; tone: "success" | "warning" | "dan
   canceled: { label: "No completado", tone: "neutral" },
 };
 
-// The business's subscription: status, pay with PayPhone (activates on the
-// spot) or report a bank transfer (the admin approves it), and its payments.
+// The business's plan and credits: status, balance, packs of extra credits,
+// pay with PayPhone (applied on the spot) or report a bank transfer (the
+// admin approves it), and its payments. ?item= says what's being paid
+// (lib/billing.ts quoteItem); by default the plan, when it's due.
 // Reachable while unpaid — it's where requireBusinessAccess sends people.
 export default async function BillingPage({
   params,
@@ -58,12 +63,14 @@ export default async function BillingPage({
 }) {
   const { id } = await params;
   const query = await searchParams;
-  const { business, role } = await requireBusinessAccess(id, "work", { allowUnpaid: true });
+  const { business, role, paid, chargeable } = await requireBusinessAccess(id, "work", { allowUnpaid: true });
   const isOwner = role === "owner";
 
-  const [owner, settings, payments] = await Promise.all([
+  const [owner, settings, balance, aiReady, payments] = await Promise.all([
     prisma.user.findUniqueOrThrow({ where: { id: business.userId }, select: { role: true } }),
     getBillingSettings(),
+    creditBalance(id),
+    platformAiReady(),
     prisma.payment.findMany({
       // Hide PayPhone checkouts that were opened and abandoned.
       where: { businessId: id, NOT: { method: "payphone", status: { in: ["pending", "canceled"] }, providerTransactionId: null } },
@@ -74,6 +81,7 @@ export default async function BillingPage({
   const status = subscriptionStatus(business, owner.role);
   const pendingTransfer = payments.find((p) => p.method === "transfer" && p.status === "pending");
   const price = formatUsd(settings.priceCents);
+  const planCredits = formatCredits(settings.creditsUsd);
   // ok: paid with more than 5 days left (no payment options shown) · due:
   // 5 days or less (reminder + options) · unpaid: expired or never paid.
   const phase =
@@ -86,7 +94,11 @@ export default async function BillingPage({
         : status.kind === "blocked"
           ? "blocked"
           : "free";
-  const showPayment = (phase === "due" || phase === "unpaid") && isOwner;
+  const canRecharge = paid && chargeable && isOwner;
+  const picked = query.item?.startsWith("credits:") && canRecharge ? query.item : null;
+  const item = picked ?? (phase === "due" || phase === "unpaid" ? "plan" : null);
+  const quote = item && isOwner ? quoteItem(item, settings) : null;
+  const amount = quote ? formatUsd(quote.amountCents) : "";
 
   // How much of the current period is left, for the progress bar.
   let leftPct = 0;
@@ -100,20 +112,20 @@ export default async function BillingPage({
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
-      <PageHeader eyebrow={business.name} title="Suscripción" />
+      <PageHeader eyebrow={business.name} title="Plan y créditos" />
 
       <div className="space-y-3">
         {query.paid && (
           <div className="animate-pop flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-900 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-200">
             <PartyPopper className="size-5 shrink-0" />
             <span>
-              <strong>¡Pago confirmado!</strong> {business.name} está activo. Te enviamos la constancia por correo.
+              <strong>¡Pago confirmado!</strong> Ya puedes usarlo en {business.name}. Te enviamos la constancia por correo.
             </span>
           </div>
         )}
         {query.reported && (
           <Notice tone="success">
-            Recibimos el reporte de tu transferencia. En cuanto la confirmemos, el negocio se activa y te avisamos por correo.
+            Recibimos el reporte de tu transferencia. En cuanto la confirmemos se aplica y te avisamos por correo.
           </Notice>
         )}
         {query.canceled && <Notice tone="warning">Cancelaste el pago. No se te cobró nada.</Notice>}
@@ -209,12 +221,16 @@ export default async function BillingPage({
             <p className="mt-2 max-w-xl text-white/80">
               {status.kind === "expired"
                 ? "Tu información, campañas y publicaciones programadas siguen guardadas. Renueva y todo continúa donde lo dejaste."
-                : "Tu departamento de contenido y marketing, impulsado por IA: planifica, produce y publica cada semana."}
+                : "Tu departamento de contenido y marketing, con la IA incluida: no necesitas cuentas ni claves de nadie más."}
             </p>
             <div className="mt-5 flex items-end gap-1">
               <span className="text-4xl font-bold">{price}</span>
               <span className="pb-1 text-white/70">/mes por negocio · sin permanencia</span>
             </div>
+            <p className="mt-2 font-medium">
+              Incluye {planCredits} créditos de IA cada mes: unos {planReels(settings.creditsUsd)} videos de 30 s con sus guiones,
+              textos y campañas.
+            </p>
             <ol className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
               {[
                 { icon: CreditCard, t: "Paga en 1 minuto", d: "Tarjeta, PayPhone o transferencia" },
@@ -274,18 +290,82 @@ export default async function BillingPage({
 
       {phase === "ok" && pendingTransfer && (
         <Notice tone="warning" className="mt-4">
-          Tu transferencia N.º {pendingTransfer.reference} está en revisión; al aprobarla se suma un mes más.
+          Tu transferencia N.º {pendingTransfer.reference} está en revisión; al aprobarla se aplica sola.
         </Notice>
       )}
 
-      {/* ── Payment options: only when due or unpaid ─────────────── */}
-      {showPayment && (
+      {/* ── Credits ─────────────────────────────────────────────── */}
+      {paid && balance.metered && (
+        <section id="creditos" className="mt-8 scroll-mt-6">
+          <h2 className="text-lg font-semibold">Tus créditos</h2>
+          <Card className="mt-3">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="text-3xl font-bold tracking-tight tabular-nums">{formatCredits(balance.leftUsd)}</p>
+                <p className="text-sm text-muted">créditos · alcanzan para unos {reelsFor(balance.leftUsd)} videos de 30 s</p>
+              </div>
+              {isOwner && (
+                <Link href={`/business/${id}/settings`} className="text-sm font-semibold text-brand hover:underline">
+                  Ver en qué se usaron →
+                </Link>
+              )}
+            </div>
+            <dl className="mt-4 grid gap-3 border-t border-border pt-4 text-sm sm:grid-cols-2">
+              <div>
+                <dt className="text-muted">Del plan</dt>
+                <dd className="font-semibold tabular-nums">
+                  {balance.renewsAt
+                    ? `${formatCredits(balance.planLeftUsd)} de ${formatCredits(balance.planTotalUsd)} · hasta el ${formatDate(balance.renewsAt)}`
+                    : "Llegan con tu próximo pago del plan"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-muted">Extra (no vencen)</dt>
+                <dd className="font-semibold tabular-nums">{formatCredits(Math.max(0, balance.extraUsd))}</dd>
+              </div>
+            </dl>
+          </Card>
+
+          {canRecharge && (
+            <>
+              <h3 className="mt-6 font-semibold">¿Necesitas más? Recarga créditos</h3>
+              <p className="mt-1 text-sm text-muted">Primero se usan los del plan y después los extra, que no vencen.</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                {CREDIT_PACKS.map((p) => (
+                  <Card key={p.id} className={`flex flex-col p-4 ${item === `credits:${p.id}` ? "ring-2 ring-brand" : ""}`}>
+                    <p className="text-xl font-bold tabular-nums">{formatCredits(p.creditsUsd)}</p>
+                    <p className="flex-1 text-sm text-muted">créditos · ≈ {reelsFor(p.creditsUsd)} videos de 30 s</p>
+                    <LinkButton href={`/business/${id}/billing?item=credits:${p.id}#pagar`} variant="secondary" size="sm" className="mt-3">
+                      Recargar {formatUsd(p.priceCents)}
+                    </LinkButton>
+                  </Card>
+                ))}
+              </div>
+            </>
+          )}
+          <p className="mt-4 flex flex-wrap items-center gap-2 text-sm text-muted">
+            <Badge tone="brand">Próximamente</Badge> Respuestas automáticas a los comentarios y mensajes de tus videos, con tus
+            mismos créditos.
+          </p>
+        </section>
+      )}
+
+      {quote && !aiReady && (
+        <Notice tone="warning" className="mt-8">
+          Estamos terminando de activar los planes con IA incluida. En unas horas podrás pagar desde aquí.
+        </Notice>
+      )}
+
+      {/* ── Payment: the plan when due or unpaid, or the chosen pack ── */}
+      {item && quote && aiReady && (
         <section id="pagar" className="mt-8 scroll-mt-6">
-          <h2 className="text-lg font-semibold">{phase === "due" ? "Renueva en 1 minuto" : "Elige cómo pagar"}</h2>
+          <h2 className="text-lg font-semibold">{quote.label} · {amount}</h2>
           <p className="mt-1 text-sm text-muted">
-            {phase === "due"
+            {quote.kind === "credits"
+              ? "Se suman a tu saldo y no vencen."
+              : phase === "due"
               ? "El mes nuevo empieza cuando termina el actual: pagar antes no te hace perder días."
-              : "Cada negocio se paga por separado. La IA se cobra aparte, según consumo, en tus propias claves."}
+              : "Cada negocio se paga por separado. La IA ya está incluida en los créditos del plan."}
           </p>
           <div className="mt-4 grid gap-4 md:grid-cols-2">
             <Card className="relative flex flex-col ring-2 ring-brand/30">
@@ -296,12 +376,16 @@ export default async function BillingPage({
                 <CreditCard className="size-5 text-brand" /> Tarjeta o PayPhone
               </div>
               <p className="mt-2 flex-1 text-sm text-muted">
-                Paga {price} con tarjeta de crédito/débito o con la app PayPhone. {phase === "due" ? "Se suma un mes al instante." : "El negocio se activa al instante."}
+                Paga {amount} con tarjeta de crédito/débito o con la app PayPhone. {quote.kind === "credits"
+                  ? "Los créditos llegan al instante."
+                  : phase === "due"
+                    ? "Se suma un mes al instante."
+                    : "El negocio se activa al instante."}
               </p>
               {payphoneConfigured() ? (
-                <form action={startPayphonePayment.bind(null, id)} className="mt-4">
+                <form action={startPayphonePayment.bind(null, id, item)} className="mt-4">
                   <SubmitButton size="lg" className="w-full" pendingLabel="Abriendo PayPhone…">
-                    Pagar {price} con PayPhone
+                    Pagar {amount} con PayPhone
                   </SubmitButton>
                 </form>
               ) : (
@@ -326,14 +410,14 @@ export default async function BillingPage({
                 <p className="mt-2 text-sm text-muted">Escríbenos y te enviamos los datos de la cuenta.</p>
               )}
               <p className="mt-2 text-sm text-muted">
-                Transfiere {price} y repórtalo aquí. Lo activamos en cuanto confirmemos el depósito.
+                Transfiere {amount} y repórtalo aquí. Lo aplicamos en cuanto confirmemos el depósito.
               </p>
               {pendingTransfer ? (
                 <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
                   Tu transferencia N.º {pendingTransfer.reference} está en revisión.
                 </p>
               ) : (
-                <form action={reportTransfer.bind(null, id)} className="mt-4 space-y-3">
+                <form action={reportTransfer.bind(null, id, item)} className="mt-4 space-y-3">
                   <FormField label="Número de la transferencia" htmlFor="reference">
                     <Input id="reference" name="reference" required maxLength={120} placeholder="Ej. 123456789" />
                   </FormField>
@@ -365,7 +449,7 @@ export default async function BillingPage({
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div>
                   <p className="font-medium">
-                    {formatUsd(p.amountCents)} · {METHOD_LABEL[p.method] ?? p.method}
+                    {p.amountCents > 0 ? formatUsd(p.amountCents) : "Cortesía"} · {paymentLabel(p)} · {METHOD_LABEL[p.method] ?? p.method}
                     {p.reference && <span className="text-muted"> · N.º {p.reference}</span>}
                   </p>
                   <p className="text-xs text-muted">

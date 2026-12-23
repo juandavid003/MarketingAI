@@ -8,9 +8,9 @@ import {
   sceneVideoPrompt,
   VideoGenError,
 } from "@/lib/videoGen";
-import { availableVideoProviderIds, businessVideoAi, type VideoKeyFields } from "@/lib/videoGen/credentials";
+import { businessVideoAi } from "@/lib/videoGen/credentials";
 import { classifyScene, recommendProvider, stackStatus } from "@/lib/videoGen/recommend";
-import { encryptSecret } from "@/lib/crypto";
+import { clientVideoError } from "@/lib/videoGen/types";
 import type { PieceScene } from "@/lib/contentAi";
 
 // The AI video layer must keep working when a provider or model changes:
@@ -32,11 +32,6 @@ const productScene: PieceScene = {
 };
 const business = { name: "Panadería Sol", industry: "Panadería", location: "Quito", brandTone: "cálido", brandColors: "#F59E0B" };
 const ids = VIDEO_PROVIDERS.map((p) => p.id);
-
-const noKeys: VideoKeyFields = {
-  higgsfieldApiKeyEncrypted: null,
-  videoAiModels: null,
-};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -67,19 +62,20 @@ describe("registry and models", () => {
 
 });
 
-describe("keys per provider", () => {
-  it("nothing without a Higgsfield key; Claude alone doesn't make video", () => {
-    expect(availableVideoProviderIds(noKeys)).toEqual([]);
-    expect(businessVideoAi(noKeys, "higgsfield")).toBeNull();
+describe("provider and model of a business", () => {
+  it("uses its model override; removed providers resolve to nothing", () => {
+    const b = { videoAiModels: '{"higgsfield":"kling-video/v3.0/pro/text-to-video"}' };
+    expect(businessVideoAi(b, "higgsfield")?.model).toBe("kling-video/v3.0/pro/text-to-video");
+    expect(businessVideoAi({ videoAiModels: null }, "higgsfield")?.model).toBe(getVideoProvider("higgsfield")!.defaultModel);
+    for (const gone of ["fal", "gemini", "openai"]) expect(businessVideoAi(b, gone)).toBeNull();
   });
 
-  it("Higgsfield runs on its own key with the business model override; removed providers resolve to nothing", () => {
-    const b = { ...noKeys, higgsfieldApiKeyEncrypted: encryptSecret("kid:ksecret"), videoAiModels: '{"higgsfield":"kling-video/v3.0/pro/text-to-video"}' };
-    expect(availableVideoProviderIds(b)).toEqual(["higgsfield"]);
-    const ai = businessVideoAi(b, "higgsfield");
-    expect(ai?.apiKey).toBe("kid:ksecret");
-    expect(ai?.model).toBe("kling-video/v3.0/pro/text-to-video");
-    for (const gone of ["fal", "gemini", "openai"]) expect(businessVideoAi(b, gone)).toBeNull();
+  it("problems of the platform's account are never shown to the client", () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const shown = clientVideoError(new VideoGenError("Tu cuenta de Higgsfield no tiene saldo suficiente.", true)) as Error;
+    expect(shown.message).not.toMatch(/Higgsfield|saldo suficiente/);
+    const theirs = new VideoGenError("Cambia la descripción.");
+    expect(clientVideoError(theirs)).toBe(theirs);
   });
 });
 
@@ -201,6 +197,5 @@ describe("higgsfield provider", () => {
   it("is recommended for action scenes when the business has its key", () => {
     const rec = recommendProvider({ scene, platforms: ["tiktok"], available: ["higgsfield", "openai"], providerIds: ids });
     expect(rec.best).toBe("higgsfield");
-    expect(businessVideoAi({ ...noKeys, higgsfieldApiKeyEncrypted: null }, "higgsfield")).toBeNull();
   });
 });

@@ -28,7 +28,6 @@ export async function askAssistant(businessId: string, prev: AskState, formData:
   if (question.length > MAX_QUESTION_CHARS) return { error: `Máximo ${MAX_QUESTION_CHARS} caracteres.` };
 
   const ai = businessClaude(business);
-  if (!ai) return { error: "Este negocio todavía no tiene su API key de Claude." };
 
   const askedToday = await prisma.assistantMessage.count({
     where: { businessId, userId: user.id, role: "user", createdAt: { gte: daysAgo(1) } },

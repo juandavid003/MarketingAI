@@ -78,11 +78,17 @@ model Business {
   platformAccounts PlatformAccount[]
   payments         Payment[]
 
-  // Subscription, per business ($99/month each, lib/billing.ts). Usable while
+  // Subscription, per business (US$149/month each, lib/billing.ts). Usable while
   // paidUntil is in the future, unless billingOverride says otherwise:
   // "free" (courtesy, never charged) or "blocked" (closed by the admin).
   paidUntil         DateTime?
   billingOverride   String?
+  // AI credits (lib/plan.ts, lib/credits.ts), in USD of real AI cost. The
+  // plan's restart every cycle, the extra ones don't expire. Changed only by
+  // lib/credits.ts and lib/billing.ts, which lock the row.
+  planCreditsUsd    Float                 @default(0)
+  extraCreditsUsd   Float                 @default(0)
+  creditsPeriodEnd  DateTime?
   // Payment reminders already sent for the current paidUntil (0 none,
   // 1 = 5 days before, 2 = 1 day before, 3 = expired). Reset on payment.
   reminderStage     Int                   @default(0)
@@ -478,6 +484,10 @@ model Payment {
   status                String    @default("pending") // pending | approved | rejected | canceled
   amountCents           Int
   months                Int       @default(1)
+  // subscription (months of the plan) | credits (extra credits).
+  // creditsUsd: the AI credits it adds (per month, for a subscription).
+  kind                  String    @default("subscription")
+  creditsUsd            Float     @default(0)
   reference             String? // transfer number / PayPhone authorization code
   receiptPath           String? // uploaded transfer proof (lib/storage.ts key)
   clientTransactionId   String?   @unique
@@ -890,9 +900,16 @@ model AiUsageEvent {
   cacheWriteTokens Int      @default(0)
   units            Float    @default(0) // Higgsfield: seconds of video or images
   costUsd          Float
+  // Who paid it: own (the business's key) | platform | credits. extraUsd: the
+  // part taken from extra credits. settled false = held while a generation
+  // runs; given back if it fails (lib/credits.ts).
+  fundedBy         String   @default("own")
+  extraUsd         Float    @default(0)
+  settled          Boolean  @default(true)
   createdAt        DateTime @default(now())
 
   @@index([businessId, createdAt])
+  @@index([settled, createdAt])
 }
 
 // "Detectar oportunidades" (etapa 1): what Claude proposes to sell, promote

@@ -3,6 +3,7 @@ import { typicalClaudeCost } from "@/lib/aiCatalog";
 import { Megaphone, Target, ArrowRight } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { aiAvailable } from "@/lib/credits";
 import { campaignFunnels } from "@/lib/growthMemory";
 import { funnelStep, goalSuggestions, conversionRate, type CampaignFunnel } from "@/lib/campaignFunnel";
 import type { GeneratedCampaign } from "@/lib/ai";
@@ -37,7 +38,7 @@ export default async function CampaignsPage({
     prisma.product.findMany({ where: { businessId: id }, select: { name: true } }),
     campaignFunnels(id),
   ]);
-  const aiConfigured = business.aiApiKeyEncrypted != null;
+  const aiConfigured = await aiAvailable(id);
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">

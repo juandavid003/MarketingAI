@@ -51,7 +51,7 @@ export function GoalPicker({
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Submit />
-        {costUsd != null && costUsd > 0 && <CostChip usd={costUsd} provider="Claude" />}
+        {costUsd != null && costUsd > 0 && <CostChip usd={costUsd} />}
       </div>
     </form>
   );

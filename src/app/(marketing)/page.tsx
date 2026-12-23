@@ -11,22 +11,25 @@ import {
   ChartColumnIncreasing,
   Brain,
   X,
-  KeyRound,
+  Coins,
   Loader2,
   Sparkles,
   Repeat,
 } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { getPlanSettings } from "@/lib/credits";
+import { CREDIT_PACKS, formatCredits, planReels, reelsFor } from "@/lib/plan";
 import { LogoMark } from "@/components/Logo";
 import { Reveal } from "./landing/Reveal";
 import { FlowDemo } from "./landing/FlowDemo";
 import { Examples } from "./landing/Examples";
 import { NetworkIcon, NETWORK_NAME, type Network } from "@/components/NetworkIcon";
 
-const PRICE = 99;
-
 export default async function Home() {
-  const session = await auth.api.getSession({ headers: await headers() });
+  const [session, plan] = await Promise.all([auth.api.getSession({ headers: await headers() }), getPlanSettings()]);
+  const PRICE = plan.priceCents / 100;
+  const credits = formatCredits(plan.creditsUsd);
+  const reels = planReels(plan.creditsUsd);
   const ctaHref = session ? "/start" : "/signup";
   const ctaLabel = session ? "Ir a mi cuenta" : `Empezar por $${PRICE}/mes`;
 
@@ -74,7 +77,7 @@ export default async function Home() {
               </Link>
             </div>
             <ul className="animate-pop mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted" style={{ animationDelay: "320ms" }}>
-              {["Plan mensual listo", "Produces según tu consumo", "Instagram, Facebook, TikTok y YouTube"].map((t) => (
+              {["Plan mensual listo", "IA incluida, sin claves ni cuentas extra", "Instagram, Facebook, TikTok y YouTube"].map((t) => (
                 <li key={t} className="flex items-center gap-1.5">
                   <Check className="size-4 text-emerald-500" /> {t}
                 </li>
@@ -229,16 +232,16 @@ export default async function Home() {
                   Por ${PRICE} al mes tienes tu marketing de contenido organizado y funcionando
                 </h2>
                 <p className="mt-4 text-white/80">
-                  El calendario, la estrategia, la publicación y el análisis vienen incluidos. La producción con IA la pagas
-                  según tu consumo, directo en tus cuentas y con el tope que tú pongas: produces tanto como necesites.
+                  Todo viene incluido, también la IA: {credits} créditos cada mes para guiones, imágenes y videos. Si un mes
+                  quieres producir más, recargas.
                 </p>
               </div>
               <div className="grid items-center gap-3 text-center sm:grid-cols-[1fr_auto_1fr]">
-                <MathBox big={`$${PRICE}`} small="al mes por el sistema" />
-                <span className="text-3xl font-light text-white/60">+</span>
-                <MathBox big="IA" small="según lo que produzcas, con tope" />
+                <MathBox big={`$${PRICE}`} small="al mes, todo incluido" />
+                <span className="text-3xl font-light text-white/60">=</span>
+                <MathBox big={`≈ ${reels} videos`} small="de 30 s, con guion y textos" />
                 <div className="sm:col-span-3">
-                  <MathBox big="Marketing organizado todo el mes" small="tú decides cuánto contenido producir" highlight />
+                  <MathBox big="Marketing organizado todo el mes" small="recargas solo si quieres más" highlight />
                 </div>
               </div>
             </div>
@@ -272,6 +275,7 @@ export default async function Home() {
                 {[
                   ["Estrategia de contenido", "aprende tu negocio, productos, clientes y diferenciadores"],
                   ["Plan mensual de marketing", "calendario, campañas, promociones e ideas"],
+                  [`${credits} créditos de IA al mes`, `unos ${reels} videos de 30 s con sus guiones y textos, o lo que prefieras producir`],
                   ["Producción de contenido", "guiones, escenas, prompts y videos listos para revisar"],
                   ["Distribución", "Instagram, Facebook, TikTok y YouTube Shorts"],
                   ["Análisis de resultados", "rendimiento por campaña y recomendaciones"],
@@ -287,18 +291,23 @@ export default async function Home() {
                   </li>
                 ))}
               </ul>
+              <p className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-5 text-sm text-muted">
+                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">Próximamente</span>
+                Respuestas automáticas a los comentarios y mensajes de tus videos.
+              </p>
               <Link
                 href={ctaHref}
-                className="brand-gradient group mt-8 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-base font-semibold text-white shadow-lg shadow-zafiro/30 transition hover:-translate-y-0.5"
+                className="brand-gradient group mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-base font-semibold text-white shadow-lg shadow-zafiro/30 transition hover:-translate-y-0.5"
               >
                 {session ? "Ir a mi cuenta" : "Empezar ahora"}
                 <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
               </Link>
               <div className="mt-5 flex gap-3 rounded-xl bg-background p-4 text-xs text-muted">
-                <KeyRound className="size-4 shrink-0 text-brand" />
+                <Coins className="size-4 shrink-0 text-brand" />
                 <p>
-                  La generación con IA (Claude e Higgsfield) se paga según tu consumo, directo en tus propias cuentas, con topes
-                  mensuales que tú defines. Pagas por negocio con PayPhone (se activa al instante) o por transferencia.
+                  ¿Más videos? Recarga cuando quieras:{" "}
+                  {CREDIT_PACKS.map((p) => `$${p.priceCents / 100} (≈ ${reelsFor(p.creditsUsd)} videos)`).join(" · ")}. Las recargas no
+                  vencen. Pagas por negocio con PayPhone (se activa al instante) o por transferencia.
                 </p>
               </div>
             </div>
@@ -324,8 +333,8 @@ export default async function Home() {
                 "No. Los videos son una parte. MarketingAI organiza todo el proceso: aprende tu negocio, arma el plan del mes, prepara campañas, produce las piezas, las publica en tus redes y mide qué funcionó para el mes siguiente.",
               ],
               [
-                "¿Cuánto cuesta la IA aparte de los $99?",
-                "Depende de cuánto produzcas. Conectas tus propias cuentas de Claude e Higgsfield, ves el costo estimado antes de cada acción y defines un tope mensual para no llevarte sorpresas.",
+                "¿La IA se paga aparte?",
+                `No. El plan incluye ${credits} créditos al mes, suficientes para unos ${reels} videos de 30 segundos con sus guiones, textos y campañas. Ves cuántos créditos usa cada acción antes de hacerla. Los del plan se renuevan cada mes y no se acumulan; si te faltan, recargas, y esas recargas no vencen.`,
               ],
               [
                 "¿En qué redes publica?",

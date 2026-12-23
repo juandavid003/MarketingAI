@@ -9,9 +9,14 @@ import {
   escapeHtml,
   getBillingSettings,
   notify,
-  recalculateBusinessPeriod,
+  revertPayment,
   saveBillingSettings,
 } from "@/lib/billing";
+import { savePlatformKey } from "@/lib/credits";
+import { CREDIT_USD } from "@/lib/plan";
+import { resolveClaudeModel } from "@/lib/aiUsage";
+import { checkAnthropicKey } from "@/lib/keyCheck";
+import { checkHiggsfieldKey, joinHiggsfieldKey } from "@/lib/videoGen/providers/higgsfield";
 import { deleteBusinessFolder, deleteStored } from "@/lib/storage";
 
 export async function setClientEnabled(userId: string, enabled: boolean) {
@@ -60,7 +65,7 @@ export async function rejectTransfer(paymentId: string, formData: FormData) {
     [
       `Revisamos la transferencia N.º ${escapeHtml(payment.reference ?? "")} por <strong>${escapeHtml(payment.business.name)}</strong> y no pudimos confirmarla.`,
       `Motivo: ${escapeHtml(reason)}`,
-      "Puedes reportarla de nuevo o pagar con PayPhone desde la sección Suscripción.",
+      "Puedes reportarla de nuevo o pagar con PayPhone desde la sección Plan y créditos.",
     ],
     `/business/${payment.businessId}/billing`
   );
@@ -77,7 +82,7 @@ export async function registerManualPayment(businessId: string, formData: FormDa
     select: { user: { select: { id: true, email: true } } },
   });
   if (!business) return;
-  const { priceCents } = await getBillingSettings();
+  const { priceCents, creditsUsd } = await getBillingSettings();
   const payment = await prisma.payment.create({
     data: {
       businessId,
@@ -85,6 +90,7 @@ export async function registerManualPayment(businessId: string, formData: FormDa
       userEmail: business.user.email,
       method: "manual",
       amountCents: priceCents * months,
+      creditsUsd,
       months,
       note: String(formData.get("note") ?? "").trim().slice(0, 300) || null,
     },
@@ -92,6 +98,64 @@ export async function registerManualPayment(businessId: string, formData: FormDa
   await audit({ action: "payment.manual", actor: admin, businessId, target: payment.id, details: { months } });
   await approvePayment(payment.id, admin);
   revalidatePath("/admin");
+}
+
+// Extra credits as a gift (or paid outside the app): recorded as a payment of
+// US$0 so it shows in the history.
+export async function giftCredits(businessId: string, formData: FormData) {
+  const admin = await requireAdmin();
+  const credits = Math.round(Number(formData.get("credits")));
+  if (!Number.isFinite(credits) || credits <= 0 || credits > 100_000) return;
+  const business = await prisma.business.findUnique({
+    where: { id: businessId },
+    select: { user: { select: { id: true, email: true } } },
+  });
+  if (!business) return;
+  const payment = await prisma.payment.create({
+    data: {
+      businessId,
+      userId: business.user.id,
+      userEmail: business.user.email,
+      method: "manual",
+      kind: "credits",
+      amountCents: 0,
+      creditsUsd: credits * CREDIT_USD,
+      note: "Créditos de cortesía",
+    },
+  });
+  await audit({ action: "payment.manual", actor: admin, businessId, target: payment.id, details: { credits } });
+  await approvePayment(payment.id, admin);
+  revalidatePath("/admin");
+}
+
+// The platform's own Claude and Higgsfield accounts, which serve every
+// client. Checked with a free call before saving.
+export async function savePlatformAiKey(
+  provider: "claude" | "higgsfield",
+  _prev: { error?: string; success?: boolean; warning?: string },
+  formData: FormData
+): Promise<{ error?: string; success?: boolean; warning?: string }> {
+  const admin = await requireAdmin();
+  const pasted = String(formData.get("key") ?? "").trim();
+  let key: string | null;
+  let check: { status: string; message?: string };
+  if (provider === "claude") {
+    key = pasted.startsWith("sk-ant-") ? pasted : null;
+    if (!key) return { error: 'Las claves de Claude empiezan con "sk-ant-".' };
+    check = await checkAnthropicKey(key, resolveClaudeModel(null));
+  } else if (provider === "higgsfield") {
+    const [first, second = ""] = pasted.includes(":") ? [pasted, ""] : pasted.split(/\s+/, 2);
+    key = joinHiggsfieldKey(first ?? "", second);
+    if (!key) return { error: "Pega la clave de Higgsfield como ID:secreto." };
+    check = await checkHiggsfieldKey(key);
+  } else {
+    return { error: "Proveedor desconocido." };
+  }
+  if (check.status === "invalid") return { error: check.message };
+  await savePlatformKey(provider, key);
+  await audit({ action: "billing.settings", actor: admin, details: { platformAi: provider } });
+  revalidatePath("/admin");
+  return { success: true, warning: check.status === "unknown" ? check.message : undefined };
 }
 
 // null = normal billing, "free" = courtesy, "blocked" = closed.
@@ -106,9 +170,11 @@ export async function updateBillingSettings(formData: FormData) {
   const admin = await requireAdmin();
   const price = Number(String(formData.get("price") ?? "").replace(",", "."));
   if (!Number.isFinite(price) || price <= 0 || price > 10_000) return;
+  const credits = Math.round(Number(formData.get("credits")));
+  if (!Number.isFinite(credits) || credits <= 0 || credits > 1_000_000) return;
   const transferDetails = String(formData.get("transferDetails") ?? "").trim().slice(0, 1000);
-  await saveBillingSettings({ priceCents: Math.round(price * 100), transferDetails });
-  await audit({ action: "billing.settings", actor: admin, details: { priceCents: Math.round(price * 100) } });
+  await saveBillingSettings({ priceCents: Math.round(price * 100), creditsUsd: credits * CREDIT_USD, transferDetails });
+  await audit({ action: "billing.settings", actor: admin, details: { priceCents: Math.round(price * 100), credits } });
   revalidatePath("/admin");
 }
 
@@ -120,7 +186,7 @@ export async function deletePayment(paymentId: string) {
   if (!payment) return;
   await prisma.payment.delete({ where: { id: paymentId } });
   if (payment.receiptPath) await deleteStored(payment.receiptPath).catch(() => {});
-  const paidUntil = await recalculateBusinessPeriod(payment.businessId);
+  const paidUntil = payment.status === "approved" ? await revertPayment(payment) : null;
   await audit({
     action: "payment.deleted",
     actor: admin,
@@ -128,6 +194,7 @@ export async function deletePayment(paymentId: string) {
     target: paymentId,
     details: {
       method: payment.method,
+      kind: payment.kind,
       status: payment.status,
       amountCents: payment.amountCents,
       reference: payment.reference,

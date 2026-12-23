@@ -31,7 +31,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
           <h1 className="mt-4 text-2xl font-semibold">Te invitaron a {invite.business.name}</h1>
           <p className="mt-3 text-sm text-muted">
             Como encargado de redes vas a poder crear ideas, guiones y videos, publicar y registrar
-            resultados. Las API keys y conexiones las maneja el dueño. No necesitas pagar.
+            resultados. El plan y las conexiones los maneja el dueño. No necesitas pagar.
           </p>
           {session ? (
             <form action={acceptInvite.bind(null, token)} className="mt-6 w-full">

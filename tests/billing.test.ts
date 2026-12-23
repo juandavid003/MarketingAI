@@ -4,7 +4,8 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/prisma", () => ({ prisma: {} }));
 vi.mock("@/lib/email", () => ({ sendEmail: vi.fn() }));
 
-const { addMonths, periodFor, subscriptionStatus, formatUsd, replayPeriods } = await import("@/lib/billing");
+const { periodFor, subscriptionStatus, formatUsd, replayPeriods } = await import("@/lib/billing");
+const { addMonths } = await import("@/lib/plan");
 const { reminderStageDue } = await import("@/lib/billingReminders");
 
 const day = 86_400_000;

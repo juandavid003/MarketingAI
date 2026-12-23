@@ -36,9 +36,9 @@ export function AiEditForm({
   if (!hasClaude) {
     return (
       <p className="text-sm text-muted">
-        Para editar con IA necesitas tu API key de Claude.{" "}
-        <Link href={`/business/${businessId}/settings`} className="text-brand hover:underline">
-          Configúrala →
+        Te quedaste sin créditos para editar con IA.{" "}
+        <Link href={`/business/${businessId}/billing#creditos`} className="text-brand hover:underline">
+          Recargar →
         </Link>
       </p>
     );
@@ -80,7 +80,7 @@ export function AiEditForm({
       <p className="text-xs text-muted">
         La IA elige los mejores momentos (puede poner la frase más fuerte al inicio), agrega el gancho y el CTA en
         pantalla, subtítulos (si escribiste lo que se dice) y tu logo, y escribe el texto de la publicación. Se crea una
-        versión nueva; las anteriores se conservan. Usa tu key de Claude: el costo se ve en Negocio → IA y consumo.
+        versión nueva; las anteriores se conservan. Se descuenta de tus créditos.
       </p>
       <Button type="submit" size="sm" disabled={pending || busy}>
         <Wand2 className="size-3.5" />

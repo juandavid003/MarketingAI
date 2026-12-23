@@ -98,7 +98,7 @@ export function TakeDetails({
                 : "Revisamos imagen y audio."
               : review.checkedBy === "rules+audio_ai"
                 ? "Revisamos el audio y lo dicho frente al guion."
-                : "Revisión básica de duración y voz. Con tu key de Claude también revisamos la imagen."}
+                : "Revisión básica de duración y voz."}
           </p>
         )}
       </div>

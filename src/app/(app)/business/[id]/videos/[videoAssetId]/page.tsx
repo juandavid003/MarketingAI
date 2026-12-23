@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { CheckCircle2, ExternalLink, Download, Package, Send, Wand2, Loader2 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { aiAvailable } from "@/lib/credits";
 import type { Transcript } from "@/lib/transcript";
 import { retryVideoProcessing, discardAiVideoEdit } from "../../video-actions";
 import { isEditStalled } from "@/lib/jobs/aiVideoEdit";
@@ -92,7 +93,7 @@ export default async function VideoAssetPage({
     }
   };
 
-  const hasClaudeKey = business.aiApiKeyEncrypted != null;
+  const hasClaudeKey = await aiAvailable(id);
   const editPlatforms = Object.entries(EDIT_PLATFORMS).map(([pid, p]) => ({
     id: pid,
     label: p.label,

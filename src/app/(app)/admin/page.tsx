@@ -7,11 +7,16 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { FormField, Input, Select, Textarea } from "@/components/ui/Field";
-import { Users, MessageSquare, ShieldCheck, Landmark, ReceiptText, Settings2 } from "lucide-react";
+import { Users, MessageSquare, ShieldCheck, Landmark, ReceiptText, Settings2, Sparkles } from "lucide-react";
 import { AUDIT_LABEL } from "@/lib/audit";
 import { LocalTime } from "@/components/LocalTime";
 import { formatDate, formatUsd, getBillingSettings, subscriptionStatus, type SubscriptionStatus } from "@/lib/billing";
+import { paymentLabel } from "@/lib/billing";
 import { payphoneConfigured } from "@/lib/payphone";
+import { platformKeys } from "@/lib/credits";
+import { CREDIT_PACKS, PAYPHONE_FEE, creditsLeft, formatCredits, netUsd, planReels, rollCycle, toCredits } from "@/lib/plan";
+import { Notice } from "@/components/ui/Notice";
+import { KeyConnect } from "../business/[id]/settings/KeyConnect";
 import {
   setClientEnabled,
   deleteClientAccount,
@@ -19,6 +24,8 @@ import {
   approveTransfer,
   rejectTransfer,
   registerManualPayment,
+  giftCredits,
+  savePlatformAiKey,
   setBillingOverride,
   updateBillingSettings,
   deletePayment,
@@ -47,10 +54,15 @@ function statusBadge(status: SubscriptionStatus) {
   }
 }
 
+function firstOfMonth(): Date {
+  const now = new Date();
+  return new Date(now.getFullYear(), now.getMonth(), 1);
+}
+
 export default async function AdminPage() {
   await requireAdmin();
 
-  const [users, pendingTransfers, payments, settings, feedback, events] = await Promise.all([
+  const [users, pendingTransfers, payments, settings, feedback, events, keys, aiCost] = await Promise.all([
     prisma.user.findMany({
       where: { OR: [{ role: "client" }, { businesses: { some: {} } }] },
       select: {
@@ -61,7 +73,16 @@ export default async function AdminPage() {
         enabled: true,
         createdAt: true,
         businesses: {
-          select: { id: true, name: true, paidUntil: true, billingOverride: true, isDemo: true },
+          select: {
+            id: true,
+            name: true,
+            paidUntil: true,
+            billingOverride: true,
+            isDemo: true,
+            planCreditsUsd: true,
+            extraCreditsUsd: true,
+            creditsPeriodEnd: true,
+          },
           orderBy: { createdAt: "asc" },
         },
       },
@@ -81,20 +102,30 @@ export default async function AdminPage() {
     getBillingSettings(),
     prisma.feedback.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
     prisma.auditEvent.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
+    platformKeys(),
+    // What the clients' AI cost us this month.
+    prisma.aiUsageEvent.aggregate({
+      where: { fundedBy: "credits", createdAt: { gte: firstOfMonth() } },
+      _sum: { costUsd: true },
+    }),
   ]);
   const KIND_LABEL: Record<string, string> = { idea: "Idea", problem: "Problema", praise: "Le gustó" };
 
   const now = new Date();
   const rows = users.map((u) => ({
     ...u,
-    businesses: u.businesses.map((b) => ({ ...b, status: subscriptionStatus(b, u.role, now) })),
+    businesses: u.businesses.map((b) => ({
+      ...b,
+      status: subscriptionStatus(b, u.role, now),
+      creditsUsd: Math.max(0, creditsLeft(rollCycle(b, settings.creditsUsd, now), now)),
+    })),
   }));
   const clients = rows.filter((u) => u.role === "client");
   const ownBusinesses = rows.filter((u) => u.role === "admin").flatMap((u) => u.businesses);
   const clientBusinesses = clients.flatMap((c) => c.businesses);
   const activePaid = clientBusinesses.filter((b) => b.status.kind === "active").length;
   const unpaid = clientBusinesses.filter((b) => b.status.kind === "expired" || b.status.kind === "never").length;
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthStart = firstOfMonth();
   const collected = payments
     .filter((p) => p.status === "approved" && p.createdAt >= monthStart)
     .reduce((sum, p) => sum + p.amountCents, 0);
@@ -103,15 +134,23 @@ export default async function AdminPage() {
     <main className="mx-auto max-w-4xl px-6 py-12">
       <PageHeader
         title="Clientes y pagos"
-        description={`Cada negocio paga ${formatUsd(settings.priceCents)} al mes. PayPhone activa el negocio solo; las transferencias las apruebas tú aquí.`}
+        description={`Cada negocio paga ${formatUsd(settings.priceCents)} al mes con ${formatCredits(settings.creditsUsd)} créditos de IA. PayPhone activa el negocio solo; las transferencias las apruebas tú aquí.`}
       />
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      {(!keys.claude || !keys.higgsfield) && (
+        <Notice tone="danger" className="mb-6">
+          Faltan tus claves de {[!keys.claude && "Claude", !keys.higgsfield && "Higgsfield"].filter(Boolean).join(" y ")}. Los
+          pagos están pausados hasta que las conectes abajo, en “IA de la plataforma”.
+        </Notice>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-5">
         {[
           { label: "Clientes", value: String(clients.length) },
           { label: "Negocios al día", value: String(activePaid) },
           { label: "Negocios sin pagar", value: String(unpaid) },
           { label: "Cobrado este mes", value: formatUsd(collected) },
+          { label: "Costo de IA del mes", value: formatUsd(Math.round((aiCost._sum.costUsd ?? 0) * 100)) },
         ].map((k) => (
           <Card key={k.label} className="p-4">
             <p className="text-xs text-muted">{k.label}</p>
@@ -133,7 +172,7 @@ export default async function AdminPage() {
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="text-sm">
                   <p className="font-semibold">
-                    {p.business.name} · {formatUsd(p.amountCents)}
+                    {p.business.name} · {paymentLabel(p)} · {formatUsd(p.amountCents)}
                   </p>
                   <p className="text-muted">
                     {p.userEmail} · N.º <strong className="text-foreground">{p.reference}</strong> ·{" "}
@@ -147,7 +186,7 @@ export default async function AdminPage() {
                   )}
                 </div>
                 <form action={approveTransfer.bind(null, p.id)}>
-                  <Button type="submit" size="sm">Aprobar y activar 1 mes</Button>
+                  <Button type="submit" size="sm">Aprobar</Button>
                 </form>
               </div>
               <form action={rejectTransfer.bind(null, p.id)} className="flex flex-wrap gap-2">
@@ -247,6 +286,7 @@ export default async function AdminPage() {
                 <th className="px-3 py-2 font-medium">Fecha</th>
                 <th className="px-3 py-2 font-medium">Negocio</th>
                 <th className="px-3 py-2 font-medium">Cliente</th>
+                <th className="px-3 py-2 font-medium">Concepto</th>
                 <th className="px-3 py-2 font-medium">Método</th>
                 <th className="px-3 py-2 font-medium">Monto</th>
                 <th className="px-3 py-2 font-medium">Cubre hasta</th>
@@ -260,6 +300,7 @@ export default async function AdminPage() {
                   <td className="whitespace-nowrap px-3 py-2"><LocalTime iso={p.createdAt.toISOString()} /></td>
                   <td className="px-3 py-2">{p.business.name}</td>
                   <td className="px-3 py-2 text-muted">{p.userEmail}</td>
+                  <td className="px-3 py-2">{paymentLabel(p)}</td>
                   <td className="px-3 py-2">
                     {METHOD_LABEL[p.method] ?? p.method}
                     {p.reference && <span className="block text-xs text-faint">N.º {p.reference}</span>}
@@ -280,7 +321,7 @@ export default async function AdminPage() {
                   <td className="px-3 py-2 text-right">
                     <form action={deletePayment.bind(null, p.id)}>
                       <ConfirmSubmit
-                        message={`¿Borrar este pago de ${formatUsd(p.amountCents)} de ${p.business.name}? El vencimiento del negocio se recalcula con los pagos que quedan.${p.method === "payphone" ? " Esto no devuelve el dinero en PayPhone." : ""}`}
+                        message={`¿Borrar este pago de ${formatUsd(p.amountCents)} de ${p.business.name}? ${p.kind === "credits" ? "Se descuentan esos créditos de su saldo." : "El vencimiento del negocio se recalcula con los pagos que quedan."}${p.method === "payphone" ? " Esto no devuelve el dinero en PayPhone." : ""}`}
                         className="text-xs text-red-600 hover:underline dark:text-red-400"
                       >
                         Borrar
@@ -303,6 +344,17 @@ export default async function AdminPage() {
             <Input id="price" name="price" type="number" min="1" step="0.01" defaultValue={(settings.priceCents / 100).toString()} className="max-w-40" />
           </FormField>
           <FormField
+            label="Créditos de IA incluidos al mes"
+            htmlFor="credits"
+            hint={`1 crédito = US$0,01 de IA. Con lo guardado son unos ${planReels(settings.creditsUsd)} videos de 30 s, y si el cliente los gasta todos te quedan US$${netUsd(settings.priceCents, settings.creditsUsd).toFixed(2)} después de PayPhone.`}
+          >
+            <Input id="credits" name="credits" type="number" min="1" step="1" defaultValue={toCredits(settings.creditsUsd)} className="max-w-40" />
+          </FormField>
+          <p className="text-xs text-muted">
+            Recargas (te queda, ya sin la comisión de PayPhone de {(PAYPHONE_FEE * 100).toFixed(2)}% y con todo gastado):{" "}
+            {CREDIT_PACKS.map((p) => `${formatUsd(p.priceCents)} → ${formatCredits(p.creditsUsd)} créditos (US$${netUsd(p.priceCents, p.creditsUsd).toFixed(2)})`).join(" · ")}
+          </p>
+          <FormField
             label="Datos para transferencia"
             htmlFor="transferDetails"
             hint="Los ven tus clientes en la página de pago: banco, tipo y número de cuenta, titular, cédula/RUC, correo."
@@ -323,6 +375,42 @@ export default async function AdminPage() {
           </div>
         </form>
       </Card>
+
+      <h2 className="mt-10 flex items-center gap-2 text-lg font-semibold">
+        <Sparkles className="size-5" /> IA de la plataforma
+      </h2>
+      <p className="mt-1 text-sm text-muted">
+        Con estas dos cuentas trabajan todos tus clientes. Mantenlas con saldo (o con recarga automática): si se acaba, la IA se
+        detiene para todos.
+      </p>
+      <div className="mt-3 grid gap-4 md:grid-cols-2">
+        <Card>
+          <p className="mb-3 font-semibold">Claude</p>
+          <KeyConnect
+            saveAction={savePlatformAiKey.bind(null, "claude")}
+            connected={keys.claude != null}
+            suffix={keys.claude}
+            placeholder="sk-ant-..."
+            getKeyUrl="https://console.anthropic.com/settings/keys"
+            getKeyLabel="console.anthropic.com"
+            hint="Cópiala y pégala aquí. Empieza con sk-ant-."
+            note="Se guarda cifrada y nunca se vuelve a mostrar. Los clientes no la ven."
+          />
+        </Card>
+        <Card>
+          <p className="mb-3 font-semibold">Higgsfield</p>
+          <KeyConnect
+            saveAction={savePlatformAiKey.bind(null, "higgsfield")}
+            connected={keys.higgsfield != null}
+            suffix={keys.higgsfield}
+            placeholder="KEY_ID:KEY_SECRET"
+            getKeyUrl="https://console.higgsfield.ai"
+            getKeyLabel="la consola de Higgsfield"
+            hint="Pega el ID y el secreto juntos (ID:secreto)."
+            note="Se guarda cifrada y nunca se vuelve a mostrar. Los clientes no la ven."
+          />
+        </Card>
+      </div>
 
       <h2 className="mt-12 flex items-center gap-2 text-lg font-semibold">
         <MessageSquare className="size-5" /> Comentarios de los clientes
@@ -388,7 +476,7 @@ export default async function AdminPage() {
 function BusinessRow({
   business,
 }: {
-  business: { id: string; name: string; billingOverride: string | null; status: SubscriptionStatus };
+  business: { id: string; name: string; billingOverride: string | null; status: SubscriptionStatus; creditsUsd: number };
 }) {
   const { status } = business;
   return (
@@ -396,6 +484,7 @@ function BusinessRow({
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{business.name}</span>
         {statusBadge(status)}
+        <span className="text-xs text-muted tabular-nums">{formatCredits(business.creditsUsd)} créditos</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {status.kind !== "demo" && (
@@ -412,6 +501,12 @@ function BusinessRow({
             </Button>
           </form>
         )}
+        <form action={giftCredits.bind(null, business.id)} className="flex items-center gap-1.5">
+          <Input name="credits" type="number" min="1" step="1" required placeholder="Créditos" aria-label="Créditos de regalo" className="h-8 w-24 text-xs" />
+          <Button type="submit" size="sm" variant="ghost">
+            Regalar
+          </Button>
+        </form>
         {business.billingOverride === "free" || business.billingOverride === "blocked" ? (
           <form action={setBillingOverride.bind(null, business.id, null)}>
             <Button type="submit" size="sm" variant="ghost">

@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import { Wand2, Sparkles, Star } from "lucide-react";
 import {
   generateTakeWithAi,
@@ -12,6 +11,8 @@ import {
 import { Button } from "@/components/ui/Button";
 import { Select, Textarea, Label } from "@/components/ui/Field";
 import { CostChip } from "@/components/ui/CostChip";
+import { NoCredits } from "@/components/ui/NoCredits";
+import { formatCredits } from "@/lib/plan";
 
 export type SceneModelOption = {
   id: string;
@@ -40,7 +41,7 @@ export function AiTakeForm({
   defaultModel,
   reason,
   kind,
-  available,
+  creditsUsd,
   textAi,
   hasTake,
 }: {
@@ -53,7 +54,7 @@ export function AiTakeForm({
   defaultModel: string;
   reason: string;
   kind: keyof typeof KIND_LABEL;
-  available: boolean; // Higgsfield key saved
+  creditsUsd: number | null; // what's left; null = not counted
   textAi: string | null; // "Claude" | null
   hasTake: boolean;
 }) {
@@ -76,16 +77,7 @@ export function AiTakeForm({
   }
   const selected = models.find((m) => m.id === modelId);
 
-  if (!available) {
-    return (
-      <p className="text-xs text-muted">
-        Para generar escenas con IA conecta Higgsfield.{" "}
-        <Link href={`/business/${businessId}/settings`} className="font-medium text-brand hover:underline">
-          Conectar →
-        </Link>
-      </p>
-    );
-  }
+  const short = creditsUsd != null && selected?.costUsd != null && creditsUsd < selected.costUsd;
 
   return (
     <details className="group rounded-lg border border-dashed border-border bg-background/40 p-3 text-sm">
@@ -100,7 +92,7 @@ export function AiTakeForm({
             {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} · {m.tagline}
-                {m.costUsd != null ? ` · ≈ US$${m.costUsd.toFixed(2)}` : ""}
+                {m.costUsd != null ? ` · ≈ ${formatCredits(m.costUsd)} créditos` : ""}
                 {m.recommended ? " — recomendado" : ""}
               </option>
             ))}
@@ -147,14 +139,15 @@ export function AiTakeForm({
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" size="sm" disabled={generating || improving}>
+          <Button type="submit" size="sm" disabled={generating || improving || short}>
             <Wand2 className="size-3.5" />
             {generating ? "Enviando..." : "Generar escena"}
           </Button>
-          {selected?.costUsd != null && <CostChip usd={selected.costUsd} provider="Higgsfield" />}
+          {selected?.costUsd != null && <CostChip usd={selected.costUsd} />}
         </div>
+        {short && <NoCredits businessId={businessId} leftUsd={creditsUsd} />}
         <p className="text-xs text-faint">
-          Se cobra a tu cuenta de Higgsfield (las fallidas o bloqueadas no). Luego la revisamos y se arma como cualquier
+          Las escenas fallidas o bloqueadas no se cobran. Luego la revisamos y se arma como cualquier
           toma, con subtítulos y logo. Tarda unos minutos.
         </p>
         {genState.error && <p className="text-sm text-red-700 dark:text-red-400">{genState.error}</p>}

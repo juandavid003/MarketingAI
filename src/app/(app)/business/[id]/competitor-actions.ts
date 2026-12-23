@@ -252,7 +252,6 @@ export async function generateIdeasFromCompetitors(businessId: string) {
     include: { products: true, competitors: { include: { posts: true } } },
   });
   const ai = businessClaude(business);
-  if (!ai) back(businessId, { error: "Configura tu proveedor de IA para generar ideas." });
 
   // Saved ads first (at most 10, newest saved), then posts by performance;
   // manual posts without metrics go last.

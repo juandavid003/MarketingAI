@@ -1,5 +1,7 @@
 # Video con IA
 
+> 2026-12-23: la IA la paga la plataforma y al cliente se le descuentan **créditos** (plan y recargas: [PLAN_Y_CREDITOS.md](PLAN_Y_CREDITOS.md)). Donde abajo dice "key del cliente", hoy es la de la plataforma, guardada en `/admin`.
+
 > 2026-11-22, actualizado 2026-12-08: el video con IA es **solo Claude + Higgsfield**. Claude escribe la descripción de cada escena; Higgsfield genera el clip.
 
 ## Qué hace

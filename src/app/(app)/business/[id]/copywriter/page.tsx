@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PenLine } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { aiAvailable } from "@/lib/credits";
 import { purposeLabel } from "@/lib/contentAi";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -54,7 +55,7 @@ export default async function CopywriterPage({
           </Link>
           .
         </p>
-        <PieceBriefForm businessId={id} aiConfigured={business.aiApiKeyEncrypted != null} />
+        <PieceBriefForm businessId={id} aiConfigured={await aiAvailable(id)} />
       </Card>
 
       <h2 className="mt-10 text-lg font-semibold">Guiones</h2>

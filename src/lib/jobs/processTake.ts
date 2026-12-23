@@ -88,7 +88,7 @@ export async function processSceneTake(takeId: string): Promise<void> {
     // Visual check: Claude looks at frames of the take. AI-generated scenes
     // skip it (Higgsfield already rendered what the prompt asked for).
     const ai = businessClaude(business);
-    if (ai && take.source !== "ai") {
+    if (take.source !== "ai") {
       try {
         const visual = await reviewTakeVisually({
           ai,

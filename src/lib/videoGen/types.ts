@@ -52,12 +52,28 @@ export interface VideoGenProvider {
   // Shown as suggestions; any model id the provider accepts can be typed.
   suggestedModels: { id: string; label: string }[];
   clampDuration(seconds: number, model: string): number;
-  // What this request will cost on the client's account (USD), or null if
-  // the provider can't say. Used for the monthly cap and Negocio → IA y consumo.
+  // What this request will cost (USD), or null if the provider can't say.
+  // It's what the business is charged (lib/credits.ts).
   estimateUsd(req: VideoGenRequest, ctx: VideoGenContext): Promise<number | null>;
   generate(req: VideoGenRequest, ctx: VideoGenContext): Promise<VideoGenResult>;
 }
 
 // Thrown for problems the owner can fix (bad key, blocked prompt, quota):
-// the message is shown on the take as-is.
-export class VideoGenError extends Error {}
+// the message is shown on the take as-is. `account` = a problem of the
+// provider's account (key, balance, model): only its owner can fix it.
+export class VideoGenError extends Error {
+  constructor(
+    message: string,
+    readonly account = false
+  ) {
+    super(message);
+  }
+}
+
+// On the platform's key, account problems are ours: logged, and the client
+// only sees that it failed and wasn't charged.
+export function clientVideoError(err: unknown): unknown {
+  if (!(err instanceof VideoGenError) || !err.account) return err;
+  console.error("[higgsfield] platform account:", err.message);
+  return new VideoGenError("No pudimos generar esto ahora. Tus créditos volvieron a tu saldo; intenta de nuevo en unos minutos.");
+}

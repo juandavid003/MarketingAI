@@ -204,14 +204,14 @@ async function higgsfieldError(res: Response): Promise<VideoGenError> {
     const body = (await res.clone().json().catch(() => null)) as { code?: string; detail?: unknown } | null;
     const detail = typeof body?.detail === "string" ? body.detail : JSON.stringify(body?.detail ?? "");
     if (/balance|fund|credit/i.test(detail)) {
-      return new VideoGenError("Tu cuenta de Higgsfield no tiene saldo suficiente. Recárgala y vuelve a intentar.");
+      return new VideoGenError("Tu cuenta de Higgsfield no tiene saldo suficiente. Recárgala y vuelve a intentar.", true);
     }
     if (body?.code === "api_key_expired" || body?.code === "api_key_disabled") {
-      return new VideoGenError("La API key de Higgsfield está vencida o desactivada. Crea otra en su consola.");
+      return new VideoGenError("La API key de Higgsfield está vencida o desactivada. Crea otra en su consola.", true);
     }
   }
   if (res.status === 404) {
-    return new VideoGenError("Higgsfield no encontró ese modelo para tu cuenta. Revisa el modelo en Negocio → IA y consumo.");
+    return new VideoGenError("Higgsfield no encontró ese modelo para tu cuenta. Revisa el modelo en Negocio → IA y consumo.", true);
   }
   return readError(res, WHO);
 }

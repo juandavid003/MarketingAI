@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Sparkles, Database, AlertTriangle } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { aiAvailable } from "@/lib/credits";
 import { can } from "@/lib/access";
 import { loadAssistantData } from "@/lib/assistantData";
 import { buildFacts, parseAnswer, SUGGESTED_QUESTIONS, type Fact } from "@/lib/assistant";
@@ -13,7 +14,7 @@ import { askAssistant, clearConversation } from "./actions";
 export default async function AssistantPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const { user, business, role } = await requireBusinessAccess(id);
-  const hasAi = business.aiApiKeyEncrypted != null;
+  const hasAi = await aiAvailable(id);
 
   const [latest, data] = await Promise.all([
     prisma.assistantMessage.findMany({
@@ -45,13 +46,13 @@ export default async function AssistantPage({ params }: { params: Promise<{ id: 
 
       {!hasAi && (
         <Card className="mb-6 p-4 text-sm">
-          El asistente usa la IA de tu negocio (tu propia API key).{" "}
+          Te quedaste sin créditos para usar el asistente.{" "}
           {can(role, "manage_settings") ? (
-            <Link href={`/business/${id}/settings`} className="text-brand hover:underline">
-              Configúrala aquí →
+            <Link href={`/business/${id}/billing#creditos`} className="text-brand hover:underline">
+              Recargar →
             </Link>
           ) : (
-            "Pídele al dueño del negocio que la configure."
+            "Pídele al dueño del negocio que recargue."
           )}
         </Card>
       )}
@@ -92,7 +93,7 @@ export default async function AssistantPage({ params }: { params: Promise<{ id: 
           <Database className="size-4 text-brand" /> Los datos que ve el asistente hoy ({facts.length})
         </summary>
         <p className="mt-2 text-muted">
-          La app los calcula de tus registros; la IA no ve nada más (ni datos de contacto de tus leads ni tus API keys).
+          La app los calcula de tus registros; la IA no ve nada más (ni datos de contacto de tus leads).
         </p>
         <FactList facts={facts} />
       </details>

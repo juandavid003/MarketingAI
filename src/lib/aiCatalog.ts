@@ -254,6 +254,12 @@ export function videoClipCost(model: string, seconds: number): number | null {
   return info ? info.usdPerSecond * seconds : null;
 }
 
+// When Higgsfield can't price a clip it's charged at list price; a model
+// that isn't in the catalog, as the dearest one that is (never for free).
+export function fallbackClipCost(model: string, seconds: number): number {
+  return videoClipCost(model, seconds) ?? Math.max(...VIDEO_MODELS.map((m) => m.usdPerSecond)) * seconds;
+}
+
 // ---------------------------------------------------------------------------
 // Higgsfield — images
 // ---------------------------------------------------------------------------

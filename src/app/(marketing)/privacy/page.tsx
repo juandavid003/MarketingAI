@@ -2,7 +2,7 @@ export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-2xl font-semibold">Política de privacidad</h1>
-      <p className="mt-2 text-sm text-muted">Última actualización: 14 de diciembre de 2026</p>
+      <p className="mt-2 text-sm text-muted">Última actualización: 23 de diciembre de 2026</p>
 
       <div className="mt-8 space-y-8 text-sm leading-relaxed text-foreground">
         <Section title="Quiénes somos">
@@ -45,10 +45,10 @@ export default function PrivacyPage() {
               resultantes.
             </li>
             <li>
-              <strong>Credenciales de IA del propio usuario:</strong> sus propias claves de API de
-              Anthropic (Claude) y Higgsfield, que guardamos cifradas y solo se usan para las
-              solicitudes que el propio usuario inicia. Registramos el consumo de cada solicitud
-              (tokens, generaciones y costo estimado) para mostrárselo al usuario.
+              <strong>Consumo de IA y pagos:</strong> registramos cada solicitud de IA (tokens,
+              generaciones y costo) para descontar los créditos del plan y mostrárselo al usuario, y
+              los pagos realizados (monto, fecha, método, referencia y comprobante si lo adjunta). No
+              guardamos datos de tarjetas: los procesa PayPhone.
             </li>
             <li>
               <strong>Nombres de competidores</strong> que el usuario decide registrar, usados
@@ -61,8 +61,8 @@ export default function PrivacyPage() {
           <ul className="list-disc space-y-2 pl-5">
             <li>Mostrar al usuario un resumen de su propia actividad y su rendimiento real.</li>
             <li>
-              Generar campañas, guiones, imágenes y recomendaciones con IA, usando el proveedor de
-              IA que el propio usuario configuró.
+              Generar campañas, guiones, imágenes y recomendaciones con IA, usando
+              los proveedores de IA indicados abajo.
             </li>
             <li>
               Publicar contenido en las Páginas de Facebook/Instagram que el usuario administra —
@@ -87,7 +87,7 @@ export default function PrivacyPage() {
               lo que el usuario autoriza mediante los permisos que otorga al conectar su cuenta.
             </li>
             <li>
-              <strong>Los proveedores de IA del propio usuario</strong>: Anthropic (Claude), para
+              <strong>Nuestros proveedores de IA</strong>: Anthropic (Claude), para
               texto, estrategia y revisión de fotogramas de sus videos, e Higgsfield, para generar
               escenas de video e imágenes; únicamente para procesar el contenido específico que el
               usuario solicita.
@@ -106,8 +106,7 @@ export default function PrivacyPage() {
 
         <Section title="Seguridad">
           <p>
-            Las claves de API de IA que el usuario configura se almacenan cifradas, nunca en texto
-            plano. Los tokens de acceso de Meta se usan únicamente en el servidor, nunca se envían
+            Las credenciales de acceso se almacenan cifradas, nunca en texto plano. Los tokens de acceso de Meta se usan únicamente en el servidor, nunca se envían
             al navegador del usuario.
           </p>
         </Section>

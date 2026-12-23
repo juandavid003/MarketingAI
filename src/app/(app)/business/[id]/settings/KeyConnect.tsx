@@ -18,15 +18,17 @@ export function KeyConnect({
   getKeyUrl,
   getKeyLabel,
   hint,
+  note = "Se guarda cifrada, nunca se vuelve a mostrar y solo se usa para este negocio.",
 }: {
   saveAction: (prev: AiSettingsState, formData: FormData) => Promise<AiSettingsState>;
-  clearAction: () => Promise<void>;
+  clearAction?: () => Promise<void>;
   connected: boolean;
   suffix: string | null; // last characters of the saved key
   placeholder: string;
   getKeyUrl: string;
   getKeyLabel: string;
   hint: string;
+  note?: string;
 }) {
   const [state, formAction, pending] = useActionState(saveAction, {} as AiSettingsState);
   const [editing, setEditing] = useState(false);
@@ -50,11 +52,13 @@ export function KeyConnect({
             <Button type="button" size="sm" variant="secondary" onClick={() => setEditing(true)}>
               Cambiar key
             </Button>
-            <form action={clearAction}>
-              <Button type="submit" size="sm" variant="ghost">
-                Quitar
-              </Button>
-            </form>
+            {clearAction && (
+              <form action={clearAction}>
+                <Button type="submit" size="sm" variant="ghost">
+                  Quitar
+                </Button>
+              </form>
+            )}
           </div>
         </div>
         {state.warning && <Notice tone="warning">{state.warning}</Notice>}
@@ -98,7 +102,7 @@ export function KeyConnect({
           </Button>
         )}
       </div>
-      <p className="text-xs text-faint">Se guarda cifrada, nunca se vuelve a mostrar y solo se usa para este negocio.</p>
+      <p className="text-xs text-faint">{note}</p>
       {state.error && <Notice tone="danger">{state.error}</Notice>}
     </form>
   );

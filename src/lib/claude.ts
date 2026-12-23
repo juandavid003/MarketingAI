@@ -1,40 +1,20 @@
 import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
-import { prisma } from "@/lib/prisma";
-import { decryptSecret } from "@/lib/crypto";
 import { claudeCostUsd, resolveClaudeModel, type UsageFeature } from "@/lib/aiUsage";
-import { claudeCapBlockedReason, recordUsage } from "@/lib/aiUsageServer";
+import { typicalClaudeCost } from "@/lib/aiCatalog";
+import { aiAccess, chargeUsage } from "@/lib/credits";
 
 // The one door to Claude. Every text/strategy/review call in the app goes
-// through askClaude(): the business's own key, the model for the task
-// (its choice, or automatic per task — lib/aiUsage.ts CLAUDE_ROUTE), the
-// monthly cap it set, and a usage record per call (Negocio → IA y consumo).
+// through askClaude(): the key and who pays (lib/credits.ts), the model for
+// the task (lib/aiUsage.ts CLAUDE_ROUTE) and a usage record per call.
 
-export type ClaudeAi = { businessId: string; apiKey: string; model: string | null };
+export type ClaudeAi = { businessId: string; model: string | null };
 
-// Thrown for problems the owner can fix (cap reached, bad key, no credit):
-// the message is shown as-is.
+// Thrown for problems with a message fit to show as-is.
 export class ClaudeError extends Error {}
 
-export function businessClaude(business: {
-  id: string;
-  aiApiKeyEncrypted: string | null;
-  aiModel: string | null;
-}): ClaudeAi | null {
-  if (!business.aiApiKeyEncrypted) return null;
-  return { businessId: business.id, apiKey: decryptSecret(business.aiApiKeyEncrypted), model: business.aiModel };
-}
-
-export function hasClaude(business: { aiApiKeyEncrypted: string | null }): boolean {
-  return business.aiApiKeyEncrypted != null;
-}
-
-export async function claudeForBusiness(businessId: string): Promise<ClaudeAi | null> {
-  const b = await prisma.business.findUnique({
-    where: { id: businessId },
-    select: { id: true, aiApiKeyEncrypted: true, aiModel: true },
-  });
-  return b ? businessClaude(b) : null;
+export function businessClaude(business: { id: string; aiModel: string | null }): ClaudeAi {
+  return { businessId: business.id, model: business.aiModel };
 }
 
 export type ClaudeImage = { mediaType: "image/jpeg" | "image/png"; data: string; caption?: string };
@@ -54,10 +34,13 @@ export async function askClaude(
     model?: string; // overrides the business's model (rare)
   }
 ): Promise<string> {
-  const blocked = await claudeCapBlockedReason(ai.businessId);
-  if (blocked) throw new ClaudeError(blocked);
-
-  const model = input.model ?? resolveClaudeModel(ai.model, input.feature);
+  const access = await aiAccess(ai.businessId, "claude", typicalClaudeCost(null, input.feature));
+  // On credits, always the model that gives the best result for its cost;
+  // choosing another one is for whoever pays the key.
+  const model =
+    access.mode === "credits"
+      ? resolveClaudeModel(null, input.feature)
+      : (input.model ?? resolveClaudeModel(ai.model, input.feature));
   const content: Anthropic.Beta.BetaContentBlockParam[] = [];
   for (const img of input.images ?? []) {
     if (img.caption) content.push({ type: "text", text: img.caption });
@@ -65,7 +48,7 @@ export async function askClaude(
   }
   content.push({ type: "text", text: input.prompt });
 
-  const client = new Anthropic({ apiKey: ai.apiKey, maxRetries: 2 });
+  const client = new Anthropic({ apiKey: access.apiKey, maxRetries: 2 });
   let message: Anthropic.Beta.BetaMessage;
   try {
     // Streamed so a long answer (thinking + JSON) never hits the HTTP
@@ -82,7 +65,7 @@ export async function askClaude(
       })
       .finalMessage();
   } catch (err) {
-    throw friendlyError(err);
+    throw friendlyError(err, access.mode === "own");
   }
 
   const u = message.usage;
@@ -92,9 +75,7 @@ export async function askClaude(
     cacheReadTokens: u.cache_read_input_tokens ?? 0,
     cacheWriteTokens: u.cache_creation_input_tokens ?? 0,
   };
-  await recordUsage({
-    businessId: ai.businessId,
-    provider: "claude",
+  await chargeUsage(access, {
     feature: input.feature,
     model: message.model,
     ...usage,
@@ -113,7 +94,17 @@ export async function askClaude(
   return text;
 }
 
-function friendlyError(err: unknown): Error {
+function friendlyError(err: unknown, ownKey: boolean): Error {
+  // On the platform's key the client can't fix the account: log what
+  // happened for us and tell them only what they can do.
+  if (!ownKey && err instanceof Anthropic.APIError) {
+    console.error("[askClaude] platform key", err.status, err.message);
+    return new ClaudeError(
+      err instanceof Anthropic.RateLimitError
+        ? "Hay mucha demanda en este momento. Espera un minuto y vuelve a intentar."
+        : "La IA no respondió. Intenta de nuevo en unos minutos; no se descontaron créditos."
+    );
+  }
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
     return new ClaudeError("Anthropic rechazó tu API key de Claude. Revísala en Negocio → IA y consumo.");
   }

@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { formatCredits } from "@/lib/plan";
 import { formatDate, formatUsd, getBillingSettings, notify, escapeHtml } from "@/lib/billing";
 import { reminderStageDue } from "@/lib/billingReminders";
 
@@ -18,7 +19,7 @@ export async function sendBillingReminders(now: Date = new Date()): Promise<numb
     select: { id: true, name: true, paidUntil: true, reminderStage: true, user: { select: { email: true } } },
   });
   if (businesses.length === 0) return 0;
-  const { priceCents } = await getBillingSettings();
+  const { priceCents, creditsUsd } = await getBillingSettings();
   let sent = 0;
   for (const b of businesses) {
     const stage = reminderStageDue(b.paidUntil!, b.reminderStage, now);
@@ -37,14 +38,14 @@ export async function sendBillingReminders(now: Date = new Date()): Promise<numb
             `${b.name}: tu suscripción venció`,
             [
               `La suscripción de <strong>${name}</strong> venció el ${when}. El negocio quedó en pausa y sus publicaciones programadas esperan.`,
-              `Renueva por ${formatUsd(priceCents)} con PayPhone (se activa al instante) o por transferencia.`,
+              `Renueva por ${formatUsd(priceCents)} con PayPhone (se activa al instante) o por transferencia; incluye ${formatCredits(creditsUsd)} créditos de IA nuevos.`,
             ],
           ]
         : [
             `${b.name}: tu suscripción vence ${stage === 2 ? "mañana" : "en 5 días"}`,
             [
               `La suscripción mensual de <strong>${name}</strong> vence el ${when}.`,
-              `Renueva por ${formatUsd(priceCents)} con PayPhone o por transferencia para no interrumpir tus publicaciones. Si pagas antes, no pierdes días.`,
+              `Renueva por ${formatUsd(priceCents)} con PayPhone o por transferencia para no interrumpir tus publicaciones y recibir ${formatCredits(creditsUsd)} créditos de IA nuevos. Si pagas antes, no pierdes días.`,
             ],
           ];
     await notify(b.user.email, subject, lines, `/business/${b.id}/billing`);

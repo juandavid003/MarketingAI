@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft, ChevronRight, Sparkles, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { aiAvailable } from "@/lib/credits";
 import {
   FORMATS,
   PLAN_PLATFORMS,
@@ -37,6 +38,7 @@ export default async function CalendarPage({
   const { id } = await params;
   const sp = await searchParams;
   const { business } = await requireBusinessAccess(id);
+  const aiConfigured = await aiAvailable(id);
 
   const today = new Date();
   const todayIso = isoDay(today);
@@ -103,7 +105,7 @@ export default async function CalendarPage({
           <summary className="flex cursor-pointer items-center gap-2 font-medium">
             <Sparkles className="size-4 text-brand" /> Planificar con IA
           </summary>
-          {business.aiApiKeyEncrypted ? (
+          {aiConfigured ? (
             <form action={generatePlan.bind(null, id)} className="mt-3 space-y-3 text-sm">
               <p className="text-muted">
                 Combina formatos y usa tus campañas y guiones. Se agrega al calendario sin borrar lo que ya tienes.

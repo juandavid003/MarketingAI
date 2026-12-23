@@ -4,6 +4,7 @@ import { CostChip } from "@/components/ui/CostChip";
 import { Brain, Eye, CalendarDays, Radar } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { aiAvailable } from "@/lib/credits";
 import { getPageActivity } from "@/lib/pageActivity";
 import { generateRealInsights } from "@/lib/realInsights";
 import { detectCountry, COUNTRY_NAME } from "@/lib/adLibrary";
@@ -47,7 +48,7 @@ export default async function IdeasPage({
 
   const activity = connection ? await getPageActivity(connection.pages) : [];
   const insights = generateRealInsights(activity, products);
-  const aiConfigured = business.aiApiKeyEncrypted != null;
+  const aiConfigured = await aiAvailable(id);
   const country = detectCountry(business.location);
   const seasonal = upcomingSeasonal(country.code, business.location);
   let scan: OpportunityScanContent | null = null;
@@ -75,7 +76,7 @@ export default async function IdeasPage({
         actions={
           aiConfigured ? (
             <form action={scanOpportunities.bind(null, id)} className="flex items-center gap-2">
-              <CostChip usd={typicalClaudeCost(business.aiModel, "opportunities")} provider="Claude" />
+              <CostChip usd={typicalClaudeCost(business.aiModel, "opportunities")} />
               <Button type="submit" size="sm" variant={scan ? "secondary" : "primary"}>
                 {scan ? "Volver a analizar" : "Detectar oportunidades"}
               </Button>

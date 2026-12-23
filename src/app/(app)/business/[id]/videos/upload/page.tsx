@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { aiAvailable } from "@/lib/credits";
 import { PageHeader } from "@/components/ui/PageHeader";
 import UploadVideoForm from "./UploadVideoForm";
 
@@ -16,13 +17,13 @@ export default async function UploadVideoPage({
 
   const business = await prisma.business.findUnique({
     where: { id },
-    select: { id: true, name: true, aiApiKeyEncrypted: true },
+    select: { id: true, name: true },
   });
   if (!business) {
     notFound();
   }
 
-  const missingConfig = !business.aiApiKeyEncrypted;
+  const missingConfig = !(await aiAvailable(id));
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-12">
@@ -35,9 +36,9 @@ export default async function UploadVideoPage({
 
       {missingConfig ? (
         <div className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300">
-          Falta tu API key de Claude.{" "}
-          <Link href={`/business/${business.id}/settings`} className="underline">
-            Agrégala aquí
+          Te quedaste sin créditos.{" "}
+          <Link href={`/business/${business.id}/billing#creditos`} className="underline">
+            Recarga aquí
           </Link>
           .
         </div>

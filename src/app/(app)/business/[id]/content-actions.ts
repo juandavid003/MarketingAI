@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { creditBalance, notEnoughCredits } from "@/lib/credits";
 import { uploadBlockedReason } from "@/lib/usageServer";
 import { businessClaude } from "@/lib/claude";
 import { toAiBusiness } from "@/lib/businessContext";
@@ -29,7 +30,7 @@ import { generateSceneTake } from "@/lib/jobs/generateTake";
 import { businessVideoAi, type VideoAi } from "@/lib/videoGen/credentials";
 import { getVideoProvider, sceneVideoPrompt, videoModelChoice } from "@/lib/videoGen";
 import { recommendSceneModel } from "@/lib/videoGen/recommend";
-import { isVideoAuto, videoModelInfo, videoModelName } from "@/lib/aiCatalog";
+import { fallbackClipCost, isVideoAuto, typicalClaudeCost, videoModelInfo, videoModelName } from "@/lib/aiCatalog";
 import type { PieceScene } from "@/lib/contentAi";
 import { improveVisualPrompt } from "@/lib/videoGen/improve";
 import { parseStrategy } from "@/lib/distribution";
@@ -82,9 +83,6 @@ async function createPiece(
     include: { products: true },
   });
   const ai = businessClaude(business);
-  if (!ai) {
-    redirect(withError(`/business/${businessId}/settings`, "Configura tu proveedor de IA antes de generar un guion."));
-  }
 
   let pieceId: string;
   try {
@@ -373,7 +371,7 @@ export async function generateTakeWithAi(
   const content = JSON.parse(piece.content) as GeneratedContentPiece;
   if (!content.escenas.some((s) => s.numero === sceneNumber)) return { error: "Esa escena no existe." };
   const videoAi = businessVideoAi(business, String(formData.get("provider") ?? ""));
-  if (!videoAi) return { error: "Elige una IA para la que tengas key (Negocio → IA y consumo)." };
+  if (!videoAi) return { error: "Elige un modelo de video." };
 
   const prompt = String(formData.get("prompt") ?? "").trim().slice(0, 4000);
   if (prompt.length < 10) return { error: "Describe la escena que quieres generar." };
@@ -405,7 +403,6 @@ export async function improveScenePrompt(
 ): Promise<ImprovePromptState> {
   const { business } = await requireBusinessAccess(businessId);
   const ai = businessClaude(business);
-  if (!ai) return { error: "Agrega tu API key de Claude para mejorar la descripción." };
   const piece = await prisma.contentPiece.findFirst({ where: { id: pieceId, businessId } });
   if (!piece) return { error: "No encontramos este guion." };
   const content = JSON.parse(piece.content) as GeneratedContentPiece;
@@ -441,7 +438,7 @@ export async function generateAllScenesWithAi(
   if (!piece) return { error: "No encontramos este guion." };
   if (piece.assemblyStatus === "assembling") return { error: "Espera a que termine de armarse el video." };
   const videoAi = businessVideoAi(business, String(formData.get("provider") ?? ""));
-  if (!videoAi) return { error: "Elige una IA de video para la que tengas key (Negocio → IA y consumo)." };
+  if (!videoAi) return { error: "Elige un modelo de video." };
   const replaceReady = formData.get("replace") === "on";
   const textAi = formData.get("improve") === "on" ? businessClaude(business) : null;
 
@@ -457,6 +454,16 @@ export async function generateAllScenesWithAi(
   }
 
   const picked = String(formData.get("model") ?? "");
+  // All or nothing: a video with half its scenes is no use to anyone.
+  let costUsd = textAi ? typicalClaudeCost(null, "scene_prompt") * todo.length : 0;
+  for (const scene of todo) {
+    const sceneAi = sceneVideoAi(videoAi, business, picked, scene, sceneVideoPrompt(scene, business).narration);
+    if ("error" in sceneAi) return { error: sceneAi.error };
+    costUsd += fallbackClipCost(sceneAi.model, videoAi.provider.clampDuration(scene.duracionSegundos, sceneAi.model));
+  }
+  const balance = await creditBalance(businessId);
+  if (balance.metered && balance.leftUsd < costUsd) return { error: notEnoughCredits(costUsd, balance.leftUsd) };
+
   const started: { takeId: string; scene: (typeof todo)[number] }[] = [];
   for (const scene of todo) {
     const { visual, narration } = sceneVideoPrompt(scene, business);
@@ -558,7 +565,6 @@ export async function generatePieceCopy(businessId: string, pieceId: string) {
   if (!piece) redirect(`/business/${businessId}/copywriter`);
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, include: { products: true } });
   const ai = businessClaude(business);
-  if (!ai) redirect(`/business/${businessId}/settings`);
   try {
     const copy = await generatePlatformCopy(
       ai,

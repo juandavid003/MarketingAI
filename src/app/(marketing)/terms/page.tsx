@@ -2,7 +2,7 @@ export default function TermsPage() {
   return (
     <main className="mx-auto max-w-2xl px-6 py-16">
       <h1 className="text-2xl font-semibold">Condiciones del servicio</h1>
-      <p className="mt-2 text-sm text-muted">Última actualización: 4 de septiembre de 2026</p>
+      <p className="mt-2 text-sm text-muted">Última actualización: 23 de diciembre de 2026</p>
 
       <div className="mt-8 space-y-8 text-sm leading-relaxed text-foreground">
         <Section title="Qué es MarketingAI">
@@ -17,10 +17,18 @@ export default function TermsPage() {
         <Section title="Tu cuenta y lo que conectas">
           <p>
             Eres responsable de la información que ingresas sobre tu negocio, de las cuentas de
-            Meta (Facebook/Instagram) y de las cuentas publicitarias que conectas, y de las claves
-            de API de Anthropic (Claude) e Higgsfield que configuras con tu propia cuenta. Ellos te
-            cobran directamente lo que consumes; el consumo que mostramos es un estimado.
+            Meta (Facebook/Instagram) y de las cuentas publicitarias que conectas.
             Solo debes conectar cuentas y Páginas que tú mismo administras.
+          </p>
+        </Section>
+
+        <Section title="Plan y créditos">
+          <p>
+            El plan se paga por mes y por negocio, e incluye una cantidad de créditos de IA. Cada acción que usa IA
+            descuenta créditos según lo que cuesta producirla; antes de hacerla te mostramos un aproximado. Las generaciones
+            fallidas no se cobran. Los créditos del plan se renuevan cada mes y no se acumulan. Los créditos extra que
+            compras no vencen, pero solo puedes usarlos con el plan activo. La cantidad de videos que indicamos es una
+            referencia: depende de su duración y del modelo que elijas.
           </p>
         </Section>
 
@@ -46,8 +54,8 @@ export default function TermsPage() {
         <Section title="Servicios de terceros">
           <p>
             El uso de Meta (Facebook/Instagram/Meta Ads) a través de esta app está sujeto también a
-            las condiciones de Meta Platforms, Inc. El uso de un proveedor de IA con tu propia
-            clave de API está sujeto a las condiciones de ese proveedor. No somos responsables de
+            las condiciones de Meta Platforms, Inc. La IA funciona con Anthropic (Claude) e
+            Higgsfield, y su uso está sujeto a las políticas de esos proveedores. No somos responsables de
             cambios, interrupciones o decisiones de esos servicios de terceros.
           </p>
         </Section>

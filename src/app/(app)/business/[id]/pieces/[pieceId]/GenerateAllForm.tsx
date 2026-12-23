@@ -1,12 +1,13 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import Link from "next/link";
 import { Wand2 } from "lucide-react";
 import { generateAllScenesWithAi, type GenerateAllState } from "../../content-actions";
 import { Button } from "@/components/ui/Button";
 import { Select, Label } from "@/components/ui/Field";
 import { CostChip } from "@/components/ui/CostChip";
+import { NoCredits } from "@/components/ui/NoCredits";
+import { formatCredits } from "@/lib/plan";
 
 export type WholeVideoOption = {
   id: string; // "auto" or a Higgsfield model
@@ -21,7 +22,7 @@ export type WholeVideoOption = {
 export function GenerateAllForm({
   businessId,
   pieceId,
-  available,
+  creditsUsd,
   options,
   defaultModel,
   textAi,
@@ -31,7 +32,7 @@ export function GenerateAllForm({
 }: {
   businessId: string;
   pieceId: string;
-  available: boolean;
+  creditsUsd: number | null; // what's left; null = not counted
   options: WholeVideoOption[];
   defaultModel: string;
   textAi: string | null; // "Claude" | null
@@ -47,16 +48,8 @@ export function GenerateAllForm({
   const [improve, setImprove] = useState(true);
   const selected = options.find((o) => o.id === modelId) ?? options[0];
 
-  if (!available) {
-    return (
-      <p className="text-sm text-muted">
-        Para generar el video con IA conecta Higgsfield.{" "}
-        <Link href={`/business/${businessId}/settings`} className="font-medium text-brand hover:underline">
-          Conectar →
-        </Link>
-      </p>
-    );
-  }
+  const total = (selected?.totalUsd ?? 0) + (textAi && improve ? promptCostUsd : 0);
+  const short = creditsUsd != null && creditsUsd < total;
 
   return (
     <form action={action} className="space-y-3 text-sm">
@@ -66,7 +59,7 @@ export function GenerateAllForm({
         <Select id="generate-all-model" name="model" value={modelId} onChange={(e) => setModelId(e.target.value)}>
           {options.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.label} · ≈ US${o.totalUsd.toFixed(2)}
+              {o.label} · ≈ {formatCredits(o.totalUsd)} créditos
             </option>
           ))}
         </Select>
@@ -96,7 +89,7 @@ export function GenerateAllForm({
         </label>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending || short}>
           <Wand2 className="size-4" />
           {pending
             ? "Enviando..."
@@ -106,9 +99,9 @@ export function GenerateAllForm({
                 ? `Generar las ${missingCount} que faltan`
                 : "Generar escenas con IA"}
         </Button>
-        {selected && <CostChip usd={selected.totalUsd} provider="Higgsfield" />}
-        {textAi && improve && promptCostUsd > 0 && <CostChip usd={promptCostUsd} provider="Claude" />}
+        <CostChip usd={total} />
       </div>
+      {short && <NoCredits businessId={businessId} leftUsd={creditsUsd} />}
       <p className="text-xs text-faint">
         Tarda unos minutos; puedes salir de esta página. Cuando todas estén listas, arma el video abajo.
       </p>

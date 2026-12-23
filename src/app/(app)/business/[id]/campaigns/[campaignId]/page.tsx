@@ -200,8 +200,7 @@ export default async function CampaignPage({
                       />
                       {image.provider === "placeholder" && (
                         <p className="mt-1 max-w-[10rem] text-xs text-amber-700 dark:text-amber-400">
-                          Vista previa, no generada por IA. Agrega tu key de Higgsfield para imágenes
-                          en Configuración.
+                          Vista previa, no generada por IA.
                         </p>
                       )}
                     </div>
@@ -220,7 +219,7 @@ export default async function CampaignPage({
                         <Button type="submit" size="sm">
                           Generar guion completo
                         </Button>
-                        <CostChip usd={scriptCost} provider="Claude" />
+                        <CostChip usd={scriptCost} />
                       </form>
                     )}
                     {storyboard && !piece && (

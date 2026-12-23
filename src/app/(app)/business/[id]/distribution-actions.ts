@@ -39,13 +39,6 @@ export async function generateStrategy(businessId: string, pieceId: string) {
 
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, include: { products: true } });
   const ai = businessClaude(business);
-  if (!ai) {
-    redirect(
-      `/business/${businessId}/settings?campaign_error=${encodeURIComponent(
-        "Configura tu proveedor de IA antes de generar el plan de distribución."
-      )}`
-    );
-  }
 
   try {
     const content = JSON.parse(piece.content) as GeneratedContentPiece;

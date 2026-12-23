@@ -121,11 +121,6 @@ export async function generatePlan(businessId: string, formData: FormData) {
   await requireBusinessAccess(businessId);
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, include: { products: true } });
   const ai = businessClaude(business);
-  if (!ai) {
-    redirect(
-      `/business/${businessId}/settings?campaign_error=${encodeURIComponent("Configura tu proveedor de IA antes de planificar.")}`
-    );
-  }
 
   const startIso = text(formData, "start", 10);
   const start = dayFromIso(startIso);

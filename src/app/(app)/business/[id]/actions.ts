@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { platformAiReady } from "@/lib/credits";
 import { audit } from "@/lib/audit";
-import { encryptSecret, decryptSecret, decryptToken } from "@/lib/crypto";
+import { encryptSecret, decryptToken } from "@/lib/crypto";
 import { generateCampaign, generateStoryboard, generateImagePrompt, type GeneratedCampaign } from "@/lib/ai";
 import { businessClaude } from "@/lib/claude";
 import { resolveClaudeModel } from "@/lib/aiUsage";
@@ -98,7 +99,10 @@ export type AiSettingsState = {
   warning?: string;
 };
 
-// The business's Claude key. Checked with a free, read-only call before
+const OWN_KEYS_ONLY_ADMIN = "La IA ya viene incluida en tu plan: no necesitas claves.";
+
+// A business's own Claude key: only for the platform owner's businesses
+// (clients run on the platform's, lib/credits.ts). Checked with a free, read-only call before
 // saving.
 export async function saveAiSettings(
   businessId: string,
@@ -106,6 +110,7 @@ export async function saveAiSettings(
   formData: FormData
 ): Promise<AiSettingsState> {
   const { user } = await requireBusinessAccess(businessId, "manage_settings");
+  if (user.role !== "admin") return { error: OWN_KEYS_ONLY_ADMIN };
 
   const apiKey = formData.get("key") ?? formData.get("apiKey");
   if (typeof apiKey !== "string" || apiKey.trim().length < 10) {
@@ -184,13 +189,11 @@ export async function createCampaign(
     redirect("/");
   }
 
-  assertAiConfigured(businessId, business, "crear una campaña");
-
   let campaignId: string;
 
   try {
     const { content, resolvedModel } = await generateCampaign({
-      ai: claudeOf(business),
+      ai: businessClaude(business),
       business: toAiBusiness(business),
       insightSummary,
       learnings: await campaignLearnings(businessId),
@@ -238,13 +241,11 @@ export async function createCampaignFromObjective(businessId: string, formData: 
     redirect("/");
   }
 
-  assertAiConfigured(businessId, business, "crear una campaña");
-
   let campaignId: string;
 
   try {
     const { content, resolvedModel } = await generateCampaign({
-      ai: claudeOf(business),
+      ai: businessClaude(business),
       business: toAiBusiness(business),
       insightSummary: goal,
       briefKind: "goal",
@@ -286,8 +287,6 @@ export async function createStoryboard(
     redirect(`/business/${businessId}`);
   }
 
-  assertAiConfigured(businessId, business, "generar un guion");
-
   let campaignContent: GeneratedCampaign;
   try {
     campaignContent = JSON.parse(campaign.content) as GeneratedCampaign;
@@ -312,7 +311,7 @@ export async function createStoryboard(
 
   try {
     const { content, resolvedModel } = await generateStoryboard({
-      ai: claudeOf(business),
+      ai: businessClaude(business),
       business: toAiBusiness(business),
       concepto: campaignContent.concepto,
       oferta: campaignContent.oferta,
@@ -349,7 +348,7 @@ export async function createCampaignImage(
   await requireBusinessAccess(businessId);
 
   const [business, campaign] = await Promise.all([
-    prisma.business.findUnique({ where: { id: businessId }, include: { products: true } }),
+    prisma.business.findUnique({ where: { id: businessId }, include: { products: true, user: { select: { role: true } } } }),
     prisma.campaign.findUnique({ where: { id: campaignId } }),
   ]);
 
@@ -357,10 +356,7 @@ export async function createCampaignImage(
     redirect(`/business/${businessId}`);
   }
 
-  assertAiConfigured(businessId, business, "generar una imagen");
-
-  // Claude writes the image prompt; Higgsfield draws it. Without a
-  // Higgsfield key, a local text-on-background placeholder (ffmpeg) keeps the
+  // Claude writes the image prompt; Higgsfield draws it. Without one, a local text-on-background placeholder (ffmpeg) keeps the
   // rest of the pipeline (review → publish) usable — clearly marked as such,
   // never passed off as AI.
 
@@ -384,9 +380,13 @@ export async function createCampaignImage(
     );
   }
 
+  // The owner's own business without a Higgsfield key anywhere keeps the
+  // placeholder; clients always get the real image.
+  const withAiImage = business.user.role !== "admin" || business.higgsfieldApiKeyEncrypted != null || (await platformAiReady());
+
   try {
     const { imagePrompt } = await generateImagePrompt({
-      ai: claudeOf(business),
+      ai: businessClaude(business),
       business: toAiBusiness(business),
       concepto: campaignContent.concepto,
       oferta: campaignContent.oferta,
@@ -399,10 +399,9 @@ export async function createCampaignImage(
     let provider: string;
     let model: string;
 
-    if (business.higgsfieldApiKeyEncrypted) {
+    if (withAiImage) {
       const image = await generateHiggsfieldImage({
         businessId,
-        apiKey: decryptSecret(business.higgsfieldApiKeyEncrypted),
         prompt: imagePrompt,
         aspectRatio: /historia|story|reel/i.test(item.formato) ? "9:16" : "4:3",
       });
@@ -535,19 +534,3 @@ export async function publishCampaignImage(
 }
 
 // Competitor actions live in competitor-actions.ts.
-
-// Features that need the business's own AI key send the owner to Settings,
-// where the reason is shown (?error=).
-function assertAiConfigured<B extends { aiApiKeyEncrypted: string | null }>(
-  businessId: string,
-  business: B,
-  what: string
-): asserts business is B & { aiApiKeyEncrypted: string } {
-  if (!business.aiApiKeyEncrypted) {
-    redirect(`/business/${businessId}/settings?error=${encodeURIComponent(`Agrega tu API key de Claude antes de ${what}.`)}`);
-  }
-}
-
-function claudeOf(business: { id: string; aiApiKeyEncrypted: string; aiModel: string | null }) {
-  return businessClaude(business)!;
-}

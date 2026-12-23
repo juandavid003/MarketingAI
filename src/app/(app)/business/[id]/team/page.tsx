@@ -46,7 +46,7 @@ export default async function TeamPage({
       <PageHeader
         eyebrow={business.name}
         title="Equipo"
-        description="Invita a tu encargado de redes. Puede crear ideas, guiones y videos, publicar y registrar resultados; las API keys, las conexiones y el equipo solo los manejas tú."
+        description="Invita a tu encargado de redes. Puede crear ideas, guiones y videos, publicar y registrar resultados; el plan, las conexiones y el equipo solo los manejas tú."
       />
 
       {error && <Notice tone="danger">{error}</Notice>}

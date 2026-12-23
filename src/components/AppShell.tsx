@@ -176,7 +176,7 @@ export function AppShell({
                   icon={CreditCard}
                   active={pathname === `/business/${current.id}/billing`}
                 >
-                  Suscripción
+                  Plan y créditos
                   {(current.unpaid || current.expiresInDays != null) && (
                     <span className="ml-1.5 inline-block size-2 rounded-full bg-amber-500 align-middle" aria-label="Pago pendiente" />
                   )}
@@ -263,11 +263,9 @@ export function AppShell({
                   <span className="py-3.5 text-sm font-semibold lg:hidden">{location.module.label}</span>
                 )}
               </div>
-              {role === "owner" && (
-                <div className="shrink-0 py-2">
-                  <UsageMeter businessId={currentBusinessId} />
-                </div>
-              )}
+              <div className="shrink-0 py-2">
+                <UsageMeter businessId={currentBusinessId} />
+              </div>
             </div>
           </header>
         )}

@@ -49,7 +49,6 @@ export async function processVideoAsset(videoAssetId: string): Promise<void> {
     const { business } = asset;
 
     const ai = businessClaude(business);
-    if (!ai) throw new Error("Configura tu API key de Claude antes de editar video.");
 
     const originalDiskPath = localPath(asset.originalPath);
     const assetKey = (name: string) => storageKey(business.id, "videos", asset.id, name);

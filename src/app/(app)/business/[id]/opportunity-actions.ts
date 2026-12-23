@@ -24,7 +24,6 @@ export async function scanOpportunities(businessId: string) {
   await requireBusinessAccess(businessId);
   const business = await prisma.business.findUniqueOrThrow({ where: { id: businessId }, include: { products: true } });
   const ai = businessClaude(business);
-  if (!ai) redirect(`/business/${businessId}/settings?error=${encodeURIComponent("Agrega tu API key de Claude para detectar oportunidades.")}`);
 
   let failed: string | null = null;
   try {

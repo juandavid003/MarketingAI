@@ -21,6 +21,7 @@ export async function saveHiggsfieldKey(
   formData: FormData
 ): Promise<AiSettingsState> {
   const { user } = await requireBusinessAccess(businessId, "manage_settings");
+  if (user.role !== "admin") return { error: "La IA ya viene incluida en tu plan: no necesitas claves." };
   const pasted = String(formData.get("key") ?? "").trim();
   const [first, second = ""] = pasted.includes(":") ? [pasted, ""] : pasted.split(/\s+/, 2);
   const key = joinHiggsfieldKey(first ?? "", second);

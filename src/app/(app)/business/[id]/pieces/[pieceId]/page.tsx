@@ -25,7 +25,7 @@ import { TakeDetails } from "./TakeDetails";
 import { AiTakeForm } from "./AiTakeForm";
 import { GenerateAllForm } from "./GenerateAllForm";
 import { getVideoProvider, sceneVideoPrompt, videoModelChoice } from "@/lib/videoGen";
-import { availableVideoProviderIds } from "@/lib/videoGen/credentials";
+import { creditBalance } from "@/lib/credits";
 import { recommendSceneModel } from "@/lib/videoGen/recommend";
 import { VIDEO_MODELS, isVideoAuto, typicalClaudeCost, videoClipCost, videoModelName } from "@/lib/aiCatalog";
 import { CostChip } from "@/components/ui/CostChip";
@@ -77,9 +77,10 @@ export default async function ContentPiecePage({
   // AI video on Higgsfield: per scene, the model recommended for what it
   // shows (lib/aiCatalog.ts) and what each one would cost for its length.
   const higgsfield = getVideoProvider("higgsfield")!;
-  const hasVideoAi = availableVideoProviderIds(business).includes("higgsfield");
+  const balance = await creditBalance(id);
+  const creditsUsd = balance.metered ? balance.leftUsd : null;
   const savedChoice = videoModelChoice(business.videoAiModels);
-  const textAi = business.aiApiKeyEncrypted ? "Claude" : null;
+  const textAi = "Claude";
   const sceneSeconds = (scene: (typeof content.escenas)[number], model: string) =>
     higgsfield.clampDuration(scene.duracionSegundos, model);
   const sceneCost = (scene: (typeof content.escenas)[number], model: string) =>
@@ -194,13 +195,13 @@ export default async function ContentPiecePage({
             <Sparkles className="size-4 text-brand" /> Generar el video completo con IA
           </p>
           <p className="mt-1 mb-3 text-sm text-muted">
-            Sin grabar nada: {textAi ?? "la IA de texto"} describe cada escena y la IA de video la genera con la voz del
+            Sin grabar nada: {textAi} describe cada escena y la IA de video la genera con la voz del
             guion. Luego se arma como siempre, con subtítulos, hook y logo.
           </p>
           <GenerateAllForm
             businessId={id}
             pieceId={pieceId}
-            available={hasVideoAi}
+            creditsUsd={creditsUsd}
             options={wholeOptions}
             defaultModel={isVideoAuto(savedChoice) || !wholeOptions.some((o) => o.id === savedChoice) ? "auto" : savedChoice}
             textAi={textAi}
@@ -235,7 +236,7 @@ export default async function ContentPiecePage({
                     sceneNumber={scene.numero}
                     hasTake={!!take}
                     textAi={textAi}
-                    available={hasVideoAi}
+                    creditsUsd={creditsUsd}
                     {...aiChoicesFor(scene)}
                     defaultVisual={take?.source === "ai" && take.aiPrompt ? take.aiPrompt : sceneVideoPrompt(scene, business).visual}
                     defaultNarration={take?.source === "ai" && take.aiNarration != null ? take.aiNarration : scene.queDecir}
@@ -365,7 +366,7 @@ export default async function ContentPiecePage({
             <Button type="submit" size="sm" variant="secondary">
               <Sparkles className="size-4" /> {platformCopy.length > 0 ? "Reescribir con Claude" : "Pulir con Claude"}
             </Button>
-            {textAi && <CostChip usd={typicalClaudeCost(business.aiModel, "copy")} provider="Claude" />}
+            <CostChip usd={typicalClaudeCost(business.aiModel, "copy")} />
           </form>
         </div>
         <div className="mt-3 grid gap-3 sm:grid-cols-2">

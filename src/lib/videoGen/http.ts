@@ -15,9 +15,9 @@ export async function readError(res: Response, who: string): Promise<VideoGenErr
     // non-JSON body
   }
   if (res.status === 401 || res.status === 403) {
-    return new VideoGenError(`${who} rechazó la API key. Revisa que esté activa y tenga saldo.`);
+    return new VideoGenError(`${who} rechazó la API key. Revisa que esté activa y tenga saldo.`, true);
   }
-  if (res.status === 429) return new VideoGenError(`${who} está limitando las solicitudes (cuota o saldo). Intenta más tarde.`);
+  if (res.status === 429) return new VideoGenError(`${who} está limitando las solicitudes (cuota o saldo). Intenta más tarde.`, true);
   return new VideoGenError(`${who} respondió ${res.status}${detail ? `: ${String(detail).slice(0, 240)}` : ""}`);
 }
 

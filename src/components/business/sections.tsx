@@ -17,15 +17,15 @@ import { connectAdAccount } from "@/app/(app)/business/[id]/ads-actions";
 // Building blocks shared by the business module pages (Resumen, Ideas,
 // Contenido, Calendario, Negocio, Resultados).
 
-// Shown wherever a feature needs the business's own AI key and it isn't set.
+// Shown wherever a feature uses the AI and there are no credits left.
 // One wording and one destination instead of a variant per page.
 export function AiRequired({ businessId, what, className }: { businessId: string; what: string; className?: string }) {
   return (
     <Link
-      href={`/business/${businessId}/settings`}
+      href={`/business/${businessId}/billing#creditos`}
       className={`inline-block text-sm text-brand hover:underline ${className ?? ""}`}
     >
-      Agrega tu API key de Claude para {what} →
+      Recarga créditos para {what} →
     </Link>
   );
 }
@@ -62,22 +62,18 @@ export function Section({
   );
 }
 
-export function AiSettingsCard({ businessId, configured }: { businessId: string; configured: boolean }) {
+export function AiSettingsCard({ businessId }: { businessId: string }) {
   return (
     <Card className="flex items-center justify-between gap-4">
       <div>
         <p className="flex items-center gap-1.5 font-medium">
-          {configured && <CheckCircle2 className="size-4 text-green-600 dark:text-green-400" />}
-          {configured ? "Claude conectado" : "Agrega tu API key de Claude"}
+          <CheckCircle2 className="size-4 text-green-600 dark:text-green-400" />
+          IA incluida
         </p>
-        <p className="mt-1 text-sm text-muted">
-          {configured
-            ? "Claude y Higgsfield trabajan con tus propias keys. Revisa el consumo del mes."
-            : "Necesaria para detectar oportunidades, crear campañas y contenido con tu propia cuenta."}
-        </p>
+        <p className="mt-1 text-sm text-muted">Estrategia, guiones, videos e imágenes ya funcionan con los créditos de tu plan.</p>
       </div>
       <LinkButton href={`/business/${businessId}/settings`} variant="secondary" size="sm" className="shrink-0">
-        {configured ? "IA y consumo" : "Configurar"}
+        Ver consumo
       </LinkButton>
     </Card>
   );

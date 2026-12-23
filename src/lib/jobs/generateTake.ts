@@ -3,9 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { shortErrorMessage } from "@/lib/errors";
 import { saveBuffer, deleteStored } from "@/lib/storage";
 import { uploadBlockedReason } from "@/lib/usageServer";
-import { higgsfieldCapBlockedReason, recordUsage } from "@/lib/aiUsageServer";
+import { CreditsError, aiAccess, holdUsage, refundUsage, settleUsage } from "@/lib/credits";
+import { fallbackClipCost } from "@/lib/aiCatalog";
 import { businessVideoAi } from "@/lib/videoGen/credentials";
-import { VideoGenError } from "@/lib/videoGen";
+import { VideoGenError, clientVideoError } from "@/lib/videoGen/types";
 import { wholeScriptScene, FULL_TAKE_SLOT, type GeneratedContentPiece } from "@/lib/contentAi";
 import { processSceneTake } from "@/lib/jobs/processTake";
 import { languageLabel } from "@/lib/businessContext";
@@ -32,7 +33,7 @@ export async function generateSceneTake(takeId: string): Promise<void> {
     // the owner picked for this scene.
     const providerId = take.aiModel?.split(":")[0] ?? "";
     const base = businessVideoAi(business, providerId);
-    if (!base) throw new VideoGenError("Ya no hay una key para el proveedor elegido. Revisa Negocio → IA y consumo.");
+    if (!base) throw new VideoGenError("Ese proveedor de video ya no está disponible. Genera la escena de nuevo.");
     // …and the model chosen for this scene (automatic or by hand) at that moment.
     const chosen = take.aiModel?.split(":").slice(1).join(":").trim();
     const ai = chosen && chosen !== "auto" ? { ...base, model: chosen } : base;
@@ -49,25 +50,34 @@ export async function generateSceneTake(takeId: string): Promise<void> {
       aspectRatio: "9:16" as const,
       durationSeconds: ai.provider.clampDuration(scene.duracionSegundos, ai.model),
     };
-    // Price it first (Higgsfield's own estimate for this account) and
-    // respect the client's monthly cap.
-    const estimate = await ai.provider.estimateUsd(request, { apiKey: ai.apiKey, model: ai.model });
-    const capped = await higgsfieldCapBlockedReason(business.id, estimate ?? 0);
-    if (capped) throw new VideoGenError(capped);
+    // No room for the clip: say so before paying for it.
+    const full = await uploadBlockedReason(business.id, 0);
+    if (full) throw new VideoGenError(full);
 
-    const result = await ai.provider.generate(request, {
-      apiKey: ai.apiKey,
-      model: ai.model,
-      signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
-    });
-    await recordUsage({
-      businessId: business.id,
-      provider: "higgsfield",
+    // Price it first (Higgsfield's own estimate) and take the credits; they
+    // go back if the clip doesn't come out.
+    const access = await aiAccess(business.id, "higgsfield");
+    const costUsd =
+      (await ai.provider.estimateUsd(request, { apiKey: access.apiKey, model: ai.model })) ??
+      fallbackClipCost(ai.model, request.durationSeconds);
+    const hold = await holdUsage(access, {
       feature: "video",
       model: ai.model,
       units: request.durationSeconds,
-      costUsd: estimate ?? 0,
+      costUsd,
     });
+    let result;
+    try {
+      result = await ai.provider.generate(request, {
+        apiKey: access.apiKey,
+        model: ai.model,
+        signal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
+      });
+    } catch (err) {
+      await refundUsage(hold);
+      throw access.mode === "own" ? err : clientVideoError(err);
+    }
+    await settleUsage(hold);
 
     const blocked = await uploadBlockedReason(business.id, result.data.length);
     if (blocked) throw new VideoGenError(blocked);
@@ -86,7 +96,7 @@ export async function generateSceneTake(takeId: string): Promise<void> {
     }
   } catch (err) {
     const message =
-      err instanceof VideoGenError ? err.message : shortErrorMessage(err, "No se pudo generar la escena con IA.");
+      err instanceof VideoGenError || err instanceof CreditsError ? err.message : shortErrorMessage(err, "No se pudo generar la escena con IA.");
     console.error(`[generateSceneTake ${takeId}]`, err);
     await prisma.sceneTake
       .updateMany({ where: { id: takeId, status: "generating" }, data: { status: "error", errorMessage: message } })

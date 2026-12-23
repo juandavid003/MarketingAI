@@ -3,6 +3,8 @@ import { typicalClaudeCost } from "@/lib/aiCatalog";
 import { CheckCircle2, Circle, ArrowRight, Sparkles, Coins } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
+import { creditBalance } from "@/lib/credits";
+import { formatCredits, reelsFor } from "@/lib/plan";
 import { OBJECTIVES } from "@/lib/constants";
 import { profileCompleteness } from "@/lib/profileCompleteness";
 import { formatInfo, platformLabel, isoDay, dayFromIso, addDays, daysAgo } from "@/lib/contentPlan";
@@ -16,8 +18,6 @@ import { GoalPicker } from "@/components/business/GoalPicker";
 import { AiRequired } from "@/components/business/sections";
 import { goalSuggestions, funnelStep } from "@/lib/campaignFunnel";
 import { campaignFunnels } from "@/lib/growthMemory";
-import { usageForMonth } from "@/lib/aiUsageServer";
-import { formatUsd } from "@/lib/aiUsage";
 import { detectCountry } from "@/lib/adLibrary";
 import { upcomingSeasonal } from "@/lib/seasonal";
 
@@ -38,7 +38,7 @@ export default async function BusinessOverviewPage({
 
   const today = dayFromIso(isoDay(new Date()))!;
   const since30 = daysAgo(30);
-  const [products, connection, counts, upcoming, leads30, clicks30, recentCampaigns, funnels, usage] = await Promise.all([
+  const [products, connection, counts, upcoming, leads30, clicks30, recentCampaigns, funnels] = await Promise.all([
     prisma.product.findMany({ where: { businessId: id } }),
     prisma.socialPage.findFirst({ where: { connection: { businessId: id } }, select: { id: true } }),
     Promise.all([
@@ -60,32 +60,22 @@ export default async function BusinessOverviewPage({
     prisma.linkClick.count({ where: { link: { businessId: id }, createdAt: { gte: since30 } } }),
     prisma.campaign.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, title: true } }),
     campaignFunnels(id),
-    isOwner ? usageForMonth(id) : null,
   ]);
   const [campaigns, pieces, plans, scheduled, videos, links, competitors, queued] = counts;
   const won30 = leads30.filter((l) => l.status === "won").length;
+  const balance = await creditBalance(id);
   const profile = profileCompleteness(business);
   const objectiveLabel = OBJECTIVES.find((o) => o.value === business.objective)?.label ?? business.objective;
 
   const prepareNow = upcomingSeasonal(detectCountry(business.location).code, business.location).filter(
     (e) => e.status === "prepare_now"
   ).length;
-  const aiConfigured = business.aiApiKeyEncrypted != null;
+  const aiConfigured = !balance.metered || balance.leftUsd > 0;
 
   const steps = [
     { done: profile.percent >= 80, label: `Completa el perfil del negocio (${profile.percent}%)`, href: `/business/${id}/profile` },
-    // Keys and connections are the owner's (lib/access.ts): a manager sees
-    // the step but not a link to a page they can't open.
-    {
-      done: aiConfigured,
-      label: isOwner ? "Agrega tu API key de Claude" : "El dueño debe agregar la key de Claude",
-      href: isOwner ? `/business/${id}/settings` : null,
-    },
-    {
-      done: business.higgsfieldApiKeyEncrypted != null,
-      label: isOwner ? "Agrega tu key de Higgsfield (videos e imágenes con IA)" : "El dueño debe agregar la key de Higgsfield",
-      href: isOwner ? `/business/${id}/settings` : null,
-    },
+    // Connections are the owner's (lib/access.ts): a manager sees the step
+    // but not a link to a page they can't open.
     {
       done: connection != null,
       label: isOwner ? "Conecta Facebook e Instagram" : "El dueño debe conectar Facebook e Instagram",
@@ -286,30 +276,20 @@ export default async function BusinessOverviewPage({
         </section>
       ))}
 
-      {usage && (
-        <Link href={`/business/${id}/settings`} className="group mt-6 block">
+      {balance.metered && (
+        <Link href={`/business/${id}/billing#creditos`} className="group mt-6 block">
           <Card className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5 transition-all group-hover:border-brand/40 group-hover:shadow-md">
-            <div className="flex items-center gap-3">
+            <div className="flex flex-1 items-center gap-3">
               <span className="grid size-9 place-items-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
                 <Coins className="size-[18px]" />
               </span>
               <div>
-                <p className="font-semibold tracking-tight">Consumo de IA este mes</p>
-                <p className="text-xs text-muted">En tus propias cuentas · con modelos recomendados</p>
+                <p className="font-semibold tracking-tight">{formatCredits(balance.leftUsd)} créditos disponibles</p>
+                <p className="text-xs text-muted">Alcanzan para unos {reelsFor(balance.leftUsd)} videos de 30 s</p>
               </div>
             </div>
-            <div className="flex flex-1 flex-wrap items-center gap-x-6 gap-y-1 text-sm">
-              <span>
-                <span className="text-muted">Claude </span>
-                <span className="font-bold tabular-nums">{formatUsd(usage.claude.costUsd)}</span>
-              </span>
-              <span>
-                <span className="text-muted">Higgsfield </span>
-                <span className="font-bold tabular-nums">{formatUsd(usage.higgsfield.costUsd)}</span>
-              </span>
-            </div>
             <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
-              IA y consumo <ArrowRight className="size-4" />
+              Plan y créditos <ArrowRight className="size-4" />
             </span>
           </Card>
         </Link>

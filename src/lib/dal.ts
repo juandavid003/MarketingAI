@@ -75,7 +75,10 @@ export async function requireBusinessAccess(
   const { user: _owner, members: _members, ...plain } = business;
   void _owner;
   void _members;
-  return { user, business: plain, role, paid };
+  // Courtesy, demo and the platform owner's businesses have no monthly bill;
+  // of those, only a courtesy one can buy extra credits.
+  const chargeable = business.user.role !== "admin" && !business.isDemo && business.billingOverride !== "blocked";
+  return { user, business: plain, role, paid, chargeable };
 }
 
 // Better Auth's session user, with our additionalFields (lib/auth.ts).
