@@ -86,7 +86,7 @@ export function AssistantForm({
           }}
           disabled={disabled}
           readOnly={pending}
-          placeholder={disabled ? "Configura la IA del negocio para usar el asistente" : "Pregunta sobre tus resultados, tus leads o qué publicar…"}
+          placeholder={disabled ? "Configura la IA del negocio para usar el asistente" : "Pregunta sobre tus resultados, tus consultas o qué publicar…"}
           className="min-h-10 flex-1 resize-none bg-transparent px-2 py-1 text-sm outline-none"
         />
         <button

@@ -105,9 +105,9 @@ export default async function ResultsPage({
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
           <Stat icon={MousePointerClick} label="Clics" value={totals.clicks} hint="en tus enlaces" />
-          <Stat icon={MessageCircle} label="Consultas" value={totals.leads} hint="leads registrados" />
+          <Stat icon={MessageCircle} label="Consultas" value={totals.leads} hint="personas interesadas" />
           <Stat icon={ShoppingBag} label="Clientes ganados" value={totals.won} hint={totals.winRate != null ? `${totals.winRate}% de las consultas` : undefined} />
-          <Stat icon={Banknote} label="Ventas registradas" value={fmtMoney(totals.value)} hint="valor anotado en leads" />
+          <Stat icon={Banknote} label="Ventas registradas" value={fmtMoney(totals.value)} hint="valor anotado en consultas" />
         </div>
 
         {(totals.leads > 0 || totals.clicks > 0) && (
@@ -156,9 +156,9 @@ export default async function ResultsPage({
             </Link>{" "}
             para tus publicaciones y registra cada{" "}
             <Link href={`/business/${id}/leads`} className="text-brand hover:underline">
-              lead
+              consulta
             </Link>{" "}
-            que te contacte.
+            que te llegue.
           </Card>
         ) : (
           <>
@@ -174,7 +174,7 @@ export default async function ResultsPage({
                       <li key={source} className="flex justify-between py-1.5">
                         <span>{leadSourceLabel(source)}</span>
                         <span className="text-muted">
-                          {r.leads} leads · {r.won} clientes
+                          {r.leads} consultas · {r.won} clientes
                         </span>
                       </li>
                     ))}
@@ -194,7 +194,7 @@ export default async function ResultsPage({
                         <li key={l.id} className="flex justify-between gap-3 py-1.5">
                           <span className="truncate">{l.label}</span>
                           <span className="shrink-0 text-muted">
-                            {l.clicks} clics · {leadsFromLink} leads
+                            {l.clicks} clics · {leadsFromLink} consultas
                           </span>
                         </li>
                       );

@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { ChevronsUpDown } from "lucide-react";
 import { Logo } from "@/components/Logo";
-import { BusinessBadge, NavItemBody, navItemClass, tabClass } from "@/components/app/nav";
+import { BusinessBadge, CreateButtonBody, NavItemBody, StepItemBody, createButtonClass, navItemClass, tabClass } from "@/components/app/nav";
 import { MODULE_GROUPS, OVERVIEW } from "@/components/business/modules";
 
 const MODULES = [OVERVIEW, ...MODULE_GROUPS.flatMap((g) => g.modules)];
@@ -62,12 +62,19 @@ export function AppWindow({
             </div>
             <ChevronsUpDown className="size-4 text-faint" />
           </div>
-          <div className="mt-5 space-y-1">
+          <div className={`mt-3 ${createButtonClass}`}>
+            <CreateButtonBody />
+          </div>
+          <div className="mt-4 space-y-1">
             {MODULES.map((m) => (
               <div key={m.key} className={navItemClass(m.key === mod.key)}>
-                <NavItemBody icon={m.icon} active={m.key === mod.key} step={m.step}>
-                  {m.label}
-                </NavItemBody>
+                {m.step ? (
+                  <StepItemBody mod={m} active={m.key === mod.key} last={m.step === 4} />
+                ) : (
+                  <NavItemBody icon={m.icon} active={m.key === mod.key}>
+                    {m.label}
+                  </NavItemBody>
+                )}
               </div>
             ))}
           </div>

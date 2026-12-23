@@ -33,7 +33,7 @@ describe("growth assistant facts", () => {
     const facts = buildFacts(data());
     expect(facts.map((f) => f.id)).toEqual(facts.map((_, i) => `F${i + 1}`));
     for (const f of facts) expect(f.href).toMatch(/^\/business\/biz1(\/|$)/);
-    const leads = facts.find((f) => f.label.startsWith("Leads registrados"))!;
+    const leads = facts.find((f) => f.label.startsWith("Consultas registradas"))!;
     expect(leads.value).toBe("5");
     expect(leads.href).toBe("/business/biz1/results?days=30");
   });
@@ -82,14 +82,14 @@ describe("growth assistant answer checks", () => {
   const id = (prefix: string) => facts.find((f) => f.label.startsWith(prefix))!.id;
 
   it("turns citations into links to real facts", () => {
-    const text = `Tuviste 5 leads [${id("Leads registrados")}] y 42 clics [${id("Clics")}].`;
+    const text = `Tuviste 5 consultas [${id("Consultas registradas")}] y 42 clics [${id("Clics")}].`;
     const parsed = parseAnswer(text, facts);
     expect(parsed.cited.map((f) => f.value)).toEqual(["5", "42"]);
     expect(parsed.unknownIds).toEqual([]);
     expect(parsed.unsourcedNumbers).toEqual([]);
     expect(parsed.parts.filter((p) => p.type === "cite")).toHaveLength(2);
     // The text around the citations is kept intact.
-    expect(parsed.parts.map((p) => (p.type === "text" ? p.text : "")).join("")).toBe("Tuviste 5 leads  y 42 clics .");
+    expect(parsed.parts.map((p) => (p.type === "text" ? p.text : "")).join("")).toBe("Tuviste 5 consultas  y 42 clics .");
   });
 
   it("flags citations that point to nothing", () => {
@@ -99,7 +99,7 @@ describe("growth assistant answer checks", () => {
   });
 
   it("flags figures that are not in the data", () => {
-    const parsed = parseAnswer(`Tus ventas subieron 37% y tuviste 250 visitas [${id("Leads registrados")}].`, facts);
+    const parsed = parseAnswer(`Tus ventas subieron 37% y tuviste 250 visitas [${id("Consultas registradas")}].`, facts);
     expect(parsed.unsourcedNumbers).toEqual(["37", "250"]);
   });
 

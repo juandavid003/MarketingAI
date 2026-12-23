@@ -1,22 +1,24 @@
 import {
-  LayoutDashboard,
-  Radar,
+  House,
+  Lightbulb,
   Clapperboard,
   Send,
-  TrendingUp,
+  ChartColumnIncreasing,
   Building2,
   type LucideIcon,
 } from "lucide-react";
 
-// The app follows the marketing cycle of the business, in four stages, always
-// inside the business selected in the sidebar. A stage groups its pages as
-// tabs, so the sidebar stays short and each job has one home:
+// The app follows one simple flow, always inside the business selected in the
+// sidebar. A step groups its pages as tabs, so the sidebar stays short and
+// each job has one home:
 //
-//   1 Detectar oportunidades → oportunidades, competencia       (what to sell, what to say)
-//   2 Crear campañas         → campañas, guiones, creativos, videos (make it)
-//   3 Distribuir y captar    → calendario, publicaciones, enlaces y WhatsApp, leads
-//   4 Aprender y optimizar   → resultados, asistente            (what worked, what next)
-//   Negocio                  → perfil, claves y consumo, conexiones, equipo
+//   1 Ideas     → oportunidades, competencia               (what to sell, what to say)
+//   2 Crear     → campañas, guiones, creativos, videos     (make it)
+//   3 Publicar  → calendario, publicaciones, enlaces       (get it out)
+//   4 Medir     → resultados, consultas, asistente         (what worked, what next)
+//   Mi negocio  → perfil, consumo de IA, conexiones, equipo
+//
+// `next` on a tab is what usually comes after it (bar at the end of the page).
 //
 // Each tab owns a route under /business/[id]/<path>; `owns` lists the other
 // first segments that belong to it (detail pages). URLs never changed when
@@ -27,6 +29,7 @@ export type TabDef = {
   label: string;
   path: string; // "" = the business overview
   owns?: string[];
+  next?: { tab: string; label: string };
   ownerOnly?: boolean; // hidden for managers (lib/access.ts)
 };
 
@@ -35,68 +38,67 @@ export type ModuleDef = {
   label: string;
   step?: number; // position in the marketing cycle (1-4)
   icon: LucideIcon;
-  description: string;
+  hint?: string; // what it holds, in a few words
   tabs: TabDef[];
 };
 
 export const OVERVIEW: ModuleDef = {
   key: "overview",
-  label: "Resumen",
-  icon: LayoutDashboard,
-  description: "¿Qué quieres conseguir esta semana? Estado del ciclo y próximos pasos.",
-  tabs: [{ key: "overview", label: "Resumen", path: "" }],
+  label: "Inicio",
+  icon: House,
+  tabs: [{ key: "overview", label: "Inicio", path: "" }],
 };
 
 export const MODULE_GROUPS: { label: string; modules: ModuleDef[] }[] = [
   {
-    label: "Ciclo de marketing",
+    label: "Tu flujo",
     modules: [
       {
         key: "opportunities",
         step: 1,
-        label: "Detectar oportunidades",
-        icon: Radar,
-        description: "Qué vender, qué promoción lanzar y qué comunicar: fechas que vienen, tus datos y lo que le funciona a tu competencia.",
+        label: "Ideas",
+        hint: "Qué vender y qué decir",
+        icon: Lightbulb,
         tabs: [
-          { key: "ideas", label: "Oportunidades", path: "ideas" },
-          { key: "competitors", label: "Competencia", path: "competitors" },
+          { key: "ideas", label: "Oportunidades", path: "ideas", next: { tab: "campaigns", label: "Convierte una idea en campaña" } },
+          { key: "competitors", label: "Competencia", path: "competitors", next: { tab: "ideas", label: "Mira tus oportunidades" } },
         ],
       },
       {
         key: "create",
         step: 2,
-        label: "Crear campañas",
+        label: "Crear",
+        hint: "Campañas, guiones y videos",
         icon: Clapperboard,
-        description: "Campañas desde un objetivo, guiones por escenas, videos grabados o generados con IA y creativos para cada público.",
         tabs: [
-          { key: "campaigns", label: "Campañas", path: "campaigns" },
-          { key: "copywriter", label: "Guiones", path: "copywriter", owns: ["pieces"] },
-          { key: "distribution", label: "Creativos", path: "distribution" },
-          { key: "videos", label: "Videos", path: "videos" },
+          { key: "campaigns", label: "Campañas", path: "campaigns", next: { tab: "copywriter", label: "Escribe los guiones" } },
+          { key: "copywriter", label: "Guiones", path: "copywriter", owns: ["pieces"], next: { tab: "videos", label: "Arma los videos" } },
+          { key: "distribution", label: "Creativos", path: "distribution", next: { tab: "calendar", label: "Ponle fecha a cada pieza" } },
+          { key: "videos", label: "Videos", path: "videos", next: { tab: "calendar", label: "Ponles fecha en el calendario" } },
         ],
       },
       {
         key: "distribute",
         step: 3,
-        label: "Distribuir y captar",
+        label: "Publicar",
+        hint: "Calendario, redes y enlaces",
         icon: Send,
-        description: "Publica en cada red y lleva a la gente a WhatsApp, formularios o reservas con enlaces medibles.",
         tabs: [
-          { key: "calendar", label: "Calendario", path: "calendar" },
-          { key: "publishing", label: "Publicaciones", path: "publishing" },
-          { key: "links", label: "Enlaces y WhatsApp", path: "links" },
-          { key: "leads", label: "Leads", path: "leads" },
+          { key: "calendar", label: "Calendario", path: "calendar", next: { tab: "publishing", label: "Revisa lo que va a salir" } },
+          { key: "publishing", label: "Publicaciones", path: "publishing", next: { tab: "results", label: "Mira qué está funcionando" } },
+          { key: "links", label: "Enlaces y WhatsApp", path: "links", next: { tab: "leads", label: "Anota quién te escribe" } },
         ],
       },
       {
         key: "learn",
         step: 4,
-        label: "Aprender y optimizar",
-        icon: TrendingUp,
-        description: "Qué campañas traen consultas, reservas y ventas, y qué hacer después; el asistente responde con tus datos.",
+        label: "Medir",
+        hint: "Consultas, ventas y qué repetir",
+        icon: ChartColumnIncreasing,
         tabs: [
-          { key: "results", label: "Resultados", path: "results" },
-          { key: "assistant", label: "Asistente", path: "assistant" },
+          { key: "results", label: "Resultados", path: "results", next: { tab: "ideas", label: "Busca la próxima idea" } },
+          { key: "leads", label: "Consultas", path: "leads", next: { tab: "results", label: "Mira qué las trajo" } },
+          { key: "assistant", label: "Asistente", path: "assistant", next: { tab: "campaigns", label: "Pásalo a una campaña" } },
         ],
       },
     ],
@@ -106,9 +108,8 @@ export const MODULE_GROUPS: { label: string; modules: ModuleDef[] }[] = [
     modules: [
       {
         key: "business",
-        label: "Negocio",
+        label: "Mi negocio",
         icon: Building2,
-        description: "Perfil del negocio, consumo de créditos, conexiones y equipo.",
         tabs: [
           { key: "profile", label: "Perfil", path: "profile" },
           { key: "settings", label: "Consumo de IA", path: "settings", ownerOnly: true },
@@ -119,6 +120,9 @@ export const MODULE_GROUPS: { label: string; modules: ModuleDef[] }[] = [
     ],
   },
 ];
+
+// The four numbered steps.
+export const FLOW = MODULE_GROUPS[0].modules;
 
 const ALL_MODULES = [OVERVIEW, ...MODULE_GROUPS.flatMap((g) => g.modules)];
 
@@ -147,6 +151,16 @@ export function tabHref(businessId: string, tab: TabDef): string {
 // A module's landing page is its first tab the role can see.
 export function moduleHref(businessId: string, mod: ModuleDef, role?: "owner" | "manager"): string {
   return tabHref(businessId, visibleTabs(mod, role)[0] ?? mod.tabs[0]);
+}
+
+// What comes after a tab, and the step it belongs to.
+export function nextTab(tab: TabDef): { label: string; tab: TabDef; module: ModuleDef } | null {
+  if (!tab.next) return null;
+  for (const mod of ALL_MODULES) {
+    const found = mod.tabs.find((t) => t.key === tab.next!.tab);
+    if (found) return { label: tab.next.label, tab: found, module: mod };
+  }
+  return null;
 }
 
 // Same tab in another business (used by the business switcher); falls back

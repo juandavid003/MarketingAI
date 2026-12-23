@@ -13,7 +13,7 @@ export const INDUSTRIES = [
 
 export const OBJECTIVES = [
   { value: "more_sales", label: "Vender más" },
-  { value: "more_leads", label: "Conseguir más leads / consultas" },
+  { value: "more_leads", label: "Conseguir más consultas" },
   { value: "brand_awareness", label: "Aumentar reconocimiento de marca" },
   { value: "customer_retention", label: "Fidelizar clientes actuales" },
 ] as const;

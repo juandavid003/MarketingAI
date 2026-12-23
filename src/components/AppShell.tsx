@@ -2,21 +2,24 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Users, LogOut, Plus, Menu, X, ChevronsUpDown, CreditCard } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ArrowRight, Users, LogOut, Plus, Menu, X, ChevronsUpDown, CreditCard } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { authClient } from "@/lib/auth-client";
 import { Logo } from "@/components/Logo";
 import {
+  FLOW,
   MODULE_GROUPS,
   OVERVIEW,
   activeLocation,
   moduleHref,
+  nextTab,
   sameTabHref,
   tabHref,
   visibleTabs,
   type ModuleDef,
 } from "@/components/business/modules";
-import { BusinessBadge, NavItemBody, navItemClass, tabClass } from "@/components/app/nav";
+import { CreateMenu } from "@/components/app/CreateMenu";
+import { BusinessBadge, NavItemBody, StepItemBody, navItemClass, tabClass } from "@/components/app/nav";
 import { FeedbackButton } from "@/components/FeedbackButton";
 import { UsageMeter } from "@/components/UsageMeter";
 
@@ -57,6 +60,16 @@ export function AppShell({
   const role = current?.role;
   const tabs = location && currentBusinessId ? visibleTabs(location.module, role) : [];
 
+  // What comes after this page; not on the detail pages inside a tab.
+  const next = location && currentBusinessId && pathname === tabHref(currentBusinessId, location.tab) ? nextTab(location.tab) : null;
+
+  // The open tab in sight when the row is wider than the screen.
+  const tabRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const active = tabRow.current?.querySelector<HTMLElement>("[aria-current]");
+    if (active && tabRow.current) tabRow.current.scrollLeft = active.offsetLeft - 48;
+  }, [pathname]);
+
   useEffect(() => {
     if (currentBusinessId) {
       document.cookie = `${LAST_BUSINESS_COOKIE}=${currentBusinessId}; path=/; max-age=31536000; samesite=lax`;
@@ -73,19 +86,22 @@ export function AppShell({
   return (
     <div className="flex min-h-full flex-1">
       {/* Mobile top bar */}
-      <div className="fixed inset-x-0 top-0 z-20 flex h-14 items-center justify-between border-b border-border bg-surface/90 px-4 backdrop-blur md:hidden">
+      <div className="fixed inset-x-0 top-0 z-20 flex h-14 items-center justify-between gap-3 border-b border-border bg-surface/90 px-4 backdrop-blur md:hidden">
         <Link href="/start" className="flex min-w-0 items-center gap-2">
           <Logo />
           {current && <span className="truncate text-sm font-medium text-muted">{current.name}</span>}
         </Link>
-        <button
-          type="button"
-          onClick={() => setMobileOpen((v) => !v)}
-          aria-label="Abrir menú"
-          className="grid size-9 place-items-center rounded-lg text-muted hover:bg-black/5 dark:hover:bg-white/5"
-        >
-          {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-        </button>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {currentBusinessId && <CreateMenu businessId={currentBusinessId} compact />}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((v) => !v)}
+            aria-label="Abrir menú"
+            className="grid size-9 place-items-center rounded-lg text-muted hover:bg-black/5 dark:hover:bg-white/5"
+          >
+            {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
       </div>
 
       <aside
@@ -99,7 +115,7 @@ export function AppShell({
           </Link>
 
           {businesses.length > 0 && (
-            <div className="mb-5">
+            <div className="mb-3">
               <div className="relative rounded-xl border border-border bg-surface-2 p-2.5 transition-colors focus-within:border-brand hover:border-border-strong">
                 <div className="flex items-center gap-2.5">
                   <BusinessBadge name={current?.name ?? "?"} />
@@ -141,7 +157,13 @@ export function AppShell({
             </div>
           )}
 
-          <nav className="flex-1 space-y-6">
+          {currentBusinessId && (
+            <div className="mb-5 max-md:hidden">
+              <CreateMenu businessId={currentBusinessId} />
+            </div>
+          )}
+
+          <nav className="flex-1 space-y-5">
             {currentBusinessId ? (
               <>
                 <div className="space-y-0.5">
@@ -232,11 +254,11 @@ export function AppShell({
         />
       )}
 
-      <div className="min-w-0 flex-1 pt-14 md:pt-0">
+      <div className="min-w-0 flex-1 pt-14 max-md:pb-20 md:pt-0">
         {currentBusinessId && location && (
           <header className="sticky top-14 z-[6] border-b border-border bg-surface md:top-0">
             <div className="mx-auto flex max-w-[76rem] items-center gap-3 px-4 md:px-8">
-              <div className="no-scrollbar -ml-3 flex min-w-0 flex-1 items-center overflow-x-auto overflow-y-hidden">
+              <div ref={tabRow} className="no-scrollbar relative -ml-3 flex min-w-0 flex-1 items-center overflow-x-auto overflow-y-hidden">
                 {tabs.length > 1 &&
                   tabs.map((tab) => {
                     const active = tab.key === location.tab.key;
@@ -272,7 +294,45 @@ export function AppShell({
           </div>
         )}
         {children}
+        {next && currentBusinessId && (
+          <div className="mx-auto -mt-6 max-w-[76rem] px-4 pb-10 md:-mt-10 md:px-8">
+            <Link
+              href={tabHref(currentBusinessId, next.tab)}
+              className="group flex items-center gap-4 rounded-xl border border-border bg-brand-soft p-4 transition-colors hover:border-brand/40"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand text-sm font-extrabold text-brand-foreground">{next.module.step}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm text-muted">Después de esto</span>
+                <span className="block font-bold tracking-tight">{next.label}</span>
+              </span>
+              <span className="text-sm font-semibold text-brand max-sm:hidden">{next.tab.label}</span>
+              <ArrowRight className="size-5 shrink-0 text-brand transition-transform group-hover:translate-x-1" aria-hidden />
+            </Link>
+          </div>
+        )}
       </div>
+
+      {/* Phone: the flow always under the thumb. */}
+      {currentBusinessId && (
+        <nav aria-label="Tu flujo" className="fixed inset-x-0 bottom-0 z-[8] grid grid-cols-5 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden">
+          {[OVERVIEW, ...FLOW].map((mod) => {
+            const active = activeKey === mod.key;
+            return (
+              <Link
+                key={mod.key}
+                href={moduleHref(currentBusinessId, mod, role)}
+                aria-current={active ? "page" : undefined}
+                className={`flex flex-col items-center gap-0.5 py-2 text-xs font-semibold ${active ? "text-brand" : "text-muted"}`}
+              >
+                <span className={`grid h-7 w-12 place-items-center rounded-full transition-colors ${active ? "bg-brand text-brand-foreground" : ""}`}>
+                  <mod.icon className="size-5" aria-hidden />
+                </span>
+                {mod.label}
+              </Link>
+            );
+          })}
+        </nav>
+      )}
     </div>
   );
 }
@@ -289,9 +349,15 @@ function ModuleLink({
   active: boolean;
 }) {
   return (
-    <NavLink href={moduleHref(businessId, mod, role)} icon={mod.icon} active={active} step={mod.step}>
-      {mod.label}
-    </NavLink>
+    <Link href={moduleHref(businessId, mod, role)} aria-current={active ? "page" : undefined} className={navItemClass(active)}>
+      {mod.step ? (
+        <StepItemBody mod={mod} active={active} last={mod.step === FLOW.length} />
+      ) : (
+        <NavItemBody icon={mod.icon} active={active}>
+          {mod.label}
+        </NavItemBody>
+      )}
+    </Link>
   );
 }
 
@@ -299,13 +365,11 @@ function NavLink({
   href,
   icon,
   active,
-  step,
   children,
 }: {
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   active: boolean;
-  step?: number;
   children: React.ReactNode;
 }) {
   return (
@@ -314,7 +378,7 @@ function NavLink({
       aria-current={active ? "page" : undefined}
       className={navItemClass(active)}
     >
-      <NavItemBody icon={icon} active={active} step={step}>
+      <NavItemBody icon={icon} active={active}>
         {children}
       </NavItemBody>
     </Link>

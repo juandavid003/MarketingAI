@@ -211,7 +211,7 @@ async function higgsfieldError(res: Response): Promise<VideoGenError> {
     }
   }
   if (res.status === 404) {
-    return new VideoGenError("Higgsfield no encontró ese modelo para tu cuenta. Revisa el modelo en Negocio → IA y consumo.", true);
+    return new VideoGenError("Higgsfield no encontró ese modelo para tu cuenta. Revisa el modelo en Mi negocio → Consumo de IA.", true);
   }
   return readError(res, WHO);
 }

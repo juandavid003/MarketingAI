@@ -10,7 +10,6 @@ import { NetworkIcon, NETWORK_NAME, type Network } from "@/components/NetworkIco
 import { Backdrop } from "./landing/Backdrop";
 import { HeroBoard } from "./landing/HeroBoard";
 import { VideoStage } from "./landing/VideoStage";
-import { Worries } from "./landing/Worries";
 import { ScrollStory } from "./landing/ScrollStory";
 import { Examples } from "./landing/Examples";
 import { PricingPanel } from "./landing/PricingPanel";
@@ -44,7 +43,7 @@ export default async function Home() {
   return (
     <main className="relative isolate flex-1 overflow-x-clip">
       <Backdrop />
-      <section data-shape="loose" className="mx-auto grid max-w-6xl items-center gap-14 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24 lg:pb-28">
+      <section data-shape="waves" className="mx-auto grid max-w-6xl items-center gap-14 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24 lg:pb-28">
         <div data-quiet>
           <h1 className="text-[2.75rem] leading-[1.03] font-extrabold tracking-tight text-balance sm:text-7xl">
             Deja de improvisar <span className="text-brand">tu contenido.</span>
@@ -77,32 +76,25 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="video" data-shape="calendar" className="scroll-mt-16 px-4 pt-20 pb-24 sm:px-6 sm:pt-28">
+      <section id="video" data-shape="ribbon" className="scroll-mt-16 px-4 pt-20 pb-24 sm:px-6 sm:pt-28">
         <Title>Míralo en un minuto</Title>
         <div className="widen mt-10">
           <VideoStage video={explainer} />
         </div>
       </section>
 
-      <section id="como-funciona" data-shape="bars" className="scroll-mt-16 pt-20 sm:pt-28">
+      <section id="como-funciona" data-shape="steps" className="scroll-mt-16 pt-20 sm:pt-28">
         <Title>Así trabaja cada mes</Title>
         <p data-quiet className="mt-3 px-4 text-center text-lg text-muted">Este es el sistema por dentro, con un negocio de ejemplo.</p>
         <ScrollStory />
       </section>
 
-      <section id="ejemplos" data-shape="calendar" className="scroll-mt-16 border-y border-border bg-surface/55 px-4 py-20 sm:px-6 sm:py-28">
+      <section id="ejemplos" data-shape="lanes" className="scroll-mt-16 border-y border-border bg-surface/55 px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
           <Title>¿Cómo se vería en tu negocio?</Title>
           <Reveal className="mt-8">
             <Examples video={explainer} />
           </Reveal>
-        </div>
-      </section>
-
-      <section data-shape="lanes" className="px-4 pt-24 pb-8 sm:px-6 sm:pt-32 sm:pb-12">
-        <h2 className="sr-only">Lo que deja de preocuparte</h2>
-        <div className="mx-auto max-w-6xl">
-          <Worries />
         </div>
       </section>
 

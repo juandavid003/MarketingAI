@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarClock, CalendarPlus, CheckCircle2, Circle, Coins, MessageCircle, MousePointerClick, ShoppingBag } from "lucide-react";
+import { ArrowRight, CalendarClock, CheckCircle2, Circle, Coins, MessageCircle, MousePointerClick, ShoppingBag } from "lucide-react";
 import { typicalClaudeCost } from "@/lib/aiCatalog";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
@@ -8,10 +8,12 @@ import { formatCredits, reelsFor } from "@/lib/plan";
 import { profileCompleteness } from "@/lib/profileCompleteness";
 import { isoDay, dayFromIso, addDays, daysAgo } from "@/lib/contentPlan";
 import { Card } from "@/components/ui/Card";
-import { Button, LinkButton } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AiRequired, Notice } from "@/components/business/sections";
 import { CampaignCard, DayBars, Panel, PanelLink, PlanRow, ProfileProgress, Stat, change } from "@/components/app/views";
+import { NextStepCard } from "@/components/app/NextStepCard";
+import { nextStep } from "@/lib/nextStep";
 import { deleteDemoBusiness } from "@/app/(app)/onboarding/actions";
 import { GoalPicker } from "@/components/business/GoalPicker";
 import { goalSuggestions, funnelStep } from "@/lib/campaignFunnel";
@@ -20,8 +22,8 @@ import { clicksPerDay } from "@/lib/clicks";
 import { detectCountry } from "@/lib/adLibrary";
 import { upcomingSeasonal } from "@/lib/seasonal";
 
-// Resumen: how the month is going, what to get this week, the campaigns in
-// progress with their next step; beside them, setup and what is coming up.
+// Inicio: the next step, how the month is going, what to get this week, the
+// campaigns in progress; beside them, setup and what is coming up.
 export default async function BusinessOverviewPage({
   params,
   searchParams,
@@ -37,7 +39,7 @@ export default async function BusinessOverviewPage({
   const today = dayFromIso(isoDay(new Date()))!;
   const since30 = daysAgo(30);
   const since60 = daysAgo(60);
-  const [products, connection, campaigns, scheduled, links, upcoming, leads60, days, clicksBefore, recentCampaigns, funnels, balance] =
+  const [products, connection, campaigns, scheduled, links, upcoming, leads60, days, clicksBefore, recentCampaigns, funnels, balance, newLeads] =
     await Promise.all([
       prisma.product.findMany({ where: { businessId: id } }),
       prisma.socialPage.findFirst({ where: { connection: { businessId: id } }, select: { id: true } }),
@@ -55,6 +57,7 @@ export default async function BusinessOverviewPage({
       prisma.campaign.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, title: true } }),
       campaignFunnels(id),
       creditBalance(id),
+      prisma.lead.count({ where: { businessId: id, status: "new" } }),
     ]);
   const clicks30 = days.reduce((sum, d) => sum + d.value, 0);
   const recent = leads60.filter((l) => l.occurredAt >= since30);
@@ -82,16 +85,24 @@ export default async function BusinessOverviewPage({
   ];
   const pending = steps.filter((s) => !s.done);
 
+  const latest = recentCampaigns[0];
+  const latestFunnel = latest && funnels.get(latest.id);
+  const step = nextStep({
+    isOwner,
+    newLeads,
+    profilePercent: profile.percent,
+    outOfCredits: !aiConfigured,
+    campaigns,
+    connected: connection != null || business.isDemo,
+    latest: latestFunnel ? { title: latest.title, step: funnelStep(latestFunnel, latest.id) } : null,
+    scheduled,
+  });
+
   return (
     <main className="app-page">
       <PageHeader
         title={business.name}
-        description="Así va tu marketing en los últimos 30 días."
-        actions={
-          <LinkButton href={`/business/${id}/calendar`} variant="secondary">
-            <CalendarPlus className="size-4" /> Programar publicación
-          </LinkButton>
-        }
+        description="Esto es lo que toca hoy y cómo te fue en los últimos 30 días."
       />
 
       <div className="space-y-2 empty:hidden">
@@ -113,7 +124,11 @@ export default async function BusinessOverviewPage({
         {sp.error && <Notice tone="danger">{sp.error}</Notice>}
       </div>
 
-      <div className="mt-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
+      <div className="mt-5">
+        <NextStepCard businessId={id} step={step} />
+      </div>
+
+      <div className="mt-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <Stat icon={MousePointerClick} label="Clics" value={clicks30} delta={change(clicks30, clicksBefore)} hint="en tus enlaces" href={`/business/${id}/results`} />
         <Stat icon={MessageCircle} label="Consultas" value={recent.length} delta={change(recent.length, before.length)} hint="personas interesadas" href={`/business/${id}/leads`} />
         <Stat icon={ShoppingBag} label="Ventas" value={won(recent)} delta={change(won(recent), won(before))} hint="clientes ganados" href={`/business/${id}/results`} />
@@ -122,7 +137,7 @@ export default async function BusinessOverviewPage({
 
       <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="min-w-0 space-y-6">
-          <Panel title="¿Qué quieres conseguir esta semana?" hint="Elige un objetivo y Claude arma la campaña completa." className="border-brand/30 shadow-sm">
+          <Panel id="objetivo" title="¿Qué quieres conseguir esta semana?" hint="Elige un objetivo y Claude arma la campaña completa." className="scroll-mt-32 border-brand/30 shadow-sm">
             {aiConfigured ? (
               <GoalPicker
                 businessId={id}

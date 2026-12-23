@@ -9,7 +9,7 @@
 
 export type UsageProvider = "claude" | "higgsfield";
 
-// What the spend was for — shown grouped in Negocio → IA y consumo.
+// What the spend was for — shown grouped in Mi negocio → Consumo de IA.
 export const USAGE_FEATURES = {
   opportunities: "Detectar oportunidades",
   campaign: "Campañas",
@@ -22,7 +22,7 @@ export const USAGE_FEATURES = {
   image_prompt: "Prompts de imágenes",
   take_review: "Revisión de tomas",
   video_edit: "Edición de videos con IA",
-  insights: "Aprender y optimizar",
+  insights: "Recomendaciones",
   assistant: "Asistente",
   video: "Escenas de video",
   image: "Imágenes",
@@ -143,10 +143,10 @@ export function capBlockedReason(provider: UsageProvider, spentUsd: number, capU
   if (capUsd == null || capUsd <= 0) return null;
   const name = provider === "claude" ? "Claude" : "Higgsfield";
   if (spentUsd >= capUsd) {
-    return `Llegaste al tope mensual de ${formatUsd(capUsd)} que definiste para ${name} (llevas ${formatUsd(spentUsd)}). Súbelo en Negocio → IA y consumo o espera al día 1.`;
+    return `Llegaste al tope mensual de ${formatUsd(capUsd)} que definiste para ${name} (llevas ${formatUsd(spentUsd)}). Súbelo en Mi negocio → Consumo de IA o espera al día 1.`;
   }
   if (nextUsd > 0 && spentUsd + nextUsd > capUsd) {
-    return `Esta generación cuesta unos ${formatUsd(nextUsd)} y superaría tu tope mensual de ${formatUsd(capUsd)} para ${name} (llevas ${formatUsd(spentUsd)}). Súbelo en Negocio → IA y consumo.`;
+    return `Esta generación cuesta unos ${formatUsd(nextUsd)} y superaría tu tope mensual de ${formatUsd(capUsd)} para ${name} (llevas ${formatUsd(spentUsd)}). Súbelo en Mi negocio → Consumo de IA.`;
   }
   return null;
 }

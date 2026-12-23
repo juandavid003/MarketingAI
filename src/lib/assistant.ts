@@ -14,7 +14,7 @@ import type { Totals } from "@/lib/results";
 
 export type Fact = {
   id: string; // "F1"
-  topic: string; // "Resultados", "Leads"… (the page it comes from)
+  topic: string; // "Resultados", "Consultas"… (the page it comes from)
   label: string;
   value: string;
   href: string;
@@ -48,7 +48,7 @@ const money = (n: number) => n.toLocaleString("es", { maximumFractionDigits: 2 }
 const pct = (part: number, whole: number) => (whole > 0 ? `${Math.round((part / whole) * 100)}%` : "—");
 
 function totalsText(t: Totals): string {
-  return `${t.clicks} clics, ${t.leads} leads, ${t.won} clientes, ventas ${money(t.value)}`;
+  return `${t.clicks} clics, ${t.leads} consultas, ${t.won} clientes, ventas ${money(t.value)}`;
 }
 
 export function buildFacts(d: AssistantData): Fact[] {
@@ -59,7 +59,7 @@ export function buildFacts(d: AssistantData): Fact[] {
 
   // Business results — what matters most.
   add("Resultados", "Clics en tus enlaces rastreables, últimos 30 días", String(d.current.clicks), "/results?days=30");
-  add("Resultados", "Leads registrados, últimos 30 días", String(d.current.leads), "/results?days=30");
+  add("Resultados", "Consultas registradas, últimos 30 días", String(d.current.leads), "/results?days=30");
   add("Resultados", "Clientes ganados, últimos 30 días", String(d.current.won), "/results?days=30");
   add("Resultados", "Ventas registradas, últimos 30 días", money(d.current.value), "/results?days=30");
   add("Resultados", "Los 30 días anteriores (días 31 a 60)", totalsText(d.previous), "/results?days=90");
@@ -67,7 +67,7 @@ export function buildFacts(d: AssistantData): Fact[] {
     const a = d.attribution30;
     add(
       "Resultados",
-      "Confianza del origen de los leads de 30 días",
+      "Confianza del origen de las consultas de 30 días",
       `alta ${a.high} (enlace o código), media ${a.medium} (dijo qué vio), baja ${a.low} (solo el canal)`,
       "/results?days=30"
     );
@@ -77,28 +77,28 @@ export function buildFacts(d: AssistantData): Fact[] {
   // Leads to follow up.
   const o = d.openLeads;
   add(
-    "Leads",
-    "Leads abiertos (sin cerrar como cliente o perdido)",
+    "Consultas",
+    "Consultas abiertas (sin cerrar como cliente o perdido)",
     `${o.new + o.contacted + o.qualified}: ${o.new} nuevos sin contactar, ${o.contacted} contactados, ${o.qualified} interesados`,
     "/leads"
   );
   if (o.oldestNewDays != null && o.new > 0) {
-    add("Leads", "Días desde el lead nuevo más antiguo sin contactar", String(o.oldestNewDays), "/leads");
+    add("Consultas", "Días desde la consulta nueva más antigua sin contactar", String(o.oldestNewDays), "/leads");
   }
 
   // What brings customers.
   if (d.topCampaigns90.length === 0) {
-    add("Resultados", "Campañas con clics o leads en 90 días", "ninguna", "/results?days=90");
+    add("Resultados", "Campañas con clics o consultas en 90 días", "ninguna", "/results?days=90");
   } else {
     for (const c of d.topCampaigns90) add("Resultados", `Campaña “${c.name}”, últimos 90 días`, totalsText(c), "/results?days=90");
   }
   if (d.topPieces90.length === 0) {
-    add("Resultados", "Contenidos (guiones) con clics o leads en 90 días", "ninguno", "/results?days=90");
+    add("Resultados", "Contenidos (guiones) con clics o consultas en 90 días", "ninguno", "/results?days=90");
   } else {
     for (const p of d.topPieces90) add("Resultados", `Contenido “${p.name}”, últimos 90 días`, totalsText(p), "/results?days=90");
   }
-  for (const s of d.sources30) add("Resultados", `Leads por canal “${s.label}”, últimos 30 días`, `${s.leads} leads, ${s.won} clientes`, "/results?days=30");
-  for (const l of d.topLinks30) add("Enlaces", `Enlace “${l.label}”, últimos 30 días`, `${l.clicks} clics, ${l.leads} leads`, "/links");
+  for (const s of d.sources30) add("Resultados", `Consultas por canal “${s.label}”, últimos 30 días`, `${s.leads} consultas, ${s.won} clientes`, "/results?days=30");
+  for (const l of d.topLinks30) add("Enlaces", `Enlace “${l.label}”, últimos 30 días`, `${l.clicks} clics, ${l.leads} consultas`, "/links");
 
   // Execution.
   add(
@@ -170,7 +170,7 @@ export function buildAssistantPrompt(input: {
   return `Eres el asistente de crecimiento de un negocio pequeño. Hablas con el dueño o con su encargado de redes. Tu trabajo: explicar qué está funcionando, qué no, y qué hacer esta semana para conseguir más clientes, usando SOLO los datos reales que te da la app.
 
 Reglas (obligatorias):
-1. Toda cifra o hecho que tomes de DATOS va seguido de su id entre corchetes, por ejemplo: "tuviste 5 leads [F2]". Puedes citar varios: [F2][F5].
+1. Toda cifra o hecho que tomes de DATOS va seguido de su id entre corchetes, por ejemplo: "tuviste 5 consultas [F2]". Puedes citar varios: [F2][F5].
 2. No inventes cifras, resultados, porcentajes ni comparaciones que no salgan de DATOS. Si haces una cuenta (una resta, un porcentaje), cita los datos que usaste.
 3. Si los datos no alcanzan para responder, dilo claramente y sugiere qué registrar en la app para saberlo la próxima vez (enlaces rastreables, códigos, leads con su origen, resultados de los creativos).
 4. Vistas, likes e interacciones son métricas de redes: dicen qué se ve, no qué vende. Nunca los presentes como clientes.
@@ -242,7 +242,7 @@ export function parseAnswer(text: string, facts: Fact[]): ParsedAnswer {
 export const SUGGESTED_QUESTIONS = [
   "¿Qué me trajo más clientes en los últimos 90 días?",
   "¿Cómo voy comparado con el mes anterior?",
-  "¿Qué leads debería seguir hoy?",
+  "¿Qué consultas debería seguir hoy?",
   "¿Qué debería publicar esta semana?",
   "¿Qué está haciendo mi competencia que yo no?",
 ];

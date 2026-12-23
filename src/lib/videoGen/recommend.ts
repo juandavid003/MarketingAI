@@ -76,7 +76,7 @@ export function recommendProvider(input: {
   const bestOverall = ranking[0].id;
   const upgradeHint =
     best !== bestOverall && ranking[0].score - (ranking.find((r) => r.id === best)?.score ?? 0) >= 1
-      ? `Para esta escena daría mejor resultado ${NAME[bestOverall] ?? bestOverall}: agrega su key en Negocio → IA y consumo.`
+      ? `Para esta escena daría mejor resultado ${NAME[bestOverall] ?? bestOverall}: agrega su key en Mi negocio → Consumo de IA.`
       : null;
   return { kind, ranking, best, bestOverall, upgradeHint };
 }

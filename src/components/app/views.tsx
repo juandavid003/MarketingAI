@@ -173,7 +173,7 @@ export function DayBars({ days, unit }: { days: { label: string; value: number }
   );
 }
 
-const STAGES = ["Idea", "Contenido", "Publicación", "Resultados"];
+const STAGES = ["Ideas", "Crear", "Publicar", "Medir"];
 
 export function CampaignCard({
   title,

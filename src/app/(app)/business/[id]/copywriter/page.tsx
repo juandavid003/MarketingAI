@@ -21,10 +21,10 @@ export default async function CopywriterPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; new?: string }>;
 }) {
   const { id } = await params;
-  const { error } = await searchParams;
+  const { error, new: isNew } = await searchParams;
   await requireBusinessAccess(id);
 
   const pieces = await prisma.contentPiece.findMany({
@@ -44,7 +44,7 @@ export default async function CopywriterPage({
       />
       {error && <Notice tone="danger">{error}</Notice>}
 
-      <Fold icon={PenLine} title="Nuevo guion" hint="Cuenta la idea y Claude lo escribe completo." open={pieces.length === 0}>
+      <Fold icon={PenLine} title="Nuevo guion" hint="Cuenta la idea y Claude lo escribe completo." open={pieces.length === 0 || isNew === "1"}>
         <PieceBriefForm businessId={id} aiConfigured={await aiAvailable(id)} />
         <p className="mt-3 text-sm text-muted">
           También puedes crearlo desde una campaña o desde una{" "}

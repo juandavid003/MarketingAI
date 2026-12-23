@@ -18,7 +18,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
   return (
     <div className="flex min-h-full flex-1 flex-col">
       <noscript>
-        <style>{".reveal,.worry-fix{opacity:1;transform:none}"}</style>
+        <style>{".reveal{opacity:1;transform:none}"}</style>
       </noscript>
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">

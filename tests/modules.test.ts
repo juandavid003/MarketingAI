@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MODULE_GROUPS, OVERVIEW, activeLocation, moduleHref, sameTabHref, visibleTabs } from "@/components/business/modules";
+import { MODULE_GROUPS, OVERVIEW, activeLocation, moduleHref, nextTab, sameTabHref, visibleTabs } from "@/components/business/modules";
 
 // Navigation regroup: every old URL still lands in exactly one module/tab.
 
@@ -20,7 +20,7 @@ describe("module navigation", () => {
     expect(where("/business/b1/videos/v1")).toBe("create/videos");
     expect(where("/business/b1/publishing")).toBe("distribute/publishing");
     expect(where("/business/b1/links")).toBe("distribute/links");
-    expect(where("/business/b1/leads")).toBe("distribute/leads");
+    expect(where("/business/b1/leads")).toBe("learn/leads");
     expect(where("/business/b1/results")).toBe("learn/results");
     expect(where("/business/b1/team")).toBe("business/team");
     expect(where("/admin")).toBeNull();
@@ -31,6 +31,15 @@ describe("module navigation", () => {
       m.tabs.flatMap((t) => [t.path, ...(t.owns ?? [])])
     );
     expect(new Set(segments).size).toBe(segments.length);
+  });
+
+  it("every page of the flow says what comes next, and it exists", () => {
+    for (const mod of MODULE_GROUPS[0].modules)
+      for (const tab of mod.tabs) {
+        const next = nextTab(tab);
+        expect(next, tab.key).not.toBeNull();
+        expect(next!.tab.key).not.toBe(tab.key);
+      }
   });
 
   it("hides owner-only tabs from managers and keeps them out of switch links", () => {

@@ -117,7 +117,7 @@ export async function creditBalance(businessId: string, now: Date = new Date()):
 }
 
 export function notEnoughCredits(neededUsd: number, leftUsd: number): string {
-  return `Te quedan ${formatCredits(Math.max(0, leftUsd))} créditos y esto necesita unos ${formatCredits(neededUsd)}. Recarga en Negocio → Plan y créditos.`;
+  return `Te quedan ${formatCredits(Math.max(0, leftUsd))} créditos y esto necesita unos ${formatCredits(neededUsd)}. Recarga en Plan y créditos.`;
 }
 
 // ---------------------------------------------------------------------------

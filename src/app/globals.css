@@ -269,15 +269,6 @@ html {
   .story-pin { position: static; height: auto; }
 }
 
-/* A worry gets crossed out and its answer comes in (landing/Worries.tsx). */
-.worry-text {
-  background: linear-gradient(currentColor, currentColor) 0 55% / 0% 3px no-repeat;
-  transition: background-size 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s;
-}
-.worry-fix { opacity: 0; transform: translateX(-16px); transition: opacity 0.5s 0.25s, transform 0.5s 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); }
-.worry.is-solved .worry-text { background-size: 100% 3px; opacity: 0.75; }
-.worry.is-solved .worry-fix { opacity: 1; transform: none; }
-
 /* Tied to the scroll position where the browser can. */
 @keyframes mai-widen { from { transform: scale(0.8); } }
 @keyframes mai-drift { to { transform: translateY(var(--drift, -60px)); } }
@@ -300,7 +291,7 @@ html {
     animation: none !important;
   }
   .widen, .drift { animation: none; }
-  .press, .worry-text, .worry-fix, .story-caption, .mai-range::-webkit-slider-thumb, .mai-range::-moz-range-thumb { transition: none; }
+  .press, .story-caption, .mai-range::-webkit-slider-thumb, .mai-range::-moz-range-thumb { transition: none; }
   .press:active { transform: none; }
   .reveal { opacity: 1; transform: none; transition: none; }
 }

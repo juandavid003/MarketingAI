@@ -106,10 +106,10 @@ function friendlyError(err: unknown, ownKey: boolean): Error {
     );
   }
   if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) {
-    return new ClaudeError("Anthropic rechazó tu API key de Claude. Revísala en Negocio → IA y consumo.");
+    return new ClaudeError("Anthropic rechazó tu API key de Claude. Revísala en Mi negocio → Consumo de IA.");
   }
   if (err instanceof Anthropic.NotFoundError) {
-    return new ClaudeError("Anthropic no reconoce el modelo elegido. Cámbialo en Negocio → IA y consumo.");
+    return new ClaudeError("Anthropic no reconoce el modelo elegido. Cámbialo en Mi negocio → Consumo de IA.");
   }
   if (err instanceof Anthropic.RateLimitError) {
     return new ClaudeError("Tu cuenta de Anthropic llegó a su límite de uso por minuto. Espera un momento y vuelve a intentar.");

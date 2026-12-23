@@ -23,7 +23,7 @@ export default async function LeadsPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ status?: string; saved?: string }>;
+  searchParams: Promise<{ status?: string; saved?: string; new?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -54,12 +54,12 @@ export default async function LeadsPage({
   return (
     <main className="app-page">
       <PageHeader
-        title="Leads"
+        title="Consultas"
         description="Las personas interesadas, de dónde vinieron y en qué quedaron."
       />
-      {sp.saved === "1" && <Notice tone="success">Lead guardado.</Notice>}
+      {sp.saved === "1" && <Notice tone="success">Consulta guardada.</Notice>}
 
-      <Fold icon={UserPlus} title="Registrar lead" hint="Alguien te escribió, llamó o visitó." open={total === 0} className="mt-2">
+      <Fold icon={UserPlus} title="Registrar consulta" hint="Alguien te escribió, llamó o visitó." open={total === 0 || sp.new === "1"} className="mt-2">
         <form action={createLead.bind(null, id)} className="grid gap-3 text-sm sm:grid-cols-2">
           <Input name="name" placeholder="Nombre (opcional)" />
           <Input name="contact" placeholder="Teléfono o usuario (opcional)" />
@@ -137,7 +137,7 @@ export default async function LeadsPage({
           </label>
           <Textarea name="notes" rows={2} placeholder="Notas" className="sm:col-span-2" />
           <div className="sm:col-span-2">
-            <Button type="submit">Guardar lead</Button>
+            <Button type="submit">Guardar consulta</Button>
           </div>
         </form>
       </Fold>
@@ -162,7 +162,7 @@ export default async function LeadsPage({
 
       {leads.length === 0 ? (
         <div className="mt-4">
-          <EmptyState icon={UserRoundCheck} title="No hay leads aquí todavía" />
+          <EmptyState icon={UserRoundCheck} title="No hay consultas aquí todavía" />
         </div>
       ) : (
         <div className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
@@ -194,7 +194,7 @@ export default async function LeadsPage({
                 </div>
                 <div className="flex flex-wrap items-center gap-2 pl-12 xl:pl-0">
                   <form action={updateLeadStatus.bind(null, id, lead.id)} className="flex flex-wrap items-center gap-2">
-                    <Select name="status" aria-label={`Estado de ${lead.name || "este lead"}`} defaultValue={lead.status} className="!w-auto py-1">
+                    <Select name="status" aria-label={`Estado de ${lead.name || "esta consulta"}`} defaultValue={lead.status} className="!w-auto py-1">
                       {LEAD_STATUSES.map((s) => (
                         <option key={s.value} value={s.value}>
                           {s.label}

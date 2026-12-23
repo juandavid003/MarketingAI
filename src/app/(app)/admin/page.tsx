@@ -249,7 +249,7 @@ export default async function AdminPage() {
                         : `${client.businesses.length === 1 ? "Su negocio" : `Sus ${client.businesses.length} negocios`}: ${client.businesses.map((b) => b.name).join(", ")}`,
                       "Perfiles, planes, campañas, piezas, guiones, videos y archivos subidos",
                       "Redes conectadas (Facebook, Instagram, TikTok, YouTube), publicaciones programadas y claves de IA",
-                      "Enlaces, leads, resultados, encargados invitados y el historial de pagos",
+                      "Enlaces, consultas, resultados, encargados invitados y el historial de pagos",
                     ]}
                     confirmLabel="Sí, eliminar todo"
                   />

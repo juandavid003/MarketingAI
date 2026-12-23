@@ -32,7 +32,7 @@ export default async function CalendarPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ month?: string; format?: string; error?: string; planned?: string }>;
+  searchParams: Promise<{ month?: string; format?: string; error?: string; planned?: string; new?: string }>;
 }) {
   const { id } = await params;
   const sp = await searchParams;
@@ -99,7 +99,7 @@ export default async function CalendarPage({
       </div>
 
       <div className="grid items-start gap-4 lg:grid-cols-2">
-        <Fold icon={CalendarPlus} title="Planificar con IA" hint="Llena de una a cuatro semanas." open={items.length === 0 && aiConfigured}>
+        <Fold icon={CalendarPlus} title="Planificar con IA" hint="Llena de una a cuatro semanas." open={items.length === 0 && aiConfigured} className="open:lg:col-span-2">
           {aiConfigured ? (
             <form action={generatePlan.bind(null, id)} className="space-y-3 text-sm">
               <p className="text-muted">
@@ -142,7 +142,7 @@ export default async function CalendarPage({
           )}
         </Fold>
 
-        <Fold icon={Plus} title="Agregar publicación" hint="Una pieza, el día que quieras.">
+        <Fold icon={Plus} title="Agregar publicación" hint="Una pieza, el día que quieras." open={sp.new === "1"} className="open:lg:col-span-2">
           <div className="mt-3">
             <PlanItemForm
               action={addPlanItem.bind(null, id)}

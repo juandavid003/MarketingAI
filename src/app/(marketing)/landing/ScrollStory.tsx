@@ -58,7 +58,7 @@ export function ScrollStory() {
   return (
     <div ref={track} className="story-track">
       <div className="story-pin mx-auto grid max-w-[88rem] content-center gap-6 px-4 sm:px-6 lg:grid-cols-[270px_1fr] lg:items-center lg:gap-8">
-        <ol className="relative flex justify-between lg:block lg:space-y-1 lg:pl-6" aria-label="Pasos">
+        <ol data-quiet className="relative flex justify-between lg:block lg:space-y-1 lg:pl-6" aria-label="Pasos">
           <span className="absolute inset-y-3 left-0 hidden w-0.5 bg-border-strong lg:block" aria-hidden>
             <span ref={line} className="story-line block h-full w-full bg-brand" />
           </span>
@@ -87,7 +87,7 @@ export function ScrollStory() {
             );
           })}
         </ol>
-        <p className="min-h-14 text-center lg:hidden" aria-live="polite">
+        <p data-quiet className="min-h-14 text-center lg:hidden" aria-live="polite">
           <strong className="block text-xl font-extrabold tracking-tight">{STEPS[step].title}</strong>
           <span className="text-muted">{STEPS[step].caption}</span>
         </p>
