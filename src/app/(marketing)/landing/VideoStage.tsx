@@ -5,6 +5,21 @@ import { ArrowDown, Play } from "lucide-react";
 import type { LandingVideo } from "@/lib/landing";
 import { LogoMark } from "@/components/Logo";
 
+// The video itself, playing. Only drawn after a click.
+export function VideoFrame({ video }: { video: LandingVideo }) {
+  return video.kind === "file" ? (
+    <video src={video.src} controls autoPlay playsInline className="size-full bg-noche" aria-label="Cómo funciona MarketingAI" />
+  ) : (
+    <iframe
+      src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&playsinline=1&rel=0`}
+      title="Cómo funciona MarketingAI"
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+      allowFullScreen
+      className="size-full bg-noche"
+    />
+  );
+}
+
 // The explainer video. Its link is set in /admin; until then the frame keeps
 // its place and points to the walkthrough below.
 export function VideoStage({ video }: { video: LandingVideo | null }) {
@@ -23,13 +38,7 @@ export function VideoStage({ video }: { video: LandingVideo | null }) {
   if (video && started) {
     return (
       <div className={frame}>
-        <iframe
-          src={`https://www.youtube-nocookie.com/embed/${video.id}?autoplay=1&rel=0`}
-          title="Cómo funciona MarketingAI"
-          allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-          allowFullScreen
-          className="size-full"
-        />
+        <VideoFrame video={video} />
       </div>
     );
   }

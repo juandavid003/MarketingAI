@@ -15,7 +15,7 @@ export function LandingVideoForm({ value }: { value: string }) {
       <FormField
         label="Enlace del video"
         htmlFor="landing-video"
-        hint="YouTube (puede ser “No listado”) o un enlace directo .mp4. Mientras esté vacío, la página dice que el video llega pronto."
+        hint="YouTube (puede ser “No listado”) o un enlace directo .mp4. Se ve arriba y en el celular de “¿Cómo se vería en tu negocio?”. Mientras esté vacío, la página dice que llega pronto."
       >
         <Input id="landing-video" name="url" type="url" defaultValue={value} placeholder="https://youtu.be/..." />
       </FormField>

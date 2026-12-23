@@ -27,6 +27,7 @@ export default async function Home() {
     prisma.appSetting.findUnique({ where: { key: "landing_video_url" } }),
   ]);
   const price = plan.priceCents / 100;
+  const explainer = parseLandingVideo(video?.value);
   const href = session ? "/start" : "/signup";
   const cta = session ? "Ir a mi cuenta" : `Empezar por $${price}/mes`;
 
@@ -79,14 +80,7 @@ export default async function Home() {
       <section id="video" data-shape="calendar" className="scroll-mt-16 px-4 pt-20 pb-24 sm:px-6 sm:pt-28">
         <Title>Míralo en un minuto</Title>
         <div className="widen mt-10">
-          <VideoStage video={parseLandingVideo(video?.value)} />
-        </div>
-      </section>
-
-      <section data-shape="lanes" className="border-y border-border bg-surface/55 px-4 py-24 sm:px-6 sm:py-36">
-        <h2 className="sr-only">Lo que deja de preocuparte</h2>
-        <div className="mx-auto max-w-6xl">
-          <Worries />
+          <VideoStage video={explainer} />
         </div>
       </section>
 
@@ -100,8 +94,15 @@ export default async function Home() {
         <div className="mx-auto max-w-6xl">
           <Title>¿Cómo se vería en tu negocio?</Title>
           <Reveal className="mt-8">
-            <Examples />
+            <Examples video={explainer} />
           </Reveal>
+        </div>
+      </section>
+
+      <section data-shape="lanes" className="px-4 pt-24 pb-8 sm:px-6 sm:pt-32 sm:pb-12">
+        <h2 className="sr-only">Lo que deja de preocuparte</h2>
+        <div className="mx-auto max-w-6xl">
+          <Worries />
         </div>
       </section>
 

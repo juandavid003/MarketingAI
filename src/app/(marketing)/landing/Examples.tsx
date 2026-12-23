@@ -4,7 +4,9 @@ import { useState } from "react";
 import { Play } from "lucide-react";
 import { NetworkIcon, NETWORK_NAME } from "@/components/NetworkIcon";
 import { Panel, PlanRow } from "@/components/app/views";
+import type { LandingVideo } from "@/lib/landing";
 import { Tabs, panelProps } from "./ui";
+import { VideoFrame } from "./VideoStage";
 
 // Illustrative examples of what the system delivers, per business type.
 const EXAMPLES = [
@@ -72,7 +74,51 @@ const EXAMPLES = [
 
 const NETS = ["instagram", "tiktok", "youtube"] as const;
 
-export function Examples() {
+// The post as it looks on the phone. With the explainer video set in /admin,
+// it plays that same video; changing business starts over.
+function Phone({ ex, video }: { ex: (typeof EXAMPLES)[number]; video: LandingVideo | null }) {
+  const [playing, setPlaying] = useState(false);
+  const start = () => {
+    // Not two sounds at once with the video above.
+    document.querySelectorAll("video").forEach((v) => v.pause());
+    setPlaying(true);
+  };
+  const icon = "size-12 fill-white/85 text-white/85";
+  return (
+    <div className={`animate-pop relative mx-auto h-[480px] w-[250px] overflow-hidden rounded-[40px] border-[6px] border-noche bg-gradient-to-br shadow-lg max-lg:order-first ${ex.gradient}`}>
+      {video && playing ? (
+        <VideoFrame video={video} />
+      ) : (
+        <>
+          <div className="absolute inset-x-0 top-20 flex flex-col items-center gap-3 px-5 text-center">
+            {ex.lines.map((l, i) => (
+              <span
+                key={l}
+                className="animate-pop rounded-lg bg-black/60 px-3 py-1.5 text-base font-extrabold text-white"
+                style={{ animationDelay: `${300 + i * 500}ms` }}
+              >
+                {l}
+              </span>
+            ))}
+          </div>
+          <div className="absolute inset-x-0 bottom-0 bg-black/60 px-4 pt-3 pb-5 text-left text-xs text-white">
+            <p className="font-bold">{ex.handle}</p>
+            <p className="line-clamp-2">{ex.hook}</p>
+          </div>
+          {video ? (
+            <button type="button" onClick={start} aria-label="Reproducir el video" className="press group absolute inset-0">
+              <Play className={`absolute inset-x-0 top-[58%] mx-auto transition-transform group-hover:scale-110 ${icon}`} aria-hidden />
+            </button>
+          ) : (
+            <Play className={`absolute inset-x-0 top-[58%] mx-auto ${icon}`} aria-hidden />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Examples({ video }: { video: LandingVideo | null }) {
   const [id, setId] = useState<string>(EXAMPLES[0].id);
   const [net, setNet] = useState<(typeof NETS)[number]>("instagram");
   const ex = EXAMPLES.find((e) => e.id === id) ?? EXAMPLES[0];
@@ -101,24 +147,7 @@ export function Examples() {
             </Panel>
           </div>
 
-          <div className={`animate-pop relative mx-auto max-lg:order-first h-[480px] w-[250px] overflow-hidden rounded-[40px] border-[6px] border-noche bg-gradient-to-br shadow-lg ${ex.gradient}`}>
-            <div className="absolute inset-x-0 top-20 flex flex-col items-center gap-3 px-5 text-center">
-              {ex.lines.map((l, i) => (
-                <span
-                  key={l}
-                  className="animate-pop rounded-lg bg-black/60 px-3 py-1.5 text-base font-extrabold text-white"
-                  style={{ animationDelay: `${300 + i * 500}ms` }}
-                >
-                  {l}
-                </span>
-              ))}
-            </div>
-            <Play className="absolute inset-x-0 top-[58%] mx-auto size-12 fill-white/80 text-white/80" aria-hidden />
-            <div className="absolute inset-x-0 bottom-0 bg-black/60 px-4 pt-3 pb-5 text-left text-xs text-white">
-              <p className="font-bold">{ex.handle}</p>
-              <p className="line-clamp-2">{ex.hook}</p>
-            </div>
-          </div>
+          <Phone ex={ex} video={video} />
 
           <div data-quiet className="animate-pop mx-auto w-full max-w-sm min-w-0 lg:ml-0">
             <Panel
