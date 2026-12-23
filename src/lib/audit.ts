@@ -137,7 +137,7 @@ export const AUDIT_LABEL: Record<string, string> = {
   "payment.manual": "Registró un pago manual",
   "payment.deleted": "Borró una constancia de pago y recalculó el vencimiento",
   "billing.override": "Cambió el cobro de un negocio",
-  "billing.settings": "Cambió precio o datos de transferencia",
+  "billing.settings": "Cambió los ajustes de la plataforma",
   "member.invited": "Invitó a un encargado",
   "member.accepted": "Aceptó la invitación",
   "member.removed": "Quitó a un encargado",

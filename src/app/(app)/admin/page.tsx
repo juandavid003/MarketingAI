@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { FormField, Input, Select, Textarea } from "@/components/ui/Field";
-import { Users, MessageSquare, ShieldCheck, Landmark, ReceiptText, Settings2, Sparkles } from "lucide-react";
+import { Users, MessageSquare, ShieldCheck, Landmark, ReceiptText, Settings2, Sparkles, Video } from "lucide-react";
 import { AUDIT_LABEL } from "@/lib/audit";
 import { LocalTime } from "@/components/LocalTime";
 import { formatDate, formatUsd, getBillingSettings, subscriptionStatus, type SubscriptionStatus } from "@/lib/billing";
@@ -16,6 +16,7 @@ import { payphoneConfigured } from "@/lib/payphone";
 import { platformKeys } from "@/lib/credits";
 import { CREDIT_PACKS, PAYPHONE_FEE, creditsLeft, formatCredits, netUsd, planReels, rollCycle, toCredits } from "@/lib/plan";
 import { Notice } from "@/components/ui/Notice";
+import { LandingVideoForm } from "./LandingVideoForm";
 import { KeyConnect } from "../business/[id]/settings/KeyConnect";
 import {
   setClientEnabled,
@@ -62,7 +63,7 @@ function firstOfMonth(): Date {
 export default async function AdminPage() {
   await requireAdmin();
 
-  const [users, pendingTransfers, payments, settings, feedback, events, keys, aiCost] = await Promise.all([
+  const [users, pendingTransfers, payments, settings, feedback, events, keys, landingVideo, aiCost] = await Promise.all([
     prisma.user.findMany({
       where: { OR: [{ role: "client" }, { businesses: { some: {} } }] },
       select: {
@@ -103,6 +104,7 @@ export default async function AdminPage() {
     prisma.feedback.findMany({ orderBy: { createdAt: "desc" }, take: 50 }),
     prisma.auditEvent.findMany({ orderBy: { createdAt: "desc" }, take: 40 }),
     platformKeys(),
+    prisma.appSetting.findUnique({ where: { key: "landing_video_url" } }),
     // What the clients' AI cost us this month.
     prisma.aiUsageEvent.aggregate({
       where: { fundedBy: "credits", createdAt: { gte: firstOfMonth() } },
@@ -374,6 +376,13 @@ export default async function AdminPage() {
             <Button type="submit">Guardar</Button>
           </div>
         </form>
+      </Card>
+
+      <h2 className="mt-10 flex items-center gap-2 text-lg font-semibold">
+        <Video className="size-5" /> Video de la página de inicio
+      </h2>
+      <Card className="mt-3">
+        <LandingVideoForm value={landingVideo?.value ?? ""} />
       </Card>
 
       <h2 className="mt-10 flex items-center gap-2 text-lg font-semibold">

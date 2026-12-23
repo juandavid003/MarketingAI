@@ -1,30 +1,33 @@
 import { headers } from "next/headers";
 import Link from "next/link";
+import { Bricolage_Grotesque } from "next/font/google";
 import { auth } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
 import AuthNav from "./AuthNav";
 
+// Headlines of the public pages (.display in globals.css).
+const display = Bricolage_Grotesque({ variable: "--font-display", subsets: ["latin"] });
+
 const NAV = [
   { href: "/#demo", label: "Cómo funciona" },
+  { href: "/#soluciones", label: "Soluciones" },
   { href: "/#ejemplos", label: "Ejemplos" },
+  { href: "/#calculadora", label: "Calculadora" },
   { href: "/#precio", label: "Precio" },
-  { href: "/#faq", label: "Preguntas" },
 ];
 
 export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
   const session = await auth.api.getSession({ headers: await headers() });
 
   return (
-    <div className="flex min-h-full flex-1 flex-col">
-      <noscript>
-        <style>{".reveal{opacity:1;transform:none}"}</style>
-      </noscript>
-      <header className="sticky top-0 z-40 border-b border-border/70 bg-background/75 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-6 px-6 py-3">
+    <div className={`${display.variable} flex min-h-full flex-1 flex-col`}>
+      <header className="sticky top-0 z-40 border-b-2 border-foreground bg-background">
+        <div className="scroll-progress" aria-hidden />
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href="/" className="transition-opacity hover:opacity-80" aria-label="MarketingAI, inicio">
             <Logo />
           </Link>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-muted md:flex">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-muted lg:flex">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className="transition-colors hover:text-foreground">
                 {n.label}
@@ -41,7 +44,7 @@ export default async function MarketingLayout({ children }: { children: React.Re
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-8 text-sm text-muted">
           <div>
             <Logo size="sm" />
-            <p className="mt-2 text-xs text-faint">Tu departamento de contenido y marketing, impulsado por IA.</p>
+            <p className="mt-2 text-xs text-muted">Tu departamento de contenido y marketing, impulsado por IA.</p>
           </div>
           <div className="flex flex-wrap gap-5">
             <Link href="/privacy" className="hover:text-foreground">

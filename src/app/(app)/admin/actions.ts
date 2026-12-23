@@ -14,6 +14,7 @@ import {
 } from "@/lib/billing";
 import { savePlatformKey } from "@/lib/credits";
 import { CREDIT_USD } from "@/lib/plan";
+import { parseLandingVideo } from "@/lib/landing";
 import { resolveClaudeModel } from "@/lib/aiUsage";
 import { checkAnthropicKey } from "@/lib/keyCheck";
 import { checkHiggsfieldKey, joinHiggsfieldKey } from "@/lib/videoGen/providers/higgsfield";
@@ -176,6 +177,21 @@ export async function updateBillingSettings(formData: FormData) {
   await saveBillingSettings({ priceCents: Math.round(price * 100), creditsUsd: credits * CREDIT_USD, transferDetails });
   await audit({ action: "billing.settings", actor: admin, details: { priceCents: Math.round(price * 100), credits } });
   revalidatePath("/admin");
+}
+
+// The explainer video on the landing page; empty takes it off.
+export async function saveLandingVideo(
+  _prev: { error?: string; success?: boolean },
+  formData: FormData
+): Promise<{ error?: string; success?: boolean }> {
+  const admin = await requireAdmin();
+  const value = String(formData.get("url") ?? "").trim().slice(0, 500);
+  if (value && !parseLandingVideo(value)) return { error: "Pega un enlace de YouTube o un enlace https que termine en .mp4 o .webm." };
+  const key = "landing_video_url";
+  await prisma.appSetting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  await audit({ action: "billing.settings", actor: admin, details: { landingVideo: value || null } });
+  revalidatePath("/admin");
+  return { success: true };
 }
 
 // Deletes a payment entered by mistake and recalculates the business's

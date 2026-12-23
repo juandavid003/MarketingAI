@@ -12,7 +12,8 @@ export default function AuthNav({ userEmail }: { userEmail: string | null }) {
     return (
       <div className="flex items-center gap-3 text-sm">
         <Link href="/login" className="whitespace-nowrap text-muted hover:text-foreground">
-          Iniciar sesión
+          <span className="sm:hidden">Entrar</span>
+          <span className="max-sm:hidden">Iniciar sesión</span>
         </Link>
         <LinkButton href="/signup" size="sm">
           Crear cuenta

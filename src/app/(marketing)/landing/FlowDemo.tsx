@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Brain, CalendarDays, Clapperboard, Send, ChartColumnIncreasing, Play, Pause, Check, Sparkles, MessageCircle, MousePointerClick } from "lucide-react";
+import { useReducedMotion } from "./ui";
 import { NetworkIcon, NETWORK_NAME, type Network } from "@/components/NetworkIcon";
 
 // "Video" of the whole flow: an auto-playing, animated walkthrough of the
@@ -18,7 +19,9 @@ const STEP_MS = 6500;
 
 export function FlowDemo() {
   const [step, setStep] = useState(0);
-  const [playing, setPlaying] = useState(true);
+  const reduced = useReducedMotion();
+  const [wanted, setWanted] = useState<boolean | null>(null); // null = not chosen yet
+  const playing = wanted ?? !reduced;
   const [cycle, setCycle] = useState(0); // remounts the scene so its animations replay
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [inView, setInView] = useState(false);
@@ -48,7 +51,7 @@ export function FlowDemo() {
 
   return (
     <div ref={rootRef} className="mx-auto max-w-5xl">
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0e2142] shadow-[0_40px_120px_-30px_rgba(57,92,142,0.6)]">
+      <div className="overflow-hidden rounded-2xl border-2 border-foreground bg-[#0e2142]">
         {/* Window chrome */}
         <div className="flex items-center gap-2 border-b border-white/10 px-4 py-3">
           <span className="size-3 rounded-full bg-[#ff5f57]" />
@@ -59,7 +62,7 @@ export function FlowDemo() {
           </span>
           <button
             type="button"
-            onClick={() => setPlaying((p) => !p)}
+            onClick={() => setWanted(!playing)}
             className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-white hover:bg-white/20"
             aria-label={playing ? "Pausar" : "Reproducir"}
           >
@@ -69,8 +72,8 @@ export function FlowDemo() {
         </div>
 
         {/* Stage */}
-        <div className="relative h-[400px] overflow-hidden bg-[radial-gradient(ellipse_at_top,rgba(157,203,255,0.2),transparent_60%)] p-5 text-white sm:h-[420px] sm:p-8">
-          <div key={`${step}-${cycle}`} className="h-full">
+        <div className="relative overflow-hidden p-5 text-white sm:h-[420px] sm:p-8">
+          <div key={`${step}-${cycle}`} className="h-full max-sm:h-[385px] max-sm:overflow-hidden">
             {step === 0 && <SceneProfile />}
             {step === 1 && <SceneCalendar />}
             {step === 2 && <SceneProduce />}
@@ -78,7 +81,7 @@ export function FlowDemo() {
             {step === 4 && <SceneResults />}
           </div>
           {/* Subtitle */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0e2142] via-[#0e2142]/90 to-transparent px-6 pt-10 pb-4 text-center">
+          <div className="pointer-events-none px-1 pt-4 text-center max-sm:min-h-20 sm:absolute sm:inset-x-0 sm:bottom-0 sm:bg-gradient-to-t sm:from-[#0e2142] sm:via-[#0e2142]/90 sm:to-transparent sm:px-6 sm:pt-10 sm:pb-4">
             <p key={`cap-${step}-${cycle}`} className="animate-pop mx-auto max-w-2xl text-sm text-white/85 sm:text-base">
               <span className="font-semibold text-white">{step + 1}. {CHAPTERS[step].title}.</span> {CHAPTERS[step].caption}
             </p>
@@ -94,9 +97,11 @@ export function FlowDemo() {
               <button
                 key={c.title}
                 type="button"
+                aria-label={c.title}
+                aria-current={active ? "step" : undefined}
                 onClick={() => go(i)}
                 className={`relative flex flex-col items-center gap-1 px-1 py-3 text-[11px] font-medium transition-colors sm:flex-row sm:justify-center sm:gap-2 sm:text-xs ${
-                  active ? "text-white" : i < step ? "text-white/60" : "text-white/40 hover:text-white/70"
+                  active ? "text-white" : i < step ? "text-white/75" : "text-white/60 hover:text-white"
                 }`}
               >
                 <Icon className="size-4" />
@@ -116,7 +121,7 @@ export function FlowDemo() {
           })}
         </div>
       </div>
-      <p className="mt-3 text-center text-xs text-faint">Recorrido ilustrativo con un negocio de ejemplo.</p>
+      <p className="mt-3 text-center text-sm text-muted">Recorrido ilustrativo con un negocio de ejemplo.</p>
     </div>
   );
 }
@@ -135,8 +140,8 @@ function SceneProfile() {
       <div className="space-y-3">
         <p className="animate-pop text-xs font-semibold tracking-wider text-brisa uppercase">Perfil de marca</p>
         {fields.map(([label, value], i) => (
-          <div key={label} className="animate-pop rounded-xl border border-white/10 bg-white/5 px-4 py-2.5" style={d(250 + i * 450)}>
-            <p className="text-[11px] text-white/50">{label}</p>
+          <div key={label} className="animate-pop rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 max-sm:last:hidden" style={d(250 + i * 450)}>
+            <p className="text-xs text-white/70">{label}</p>
             <p className="text-sm font-medium">{value}</p>
           </div>
         ))}
@@ -200,7 +205,7 @@ function SceneCalendar() {
               <span className="text-[9px] text-white/30">{i + 1}</span>
               {post && (
                 <span
-                  className={`animate-pop absolute inset-x-1 bottom-1 truncate rounded px-1 py-0.5 text-center text-[9px] font-semibold sm:text-[10px] ${post.tone}`}
+                  className={`animate-pop absolute inset-x-1 bottom-1 truncate rounded px-1 py-0.5 text-center text-[10px] font-semibold max-sm:h-2.5 max-sm:text-[0px] ${post.tone}`}
                   style={d(300 + Object.keys(POSTS).indexOf(String(i)) * 280)}
                 >
                   {post.label}
@@ -284,7 +289,7 @@ function ScenePublish() {
             <NetworkIcon network={t.n} className="size-8" />
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium">{NETWORK_NAME[t.n]}</p>
-              <p className="text-[11px] text-white/50">Texto y formato adaptados · {t.when}</p>
+              <p className="text-[11px] text-white/50"><span className="max-sm:hidden">Texto y formato adaptados · </span>{t.when}</p>
             </div>
             <span className="animate-pop grid size-6 place-items-center rounded-full bg-emerald-500" style={d(900 + i * 550)}>
               <Check className="size-3.5" />

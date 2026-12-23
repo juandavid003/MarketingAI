@@ -1,496 +1,116 @@
 import { headers } from "next/headers";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Check,
-  CircleHelp,
-  PlayCircle,
-  CalendarDays,
-  Clapperboard,
-  Send,
-  ChartColumnIncreasing,
-  Brain,
-  X,
-  Coins,
-  Loader2,
-  Sparkles,
-  Repeat,
-} from "lucide-react";
+import { ArrowDown, ArrowRight } from "lucide-react";
 import { auth } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 import { getPlanSettings } from "@/lib/credits";
-import { CREDIT_PACKS, formatCredits, planReels, reelsFor } from "@/lib/plan";
-import { LogoMark } from "@/components/Logo";
-import { Reveal } from "./landing/Reveal";
-import { FlowDemo } from "./landing/FlowDemo";
-import { Examples } from "./landing/Examples";
-import { NetworkIcon, NETWORK_NAME, type Network } from "@/components/NetworkIcon";
+import { formatCredits, planReels } from "@/lib/plan";
+import { parseLandingVideo } from "@/lib/landing";
+import { HeroStudio } from "./landing/HeroStudio";
+import { VideoStage } from "./landing/VideoStage";
+import { Solutions } from "./landing/Solutions";
+import { Cases } from "./landing/Cases";
+import { CASES } from "./landing/campaigns";
+import { ImpactCalculator } from "./landing/ImpactCalculator";
+import { PricingPanel } from "./landing/PricingPanel";
 
+// The landing: little text, everything to try. Each section is one client
+// component in ./landing; the figures come from lib/plan.ts and /admin.
 export default async function Home() {
-  const [session, plan] = await Promise.all([auth.api.getSession({ headers: await headers() }), getPlanSettings()]);
-  const PRICE = plan.priceCents / 100;
-  const credits = formatCredits(plan.creditsUsd);
-  const reels = planReels(plan.creditsUsd);
-  const ctaHref = session ? "/start" : "/signup";
-  const ctaLabel = session ? "Ir a mi cuenta" : `Empezar por $${PRICE}/mes`;
+  const [session, plan, video] = await Promise.all([
+    auth.api.getSession({ headers: await headers() }),
+    getPlanSettings(),
+    prisma.appSetting.findUnique({ where: { key: "landing_video_url" } }),
+  ]);
+  const price = plan.priceCents / 100;
+  const href = session ? "/start" : "/signup";
+  const examples = CASES.every((c) => !c.real);
+
+  const faq: [string, string][] = [
+    [
+      "¿La IA se paga aparte?",
+      `No. Incluye ${formatCredits(plan.creditsUsd)} créditos al mes, unos ${planReels(plan.creditsUsd)} videos de 30 segundos. Los del plan se renuevan y no se acumulan; las recargas no vencen.`,
+    ],
+    ["¿Necesito saber de marketing?", "No. El sistema propone y tú apruebas."],
+    ["¿Garantizan más ventas?", "No. Te damos constancia y datos para saber qué funciona; vender depende también de tu oferta."],
+    ["¿Puedo cancelar?", "Sí. Pagas mes a mes. Si no renuevas, el negocio se pausa."],
+  ];
 
   return (
     <main className="flex-1 overflow-x-clip">
-      {/* ------------------------------------------------------------ Hero */}
-      <section className="relative isolate">
-        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-          <div className="bg-dots absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,#000_30%,transparent_75%)]" />
-          <div className="animate-blob absolute -top-40 left-1/2 size-[520px] -translate-x-[70%] rounded-full bg-zafiro/25 blur-3xl" />
-          <div className="animate-blob absolute -top-20 left-1/2 size-[420px] translate-x-[10%] rounded-full bg-crepusculo/25 blur-3xl [animation-delay:-6s]" />
-        </div>
-
-        <div className="mx-auto grid max-w-6xl items-center gap-14 px-6 pt-16 pb-20 lg:grid-cols-[1.1fr_1fr] lg:pt-24">
+      <section className="mx-auto max-w-6xl px-4 pt-12 pb-20 sm:px-6 sm:pt-14">
+        <div className="grid items-end gap-8 lg:grid-cols-[1.5fr_1fr]">
+          <h1 className="display text-[clamp(2.75rem,8.5vw,5.25rem)] leading-[0.94] text-balance">Deja de improvisar tu contenido</h1>
           <div>
-            <Link
-              href="#redes"
-              className="animate-pop inline-flex items-center gap-2 rounded-full border border-border bg-surface/80 px-3 py-1 text-xs font-medium shadow-xs backdrop-blur"
-            >
-              <span className="brand-gradient rounded-full px-2 py-0.5 text-[10px] font-bold text-white">NUEVO</span>
-              Publica también en TikTok y YouTube Shorts
-              <ArrowRight className="size-3" />
-            </Link>
-            <h1 className="animate-pop mt-6 text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-6xl" style={{ animationDelay: "80ms" }}>
-              Deja de improvisar <span className="text-gradient animate-gradient">tu contenido.</span>
-            </h1>
-            <p className="animate-pop mt-5 max-w-xl text-lg text-muted text-pretty" style={{ animationDelay: "160ms" }}>
-              MarketingAI es tu departamento de contenido y marketing: un sistema que{" "}
-              <strong className="text-foreground">planifica, produce, publica y analiza</strong> el marketing de tu negocio
-              durante todo el mes. Sin estar pendiente de qué publicar cada día.
-            </p>
-            <div className="animate-pop mt-8 flex flex-wrap items-center gap-3" style={{ animationDelay: "240ms" }}>
-              <Link
-                href={ctaHref}
-                className="brand-gradient group inline-flex items-center gap-2 rounded-xl px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-zafiro/30 transition hover:-translate-y-0.5 hover:shadow-xl hover:shadow-zafiro/40"
-              >
-                {ctaLabel}
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
+            <p className="text-lg text-muted sm:text-xl">MarketingAI planifica, produce, publica y mide el marketing de tu negocio. Pruébalo con lo que vendes.</p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href={href} className="press brand-gradient group inline-flex items-center gap-2 rounded-xl px-6 py-3.5 font-bold text-white hover:shadow-md">
+                {session ? "Ir a mi cuenta" : `Empezar por $${price} al mes`}
+                <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
               </Link>
-              <Link
-                href="#demo"
-                className="inline-flex items-center gap-2 rounded-xl border border-border bg-surface px-5 py-3.5 text-base font-semibold shadow-xs transition hover:-translate-y-0.5 hover:shadow-md"
-              >
-                <PlayCircle className="size-5 text-brand" /> Ver cómo funciona
-              </Link>
+              <a href="#demo" className="press group inline-flex items-center gap-2 rounded-xl px-3 py-3.5 font-bold hover:text-brand">
+                Ver cómo funciona
+                <ArrowDown className="size-4 transition-transform duration-300 group-hover:translate-y-1" aria-hidden />
+              </a>
             </div>
-            <ul className="animate-pop mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted" style={{ animationDelay: "320ms" }}>
-              {["Plan mensual listo", "IA incluida, sin claves ni cuentas extra", "Instagram, Facebook, TikTok y YouTube"].map((t) => (
-                <li key={t} className="flex items-center gap-1.5">
-                  <Check className="size-4 text-emerald-500" /> {t}
-                </li>
-              ))}
-            </ul>
           </div>
-
-          <HeroVisual />
+        </div>
+        <div className="mt-10">
+          <HeroStudio />
         </div>
       </section>
 
-      {/* ------------------------------------------------------- Networks */}
-      <section id="redes" className="border-y border-border bg-surface/60 py-6">
-        <p className="text-center text-xs font-semibold tracking-wider text-faint uppercase">
-          Publica y mide desde un solo lugar
-        </p>
-        <div className="mask-fade-x mt-4 overflow-hidden">
-          <div className="animate-marquee flex w-max gap-4">
-            {[0, 1].map((k) => (
-              <div key={k} className="flex gap-4" aria-hidden={k === 1}>
-                {(["instagram", "facebook", "tiktok", "youtube", "whatsapp", "instagram", "facebook", "tiktok", "youtube", "whatsapp"] as Network[]).map((n, i) => (
-                  <span key={`${n}-${i}`} className="flex items-center gap-2.5 rounded-full border border-border bg-surface px-4 py-2 text-sm font-semibold shadow-xs">
-                    <NetworkIcon network={n} className="size-7" />
-                    {NETWORK_NAME[n]}
-                  </span>
-                ))}
-              </div>
-            ))}
-          </div>
-        </div>
+      <section id="demo" className="scroll-mt-16 border-y-2 border-foreground bg-brand-soft px-4 py-20 sm:px-6 sm:py-28">
+        <h2 className="display mb-8 text-center text-4xl text-balance sm:text-6xl">Un mes de marketing, en un minuto</h2>
+        <VideoStage video={parseLandingVideo(video?.value)} />
       </section>
 
-      {/* -------------------------------------------------------- Problem */}
-      <section className="mx-auto max-w-6xl px-6 py-24">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <SectionEyebrow>No es otra app para generar videos</SectionEyebrow>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
-            Es el sistema que te evita contratar a alguien para organizar tu contenido
-          </h2>
-          <p className="mt-4 text-lg text-muted">
-            Perseguir ideas, preparar campañas, producir y publicar cada semana consume tiempo que tu negocio no tiene.
-            MarketingAI se encarga del proceso completo.
-          </p>
-        </Reveal>
+      <Section id="soluciones" title="Pruébalo con tus manos">
+        <Solutions />
+      </Section>
 
-        <div className="mt-14 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {[
-            ["No sabes qué publicar", "Tienes un calendario de contenido para todo el mes"],
-            ["Publicas cuando te acuerdas", "Campañas y publicaciones planificadas y programadas"],
-            ["No sabes cómo promocionar tus productos", "Recibes ideas, ganchos y guiones publicitarios"],
-            ["Pierdes horas creando videos", "Gran parte de la producción se hace sola"],
-            ["Publicas, pero no sabes qué funciona", "Métricas por campaña y recomendaciones claras"],
-            ["Siempre empiezas de cero", "El sistema recuerda tu negocio y lo que ya funcionó"],
-          ].map(([pain, fix], i) => (
-            <Reveal key={pain} delay={i * 70}>
-              <div className="group h-full rounded-2xl border border-border bg-surface p-5 shadow-xs transition hover:-translate-y-1 hover:border-brand/40 hover:shadow-md">
-                <p className="flex items-start gap-2 text-sm text-muted line-through decoration-red-400/60">
-                  <X className="mt-0.5 size-4 shrink-0 text-red-500" /> {pain}
-                </p>
-                <p className="mt-3 flex items-start gap-2 font-semibold">
-                  <span className="grid size-5 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
-                    <Check className="size-3.5" />
-                  </span>
-                  {fix}
-                </p>
-              </div>
-            </Reveal>
+      <Section
+        id="ejemplos"
+        title={examples ? "Campañas de ejemplo" : "Campañas"}
+        note={examples ? "Negocios ficticios: muestran lo que se produce en un mes, no resultados de clientes." : undefined}
+      >
+        <Cases />
+      </Section>
+
+      <Section id="calculadora" title="¿Se paga solo? Haz la cuenta">
+        <ImpactCalculator price={price} />
+      </Section>
+
+      <section id="precio" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-24 sm:px-6">
+        <PricingPanel plan={plan} href={href} signedIn={session != null} />
+      </section>
+
+      <section id="faq" className="mx-auto grid max-w-6xl scroll-mt-20 gap-8 px-4 pb-28 sm:px-6 lg:grid-cols-[1fr_1.6fr]">
+        <h2 className="display text-4xl sm:text-5xl">Preguntas</h2>
+        <div className="border-t-2 border-foreground">
+          {faq.map(([q, a]) => (
+            <details key={q} name="faq" className="group border-b-2 border-foreground">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-bold transition-colors hover:text-brand sm:text-xl">
+                {q}
+                <span className="text-3xl leading-none font-light transition-transform duration-300 group-open:rotate-45" aria-hidden>
+                  +
+                </span>
+              </summary>
+              <p className="max-w-prose pb-6 text-muted">{a}</p>
+            </details>
           ))}
         </div>
-      </section>
-
-      {/* ----------------------------------------------------------- Demo */}
-      <section id="demo" className="relative isolate scroll-mt-20 bg-noche py-24 text-white">
-        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-          <div className="animate-blob absolute top-10 left-1/4 size-[480px] rounded-full bg-zafiro/20 blur-3xl" />
-          <div className="animate-blob absolute right-1/4 bottom-0 size-[380px] rounded-full bg-crepusculo/20 blur-3xl [animation-delay:-8s]" />
-        </div>
-        <div className="mx-auto max-w-6xl px-6">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <p className="text-sm font-semibold tracking-wider text-brisa uppercase">Míralo en acción</p>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Un mes de marketing, en un minuto</h2>
-            <p className="mt-4 text-white/70">
-              Así trabaja MarketingAI con un negocio real: aprende, planifica, produce, publica y mide. Y vuelve a empezar, cada vez
-              mejor.
-            </p>
-          </Reveal>
-          <Reveal delay={150} className="mt-12">
-            <FlowDemo />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* --------------------------------------------------- How it works */}
-      <section id="como-funciona" className="mx-auto max-w-6xl scroll-mt-20 px-6 py-24">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <SectionEyebrow>Cómo funciona</SectionEyebrow>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Un ciclo que se repite cada mes, solo</h2>
-        </Reveal>
-        <div className="relative mt-14">
-          <div className="absolute top-7 right-[10%] left-[10%] hidden h-0.5 bg-gradient-to-r from-zafiro/0 via-zafiro/40 to-crepusculo/0 lg:block" />
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
-            {[
-              { icon: Brain, t: "Aprende", d: "Tu negocio, productos, clientes, promociones y lo que te diferencia." },
-              { icon: CalendarDays, t: "Planifica", d: "Calendario mensual con campañas, fechas clave e ideas de contenido." },
-              { icon: Clapperboard, t: "Produce", d: "Guiones, escenas y videos publicitarios listos para revisar." },
-              { icon: Send, t: "Publica", d: "Programado en Instagram, Facebook, TikTok y YouTube Shorts." },
-              { icon: ChartColumnIncreasing, t: "Mejora", d: "Qué funcionó, qué repetir y qué cambiar el mes siguiente." },
-            ].map((s, i) => (
-              <Reveal key={s.t} delay={i * 100} className="relative text-center">
-                <div className="brand-gradient relative mx-auto grid size-14 place-items-center rounded-2xl text-white shadow-lg shadow-zafiro/25">
-                  <s.icon className="size-6" />
-                  <span className="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full border border-border bg-surface text-xs font-bold text-foreground">
-                    {i + 1}
-                  </span>
-                </div>
-                <p className="mt-4 text-lg font-bold">{s.t}</p>
-                <p className="mt-1 text-sm text-muted">{s.d}</p>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal delay={500} className="mt-10 flex justify-center">
-            <span className="inline-flex items-center gap-2 rounded-full bg-brand-soft px-4 py-2 text-sm font-medium text-brand">
-              <Repeat className="size-4" /> Y el mes siguiente parte de lo que aprendió
-            </span>
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ------------------------------------------------------- Examples */}
-      <section id="ejemplos" className="scroll-mt-20 border-y border-border bg-surface/60 py-24">
-        <div className="mx-auto max-w-6xl px-6">
-          <Reveal className="mx-auto max-w-2xl text-center">
-            <SectionEyebrow>Ejemplos</SectionEyebrow>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Lo que recibe tu negocio, pieza por pieza</h2>
-            <p className="mt-4 text-muted">Campaña, gancho, guion, video y el texto adaptado a cada red. Elige un tipo de negocio.</p>
-          </Reveal>
-          <Reveal delay={120} className="mt-10">
-            <Examples />
-          </Reveal>
-        </div>
-      </section>
-
-      {/* ---------------------------------------------------------- Value */}
-      <section className="mx-auto max-w-6xl px-6 pb-24">
-        <Reveal>
-          <div className="brand-gradient animate-gradient relative overflow-hidden rounded-3xl p-8 text-white shadow-2xl shadow-zafiro/30 sm:p-12">
-            <div className="bg-dots absolute inset-0 opacity-20" />
-            <div className="relative grid items-center gap-10 lg:grid-cols-2">
-              <div>
-                <p className="text-sm font-semibold tracking-wider text-white/70 uppercase">Así de simple</p>
-                <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">
-                  Por ${PRICE} al mes tienes tu marketing de contenido organizado y funcionando
-                </h2>
-                <p className="mt-4 text-white/80">
-                  Todo viene incluido, también la IA: {credits} créditos cada mes para guiones, imágenes y videos. Si un mes
-                  quieres producir más, recargas.
-                </p>
-              </div>
-              <div className="grid items-center gap-3 text-center sm:grid-cols-[1fr_auto_1fr]">
-                <MathBox big={`$${PRICE}`} small="al mes, todo incluido" />
-                <span className="text-3xl font-light text-white/60">=</span>
-                <MathBox big={`≈ ${reels} videos`} small="de 30 s, con guion y textos" />
-                <div className="sm:col-span-3">
-                  <MathBox big="Marketing organizado todo el mes" small="recargas solo si quieres más" highlight />
-                </div>
-              </div>
-            </div>
-          </div>
-        </Reveal>
-      </section>
-
-      {/* -------------------------------------------------------- Pricing */}
-      <section id="precio" className="relative isolate scroll-mt-20 px-6 pb-24">
-        <Reveal className="mx-auto max-w-2xl text-center">
-          <SectionEyebrow>Precio</SectionEyebrow>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight sm:text-4xl">Un solo plan, sin sorpresas</h2>
-        </Reveal>
-        <Reveal delay={120} className="mx-auto mt-10 max-w-lg">
-          <div className="relative rounded-3xl bg-gradient-to-b from-zafiro to-crepusculo p-px shadow-2xl shadow-zafiro/25">
-            <div className="rounded-[23px] bg-surface p-8">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <LogoMark className="size-10" />
-                  <div>
-                    <p className="text-lg font-extrabold">AI Content Growth</p>
-                    <p className="text-sm text-muted">Tu departamento de contenido y marketing</p>
-                  </div>
-                </div>
-              </div>
-              <p className="mt-6 flex items-end gap-1">
-                <span className="text-6xl font-extrabold tracking-tight">${PRICE}</span>
-                <span className="mb-2 text-muted">/ mes</span>
-              </p>
-              <ul className="mt-6 space-y-3 text-sm">
-                {[
-                  ["Estrategia de contenido", "aprende tu negocio, productos, clientes y diferenciadores"],
-                  ["Plan mensual de marketing", "calendario, campañas, promociones e ideas"],
-                  [`${credits} créditos de IA al mes`, `unos ${reels} videos de 30 s con sus guiones y textos, o lo que prefieras producir`],
-                  ["Producción de contenido", "guiones, escenas, prompts y videos listos para revisar"],
-                  ["Distribución", "Instagram, Facebook, TikTok y YouTube Shorts"],
-                  ["Análisis de resultados", "rendimiento por campaña y recomendaciones"],
-                  ["Mejora continua", "aprende qué formatos, mensajes y promociones funcionan"],
-                ].map(([t, d]) => (
-                  <li key={t} className="flex gap-3">
-                    <span className="brand-gradient mt-0.5 grid size-5 shrink-0 place-items-center rounded-full text-white">
-                      <Check className="size-3.5" />
-                    </span>
-                    <span>
-                      <strong>{t}:</strong> <span className="text-muted">{d}</span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <p className="mt-5 flex flex-wrap items-center gap-2 border-t border-border pt-5 text-sm text-muted">
-                <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-semibold text-brand">Próximamente</span>
-                Respuestas automáticas a los comentarios y mensajes de tus videos.
-              </p>
-              <Link
-                href={ctaHref}
-                className="brand-gradient group mt-6 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-base font-semibold text-white shadow-lg shadow-zafiro/30 transition hover:-translate-y-0.5"
-              >
-                {session ? "Ir a mi cuenta" : "Empezar ahora"}
-                <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-              </Link>
-              <div className="mt-5 flex gap-3 rounded-xl bg-background p-4 text-xs text-muted">
-                <Coins className="size-4 shrink-0 text-brand" />
-                <p>
-                  ¿Más videos? Recarga cuando quieras:{" "}
-                  {CREDIT_PACKS.map((p) => `$${p.priceCents / 100} (≈ ${reelsFor(p.creditsUsd)} videos)`).join(" · ")}. Las recargas no
-                  vencen. Pagas por negocio con PayPhone (se activa al instante) o por transferencia.
-                </p>
-              </div>
-            </div>
-          </div>
-          <p className="mx-auto mt-5 max-w-md text-center text-xs text-faint">
-            Te damos un proceso de marketing organizado, constante y medible. Los resultados dependen de tu oferta y tu mercado; no
-            garantizamos ventas.
-          </p>
-        </Reveal>
-      </section>
-
-      {/* ------------------------------------------------------------ FAQ */}
-      <section id="faq" className="scroll-mt-20 border-t border-border bg-surface/60 py-24">
-        <div className="mx-auto max-w-3xl px-6">
-          <Reveal className="text-center">
-            <SectionEyebrow>Preguntas frecuentes</SectionEyebrow>
-            <h2 className="mt-3 text-3xl font-extrabold tracking-tight">Lo que suelen preguntarnos</h2>
-          </Reveal>
-          <div className="mt-10 space-y-3">
-            {[
-              [
-                "¿Es un generador de videos con IA?",
-                "No. Los videos son una parte. MarketingAI organiza todo el proceso: aprende tu negocio, arma el plan del mes, prepara campañas, produce las piezas, las publica en tus redes y mide qué funcionó para el mes siguiente.",
-              ],
-              [
-                "¿La IA se paga aparte?",
-                `No. El plan incluye ${credits} créditos al mes, suficientes para unos ${reels} videos de 30 segundos con sus guiones, textos y campañas. Ves cuántos créditos usa cada acción antes de hacerla. Los del plan se renuevan cada mes y no se acumulan; si te faltan, recargas, y esas recargas no vencen.`,
-              ],
-              [
-                "¿En qué redes publica?",
-                "Instagram, Facebook, TikTok y YouTube Shorts. Conectas cada cuenta una vez y programas desde un solo lugar; el texto y el formato se adaptan a cada red.",
-              ],
-              [
-                "¿Necesito saber de marketing?",
-                "No. El sistema propone el plan, las campañas y los guiones. Tú revisas, ajustas lo que quieras y apruebas.",
-              ],
-              [
-                "¿Garantizan más ventas?",
-                "No prometemos ventas. Lo que sí tienes es continuidad, ahorro de tiempo y un proceso medible: sabrás qué campañas traen clics y consultas, y el sistema lo usa para mejorar.",
-              ],
-              ["¿Puedo cancelar cuando quiera?", "Sí. Pagas mes a mes, con PayPhone o transferencia, sin permanencia: si no renuevas, el negocio se pausa. Te recordamos antes de que venza."],
-            ].map(([q, a]) => (
-              <details key={q} className="group rounded-2xl border border-border bg-surface p-5 shadow-xs open:shadow-md">
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
-                  <span className="flex items-center gap-2">
-                    <CircleHelp className="size-4 shrink-0 text-brand" /> {q}
-                  </span>
-                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-background text-muted transition-transform group-open:rotate-45">
-                    +
-                  </span>
-                </summary>
-                <p className="mt-3 pl-6 text-sm text-muted">{a}</p>
-              </details>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ------------------------------------------------------ Final CTA */}
-      <section className="px-6 py-24">
-        <Reveal className="mx-auto max-w-4xl text-center">
-          <LogoMark className="animate-float mx-auto size-16 shadow-2xl shadow-zafiro/40 [border-radius:18px]" />
-          <h2 className="mt-8 text-3xl font-extrabold tracking-tight text-balance sm:text-5xl">
-            Ten un sistema que trabaja tu marketing <span className="text-gradient">todo el mes</span>
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-muted">Planifica, produce, publica y analiza. Tú te dedicas a tu negocio.</p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link
-              href={ctaHref}
-              className="brand-gradient group inline-flex items-center gap-2 rounded-xl px-7 py-4 text-base font-semibold text-white shadow-lg shadow-zafiro/30 transition hover:-translate-y-0.5"
-            >
-              {ctaLabel}
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-            </Link>
-            {!session && (
-              <Link href="/login" className="inline-flex items-center rounded-xl px-5 py-4 font-semibold text-muted hover:text-foreground">
-                Ya tengo cuenta
-              </Link>
-            )}
-          </div>
-        </Reveal>
       </section>
     </main>
   );
 }
 
-function SectionEyebrow({ children }: { children: React.ReactNode }) {
+function Section({ id, title, note, children }: { id: string; title: string; note?: string; children: React.ReactNode }) {
   return (
-    <p className="inline-flex items-center gap-1.5 text-sm font-semibold tracking-wider text-brand uppercase">
-      <Sparkles className="size-3.5" /> {children}
-    </p>
-  );
-}
-
-function MathBox({ big, small, highlight }: { big: React.ReactNode; small: string; highlight?: boolean }) {
-  return (
-    <div className={`rounded-2xl p-4 ${highlight ? "bg-white text-crepusculo shadow-xl" : "bg-white/10 backdrop-blur"}`}>
-      <p className="text-xl font-extrabold sm:text-2xl">{big}</p>
-      <p className={`text-xs ${highlight ? "text-zafiro" : "text-white/70"}`}>{small}</p>
-    </div>
-  );
-}
-
-// "Your marketing week, running": tasks that check themselves off, with
-// floating chips around.
-function HeroVisual() {
-  const tasks = [
-    { icon: CalendarDays, t: "Plan de diciembre", s: "Campañas y piezas listas", done: true },
-    { icon: Clapperboard, t: "3 videos producidos", s: "Listos para revisar", done: true },
-    { icon: Send, t: "Programado en 4 redes", s: "Vie 6:00 pm", done: true },
-    { icon: ChartColumnIncreasing, t: "Reporte del mes", s: "Analizando campañas…", done: false },
-  ];
-  return (
-    <div className="relative mx-auto w-full max-w-md lg:max-w-none">
-      <div className="animate-float relative rounded-3xl border border-border bg-surface/90 p-5 shadow-2xl shadow-zafiro/15 backdrop-blur">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <LogoMark className="size-9" />
-            <div>
-              <p className="text-sm font-bold">Tu semana de marketing</p>
-              <p className="text-xs text-muted">Pizzería Don Leo</p>
-            </div>
-          </div>
-          <span className="flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-            <span className="animate-pulse-ring size-2 rounded-full bg-emerald-500" /> En marcha
-          </span>
-        </div>
-        <ul className="mt-5 space-y-2.5">
-          {tasks.map((x, i) => (
-            <li
-              key={x.t}
-              className="animate-pop flex items-center gap-3 rounded-2xl border border-border bg-background/60 p-3"
-              style={{ animationDelay: `${500 + i * 450}ms` }}
-            >
-              <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand">
-                <x.icon className="size-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{x.t}</p>
-                <p className="text-xs text-muted">{x.s}</p>
-              </div>
-              {x.done ? (
-                <span className="animate-pop grid size-6 place-items-center rounded-full bg-emerald-500 text-white" style={{ animationDelay: `${900 + i * 450}ms` }}>
-                  <Check className="size-3.5" />
-                </span>
-              ) : (
-                <Loader2 className="size-5 animate-spin text-brand" />
-              )}
-            </li>
-          ))}
-        </ul>
-        <div className="mt-4 rounded-2xl bg-background/60 p-3">
-          <div className="flex justify-between text-xs">
-            <span className="font-semibold">Contenido del mes</span>
-            <span className="text-muted">75 %</span>
-          </div>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-border">
-            <div className="brand-gradient animate-grow-x h-full w-3/4 rounded-full" style={{ animationDuration: "1600ms", animationDelay: "800ms" }} />
-          </div>
-        </div>
-      </div>
-
-      {/* Floating chips */}
-      <div className="animate-float absolute -top-14 left-4 hidden items-center gap-2 rounded-2xl border border-border bg-surface px-3 py-2 shadow-lg sm:flex [animation-delay:-2s]">
-        <NetworkIcon network="tiktok" className="size-7" />
-        <div className="text-xs">
-          <p className="font-semibold">Publicado en TikTok</p>
-          <p className="text-muted">hace 2 min</p>
-        </div>
-      </div>
-      <div className="animate-float absolute -right-10 top-[38%] hidden items-center gap-2 rounded-2xl border border-border bg-surface px-3 py-2 shadow-lg sm:flex [animation-delay:-4s]">
-        <NetworkIcon network="whatsapp" className="size-7" />
-        <div className="text-xs">
-          <p className="font-semibold">Nueva consulta</p>
-          <p className="text-muted">desde la campaña 2x1</p>
-        </div>
-      </div>
-      <div className="animate-float absolute -bottom-6 left-8 hidden items-center gap-2 rounded-2xl border border-border bg-surface px-3 py-2 shadow-lg sm:flex [animation-delay:-1s]">
-        <NetworkIcon network="youtube" className="size-7" />
-        <NetworkIcon network="instagram" className="size-7" />
-        <NetworkIcon network="facebook" className="size-7" />
-        <p className="text-xs font-semibold">Programado</p>
-      </div>
-    </div>
+    <section id={id} className="mx-auto max-w-6xl scroll-mt-16 px-4 pt-20 pb-4 last-of-type:pb-24 sm:px-6 sm:pt-28 [&+#precio]:pt-20 sm:[&+#precio]:pt-28">
+      <h2 className="display text-4xl text-balance sm:text-6xl">{title}</h2>
+      {note && <p className="mt-3 text-muted">{note}</p>}
+      <div className="mt-10">{children}</div>
+    </section>
   );
 }

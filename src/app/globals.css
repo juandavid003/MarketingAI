@@ -137,15 +137,6 @@ html {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-10px); }
 }
-@keyframes mai-blob {
-  0%, 100% { transform: translate(0, 0) scale(1); }
-  33% { transform: translate(40px, -30px) scale(1.1); }
-  66% { transform: translate(-30px, 20px) scale(0.95); }
-}
-@keyframes mai-marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
-}
 @keyframes mai-pop {
   0% { opacity: 0; transform: translateY(8px) scale(0.96); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
@@ -158,56 +149,108 @@ html {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
 }
-@keyframes mai-spin {
-  to { transform: rotate(360deg); }
-}
 @keyframes mai-shimmer {
   from { background-position: -200% 0; }
   to { background-position: 200% 0; }
 }
-@keyframes mai-pulse-ring {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--brand) 45%, transparent); }
-  100% { box-shadow: 0 0 0 14px transparent; }
-}
-@keyframes mai-gradient {
-  0%, 100% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-}
-@keyframes mai-caret {
-  50% { border-color: transparent; }
-}
 
 .animate-float { animation: mai-float 6s ease-in-out infinite; }
-.animate-blob { animation: mai-blob 18s ease-in-out infinite; }
-.animate-marquee { animation: mai-marquee 32s linear infinite; }
 .animate-pop { animation: mai-pop 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .animate-grow-y { transform-origin: bottom; animation: mai-grow-y 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
 .animate-grow-x { transform-origin: left; animation: mai-grow-x linear both; }
-.animate-spin-slow { animation: mai-spin 14s linear infinite; }
-.animate-pulse-ring { animation: mai-pulse-ring 1.8s ease-out infinite; }
-.animate-gradient { background-size: 200% 200%; animation: mai-gradient 8s ease infinite; }
 .shimmer {
   background-image: linear-gradient(90deg, transparent, color-mix(in srgb, #fff 55%, transparent), transparent);
   background-size: 200% 100%;
   animation: mai-shimmer 2.2s linear infinite;
 }
-.typing-caret { border-right: 2px solid currentColor; animation: mai-caret 1s step-end infinite; }
 
-/* Scroll reveal (components/Reveal.tsx adds .is-visible). */
-.reveal {
-  opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
-  transition-delay: var(--reveal-delay, 0ms);
+/* Landing page: headline face, pressable controls, sliders, folds. */
+.display {
+  font-family: var(--font-display), var(--font-manrope), sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
 }
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
+.press {
+  transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.25s, opacity 0.2s,
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.press:active { transform: scale(0.97); }
+
+.mai-range {
+  --track: var(--border-strong);
+  --on: var(--brand);
+  --thumb: var(--foreground);
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 32px;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.mai-range-inverted { --track: rgba(255, 255, 255, 0.3); --on: #9dcbff; --thumb: #ffffff; }
+.mai-range::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(to right, var(--on) var(--fill), var(--track) var(--fill));
+}
+.mai-range::-moz-range-track { height: 6px; background: var(--track); }
+.mai-range::-moz-range-progress { height: 6px; background: var(--on); }
+.mai-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border-radius: 6px;
+  background: var(--thumb);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mai-range::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--thumb);
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mai-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
+.mai-range:hover::-moz-range-thumb { transform: scale(1.12); }
+.mai-range:active::-webkit-slider-thumb { transform: scale(0.94); }
+.mai-range:active::-moz-range-thumb { transform: scale(0.94); }
+
+.fold {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.fold[data-open="true"] { grid-template-rows: 1fr; }
+.fold > div { min-height: 0; overflow: hidden; }
+
+@keyframes mai-reel-word {
+  from { opacity: 0; transform: translateY(18px) scale(0.94); }
+}
+.reel-word { animation: mai-reel-word 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+/* The improvised post covers the frame, then slides away. */
+@keyframes mai-wipe {
+  0%, 35% { clip-path: inset(0); }
+}
+.wipe { animation: mai-wipe 1.5s cubic-bezier(0.6, 0, 0.2, 1); }
+
+/* How far down the page you are (browsers with scroll-driven animations). */
+.scroll-progress { display: none; }
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: block;
+    position: absolute;
+    inset: auto 0 -2px 0;
+    height: 2px;
+    background: var(--highlight);
+    transform-origin: left;
+    animation: mai-grow-x linear both;
+    animation-timeline: scroll();
+  }
 }
 
-.mask-fade-x {
-  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
-}
 .bg-dots {
   background-image: radial-gradient(color-mix(in srgb, var(--border-strong) 90%, transparent) 1px, transparent 1px);
   background-size: 22px 22px;
@@ -215,9 +258,10 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .animate-float, .animate-blob, .animate-marquee, .animate-spin-slow, .animate-pulse-ring,
-  .animate-gradient, .shimmer, .typing-caret, .animate-pop, .animate-grow-y, .animate-grow-x {
+  .animate-float, .shimmer, .animate-pop, .animate-grow-y, .animate-grow-x {
     animation: none !important;
   }
-  .reveal { opacity: 1; transform: none; transition: none; }
+  .reel-word, .wipe { animation: none !important; }
+  .fold, .press, .mai-range::-webkit-slider-thumb, .mai-range::-moz-range-thumb { transition: none; }
+  .press:active { transform: none; }
 }
