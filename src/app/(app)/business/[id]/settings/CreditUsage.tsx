@@ -114,7 +114,7 @@ export async function CreditUsage({ businessId, error }: { businessId: string; e
         <CardHeader
           icon={Clapperboard}
           title="Modelo de video"
-          description="No tienes que tocar nada: el automático es el que más rinde. Si prefieres otro, se guarda al hacer clic."
+          description="No tienes que tocar nada: el automático equilibra calidad y créditos. Si prefieres otro, se guarda al hacer clic."
         />
         <div className="mt-5">
           <ModelPicker

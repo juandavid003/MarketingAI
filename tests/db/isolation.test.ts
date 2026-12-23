@@ -29,6 +29,8 @@ const businessData = (name: string) => ({
   targetAudience: "test",
   location: "Quito, Ecuador",
   objective: "test",
+  // Paid: what these tests check is who gets in, not billing.
+  paidUntil: new Date(Date.now() + 86_400_000),
 });
 
 beforeAll(async () => {

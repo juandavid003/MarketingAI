@@ -7,6 +7,10 @@ import { Input } from "@/components/ui/Field";
 import { Button } from "@/components/ui/Button";
 import { Notice } from "@/components/ui/Notice";
 
+// One object for every render: a new {} each time never equals `seen` when
+// rendering on the server, and the page fails with "Too many re-renders".
+const INITIAL: AiSettingsState = {};
+
 // One key, one field, one button: paste it, we check it with a free call
 // and save it encrypted. Connected → a status row with "Cambiar" / "Quitar".
 export function KeyConnect({
@@ -30,10 +34,10 @@ export function KeyConnect({
   hint: string;
   note?: string;
 }) {
-  const [state, formAction, pending] = useActionState(saveAction, {} as AiSettingsState);
+  const [state, formAction, pending] = useActionState(saveAction, INITIAL);
   const [editing, setEditing] = useState(false);
   // A successful save closes the editor (the page then shows "Conectado").
-  const [seen, setSeen] = useState<AiSettingsState | null>(null);
+  const [seen, setSeen] = useState<AiSettingsState>(INITIAL);
   if (state !== seen) {
     setSeen(state);
     if (state.success) setEditing(false);
