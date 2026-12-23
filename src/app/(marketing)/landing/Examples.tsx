@@ -139,7 +139,7 @@ export function Examples({ video }: { video: LandingVideo | null }) {
 
       <div {...panelProps("ejemplo", id)} className="mt-10 rounded-3xl">
         <div key={ex.id} className="grid items-center gap-10 lg:grid-cols-[1fr_auto_1fr] lg:gap-10">
-          <div data-quiet className="animate-pop mx-auto w-full max-w-sm min-w-0 lg:mr-0">
+          <div className="animate-pop mx-auto w-full max-w-sm min-w-0 lg:mr-0">
             <Panel title={ex.campaign} hint="Campaña de la semana" bodyClassName="divide-y divide-border p-0">
               {ex.plan.map(([when, format, platform, title]) => (
                 <PlanRow key={title} when={when} item={{ id: title, time: "18:00", format, platform, title, status: "planned" }} />
@@ -149,7 +149,7 @@ export function Examples({ video }: { video: LandingVideo | null }) {
 
           <Phone ex={ex} video={video} />
 
-          <div data-quiet className="animate-pop mx-auto w-full max-w-sm min-w-0 lg:ml-0">
+          <div className="animate-pop mx-auto w-full max-w-sm min-w-0 lg:ml-0">
             <Panel
               title="Texto"
               hint={`Para ${NETWORK_NAME[net]}`}

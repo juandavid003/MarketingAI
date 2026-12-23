@@ -3,7 +3,6 @@ import { ArrowRight } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { FLOW, moduleHref } from "@/components/business/modules";
 import type { NextStep } from "@/lib/nextStep";
-import { FlowLines } from "./FlowLines";
 
 // First thing on the home: what to do now and, under it, the four steps of
 // the flow with the current one marked.
@@ -16,7 +15,7 @@ export function NextStepCard({ businessId, step }: { businessId: string; step: N
   );
   return (
     <section aria-labelledby="siguiente-paso" className="side-dark relative isolate overflow-hidden rounded-2xl bg-noche shadow-md">
-      <FlowLines className="absolute inset-y-0 right-0 -z-10 h-full w-full sm:w-3/4" />
+      <div aria-hidden className="blueprint-corner absolute inset-0 -z-10" />
       <div className="flex flex-wrap items-end justify-between gap-5 p-5 sm:p-7">
         <div className="max-w-xl min-w-0">
           <p className="text-sm font-semibold text-brisa">Tu siguiente paso</p>

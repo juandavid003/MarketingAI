@@ -1,59 +1,68 @@
-// The shapes of the landing's background: fine lines that, as the page goes
-// down, go from loose waves to a ribbon, to steps, to the lanes of each
-// network and end as a rising curve. Pieces of content travel on them. Pure
-// geometry; the canvas is app/(marketing)/landing/Backdrop.tsx, and the app
-// draws the same lines in its next-step card (components/app/FlowLines.tsx).
+// The line that runs down the landing's background, joining one section to
+// the next: it goes down one margin, crosses at the start of a section and
+// ends at the price. Pure geometry; drawn by app/(marketing)/landing/Backdrop.tsx.
 
-export type Shape = "waves" | "ribbon" | "steps" | "lanes" | "growth";
-
-// Height (0 top, 1 bottom) of line `v` (0..1, first to last) at `u` (0..1,
-// left to right). `phase` moves with the scroll.
-export function lineY(shape: Shape, v: number, u: number, phase: number): number {
-  const c = v - 0.5;
-  switch (shape) {
-    case "waves":
-      return 0.54 + c * 0.86 + 0.075 * Math.sin(u * 5.2 + v * 2.4 + phase) + 0.03 * Math.sin(u * 11 - v * 3.2 - phase * 1.5);
-    case "ribbon":
-      // The spread changes sign along the way, so the lines cross and twist.
-      return 0.5 + 0.17 * Math.sin(u * 4.4 + phase * 0.8) + c * 0.62 * Math.cos(u * 4.2 + phase * 0.6);
-    case "steps": {
-      const s = u * 5 + 0.15 * Math.sin(phase);
-      const n = Math.floor(s);
-      return 0.9 - 0.15 * (n + smooth((s - n - 0.62) / 0.38)) + c * 0.26;
-    }
-    case "lanes": {
-      const lane = Math.min(4, Math.floor(v * 5));
-      return (lane + 0.5) / 5 + (v * 5 - lane - 0.5) * 0.075 + 0.008 * Math.sin(u * 6 + phase * 1.6 + lane);
-    }
-    case "growth":
-      return 0.96 - (0.3 + v * 0.62) * Math.pow(u, 1.9) - v * 0.05 + 0.012 * Math.sin(u * 7 + phase);
-  }
-}
-
-// From one shape to the next, left to right instead of all at once.
-export function blend(k: number, u: number): number {
-  return smooth(k * 1.6 - u * 0.6);
-}
-
-export type Rider = { line: number; at: number; speed: number; size: number; outlined: boolean };
-
-// The pieces of content that travel on the lines. Same ones on every visit.
-export function makeRiders(count: number, lines: number): Rider[] {
-  return Array.from({ length: count }, (_, i) => ({
-    line: Math.round((((i * 7) % count) / Math.max(1, count - 1)) * (lines - 1)),
-    at: (i * 0.618034) % 1,
-    speed: (i % 2 ? 1 : 0.6) * 0.00022,
-    size: 9 + ((i * 5) % 9),
-    outlined: i % 3 === 0,
-  }));
-}
-
-// Where a rider is along its line: they go in and out past both edges.
-export const riderAt = (r: Rider, scroll: number) => mod(r.at + scroll * r.speed, 1.1) - 0.05;
-
-export const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
-const smooth = (n: number) => {
-  const t = clamp01(n);
-  return t * t * (3 - 2 * t);
+export type Point = { x: number; y: number };
+export type Rail = {
+  points: Point[]; // corners, in page px
+  total: number;
+  stops: { y: number; at: number }[]; // scroll height → how much of the line is drawn
 };
-const mod = (n: number, m: number) => ((n % m) + m) % m;
+
+const CROSS = 140; // px of scroll, before and after a section starts, that a crossing takes
+
+// `tops`: where each section starts; the last one is the price, where the
+// line goes to the middle and down to `end`.
+export function makeRail(width: number, margin: number, tops: number[], end: number): Rail {
+  const mid = width / 2;
+  const points: Point[] = [{ x: mid, y: tops[0] }];
+  const stops: Rail["stops"] = [{ y: tops[0] - CROSS, at: 0 }];
+  let total = 0;
+  const go = (x: number, y: number) => {
+    const last = points[points.length - 1];
+    total += Math.abs(x - last.x) + Math.abs(y - last.y);
+    points.push({ x, y });
+  };
+  tops.forEach((top, i) => {
+    if (i > 0) {
+      go(points[points.length - 1].x, top);
+      stops.push({ y: Math.max(stops[stops.length - 1].y, top - CROSS), at: total });
+    }
+    go(i === tops.length - 1 ? mid : i % 2 ? width - margin : margin, top);
+    stops.push({ y: Math.max(stops[stops.length - 1].y, top + CROSS), at: total });
+  });
+  go(mid, end);
+  stops.push({ y: Math.max(stops[stops.length - 1].y, end), at: total });
+  return { points, total, stops };
+}
+
+// How much of the line is drawn when the eye is at height `y`.
+export function drawnAt(rail: Rail, y: number): number {
+  const { stops } = rail;
+  if (y <= stops[0].y) return 0;
+  for (let i = 1; i < stops.length; i++) {
+    const a = stops[i - 1];
+    const b = stops[i];
+    if (y < b.y) return a.at + ((y - a.y) / (b.y - a.y)) * (b.at - a.at);
+  }
+  return rail.total;
+}
+
+// SVG path with softened corners.
+export function railPath({ points }: Rail, radius = 18): string {
+  let d = `M${points[0].x} ${points[0].y}`;
+  for (let i = 1; i < points.length - 1; i++) {
+    const [a, b, c] = [points[i - 1], points[i], points[i + 1]];
+    const from = toward(b, a, radius);
+    const to = toward(b, c, radius);
+    d += `L${from.x} ${from.y}Q${b.x} ${b.y} ${to.x} ${to.y}`;
+  }
+  const last = points[points.length - 1];
+  return `${d}L${last.x} ${last.y}`;
+}
+
+function toward(from: Point, to: Point, by: number): Point {
+  const far = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+  const k = Math.min(by, far / 2) / far;
+  return { x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k };
+}
