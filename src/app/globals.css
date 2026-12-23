@@ -9,7 +9,7 @@
   --surface-2: #f7fbff;
   --foreground: #0b1a33;
   --muted: #4a5d7c;
-  --faint: #8293ad;
+  --faint: #586b89;
   --border: #dbe8f7;
   --border-strong: #c2d7ef;
 
@@ -64,7 +64,7 @@
     --surface-2: #142949;
     --foreground: #f1f8ff;
     --muted: #a3b6d1;
-    --faint: #6f86a8;
+    --faint: #8ba1c1;
     --border: #1c3357;
     --border-strong: #27426b;
 
@@ -106,6 +106,35 @@ input[type="radio"] {
   outline: 2px solid color-mix(in srgb, var(--brand) 55%, transparent);
   outline-offset: 2px;
 }
+
+/* Dark frame of the app (sidebar): the dark palette, in both themes. */
+.side-dark {
+  --surface: #0b1a33;
+  --surface-2: #142949;
+  --foreground: #f1f8ff;
+  --muted: #b3c4dc;
+  --faint: #8ea3c2;
+  --border: #1f3557;
+  --border-strong: #2f4b78;
+  --brand: #9dcbff;
+  --brand-hover: #c3e0ff;
+  --brand-soft: #16305a;
+  --brand-foreground: #0b1a33;
+  color: var(--foreground);
+  color-scheme: dark;
+}
+
+/* Every page of the app starts at the same place and has the same width;
+   forms and long texts keep a readable measure inside it. */
+.app-page { width: 100%; max-width: 76rem; margin-inline: auto; padding: 1.75rem 1rem 4rem; }
+.app-page-text > * { max-width: 50rem; }
+@media (min-width: 48rem) { .app-page { padding: 2rem 2rem 5rem; } }
+
+/* A link inside a sentence is told apart by more than its color. */
+:where(p, li) > a.text-brand:not(.inline-flex) { font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 /* Hairline grid behind hero areas. */
 .bg-grid {

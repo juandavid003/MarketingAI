@@ -27,7 +27,7 @@ export function WhenField({ defaultAt }: { defaultAt: string }) {
           defaultValue={defaultAt}
           required={mode === "later"}
           disabled={mode === "now"}
-          className="w-auto"
+          className="!w-auto"
         />
       </label>
     </fieldset>

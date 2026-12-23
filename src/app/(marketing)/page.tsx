@@ -92,6 +92,7 @@ export default async function Home() {
 
       <section id="como-funciona" data-shape="bars" className="scroll-mt-16 pt-20 sm:pt-28">
         <Title>Así trabaja cada mes</Title>
+        <p data-quiet className="mt-3 px-4 text-center text-lg text-muted">Este es el sistema por dentro, con un negocio de ejemplo.</p>
         <ScrollStory />
       </section>
 
@@ -125,14 +126,6 @@ export default async function Home() {
             </details>
           ))}
         </div>
-      </section>
-
-      <section className="brand-gradient px-4 py-20 text-center text-white sm:px-6 sm:py-28">
-        <h2 className="mx-auto max-w-4xl text-3xl font-extrabold tracking-tight text-balance sm:text-5xl">Tú atiende tu negocio. Del contenido nos encargamos.</h2>
-        <Link href={href} className="press group mt-8 inline-flex items-center gap-2 rounded-xl bg-white px-7 py-4 font-bold text-crepusculo hover:bg-niebla">
-          {cta}
-          <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
-        </Link>
       </section>
     </main>
   );

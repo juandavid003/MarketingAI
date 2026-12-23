@@ -22,7 +22,7 @@ export default async function TeamPage({
 }) {
   const { id } = await params;
   const { error } = await searchParams;
-  const { business, user } = await requireBusinessAccess(id, "manage_members");
+  const { user } = await requireBusinessAccess(id, "manage_members");
 
   const [members, events] = await Promise.all([
     prisma.businessMember.findMany({
@@ -42,9 +42,8 @@ export default async function TeamPage({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="app-page app-page-text">
       <PageHeader
-        eyebrow={business.name}
         title="Equipo"
         description="Invita a tu encargado de redes. Puede crear ideas, guiones y videos, publicar y registrar resultados; el plan, las conexiones y el equipo solo los manejas tú."
       />

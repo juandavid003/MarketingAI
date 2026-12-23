@@ -29,7 +29,7 @@ export function GoalPicker({
             key={s}
             type="button"
             onClick={() => setGoal(s)}
-            className={`rounded-full border px-3 py-1 text-sm font-medium shadow-xs transition-colors ${
+            className={`rounded-lg border px-3 py-1.5 text-sm font-semibold transition-colors ${
               goal === s ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-muted hover:border-brand/50 hover:text-foreground"
             }`}
           >
@@ -46,8 +46,7 @@ export function GoalPicker({
         placeholder="Ej. Conseguir 30 pedidos de hamburguesas esta semana"
       />
       <p className="text-xs text-muted">
-        Si puedes, pon una cifra (pedidos, reservas, visitas): así medimos si la campaña la alcanza. Es una meta, no una
-        promesa de resultados.
+        Con una cifra (pedidos, reservas, visitas) podemos medir si se alcanza. Es una meta, no una promesa.
       </p>
       <div className="flex flex-wrap items-center gap-3">
         <Submit />

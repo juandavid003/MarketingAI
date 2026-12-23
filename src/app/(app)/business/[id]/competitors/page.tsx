@@ -74,7 +74,7 @@ export default async function CompetitorsPage({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main className="app-page app-page-text">
       <PageHeader
         backHref={`/business/${id}/ideas`}
         backLabel="Volver a Ideas"
@@ -272,15 +272,15 @@ export default async function CompetitorsPage({
                       <Input name="notes" placeholder="Qué te llamó la atención (hook, formato, tema...)" />
                       <Input name="permalink" placeholder="Enlace a la publicación (opcional)" />
                       <div className="flex flex-wrap gap-2">
-                        <Select name="mediaType" className="w-auto" defaultValue="">
+                        <Select name="mediaType" className="!w-auto" defaultValue="">
                           <option value="">Formato</option>
                           <option value="REELS">Reel / video corto</option>
                           <option value="VIDEO">Video</option>
                           <option value="IMAGE">Imagen</option>
                           <option value="CAROUSEL_ALBUM">Carrusel</option>
                         </Select>
-                        <Input name="likeCount" inputMode="numeric" placeholder="Me gusta" className="w-28" />
-                        <Input name="commentsCount" inputMode="numeric" placeholder="Comentarios" className="w-28" />
+                        <Input name="likeCount" inputMode="numeric" placeholder="Me gusta" className="!w-28" />
+                        <Input name="commentsCount" inputMode="numeric" placeholder="Comentarios" className="!w-28" />
                         <Button type="submit" size="sm">
                           Guardar
                         </Button>
@@ -465,7 +465,7 @@ function CompetitorAds({
             <div className="flex flex-wrap items-center gap-2">
               <label className="flex items-center gap-2 text-muted">
                 En circulación desde
-                <Input type="date" name="since" className="w-auto" />
+                <Input type="date" name="since" className="!w-auto" />
               </label>
               <Button type="submit" size="sm">
                 Guardar anuncio

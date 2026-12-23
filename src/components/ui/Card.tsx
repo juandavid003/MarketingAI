@@ -1,9 +1,12 @@
 import { cn } from "./cn";
 
+// A padding in className replaces the default one.
+export const ownPadding = (className?: string) => /(^|\s)p-\d/.test(className ?? "");
+
 export function Card({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("rounded-xl border border-border bg-surface p-5 shadow-xs", className)}
+      className={cn("rounded-xl border border-border bg-surface shadow-xs", !ownPadding(className) && "p-5", className)}
       {...props}
     />
   );

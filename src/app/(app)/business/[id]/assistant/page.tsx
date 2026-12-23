@@ -28,9 +28,8 @@ export default async function AssistantPage({ params }: { params: Promise<{ id: 
   const facts = buildFacts(data);
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="app-page app-page-text">
       <PageHeader
-        eyebrow={business.name}
         title="Asistente de crecimiento"
         description="Pregunta qué está funcionando y qué hacer esta semana. Responde solo con los datos de tu negocio y cada cifra lleva su fuente: haz clic para ver de dónde sale."
         actions={

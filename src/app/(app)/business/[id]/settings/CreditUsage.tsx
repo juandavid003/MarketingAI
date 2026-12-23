@@ -67,8 +67,8 @@ export async function CreditUsage({ businessId, error }: { businessId: string; e
   ];
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 md:px-8">
-      <PageHeader eyebrow={business.name} title="Consumo de IA" description="En qué se usaron tus créditos este mes. Lo que falla no se cobra." />
+    <main className="app-page">
+      <PageHeader title="Consumo de IA" description="En qué se usaron tus créditos este mes. Lo que falla no se cobra." />
       {error && (
         <Notice tone="warning" className="mb-6">
           {error}

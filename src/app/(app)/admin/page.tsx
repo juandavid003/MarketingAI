@@ -133,7 +133,7 @@ export default async function AdminPage() {
     .reduce((sum, p) => sum + p.amountCents, 0);
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <main className="app-page app-page-text">
       <PageHeader
         title="Clientes y pagos"
         description={`Cada negocio paga ${formatUsd(settings.priceCents)} al mes con ${formatUsd(Math.round(settings.creditsUsd * 100))} de IA incluida. PayPhone activa el negocio solo; las transferencias las apruebas tú aquí.`}
@@ -498,7 +498,7 @@ function BusinessRow({
       <div className="flex flex-wrap items-center gap-2">
         {status.kind !== "demo" && (
           <form action={registerManualPayment.bind(null, business.id)} className="flex items-center gap-1.5">
-            <Select name="months" defaultValue="1" className="h-8 w-auto py-0 text-xs" aria-label="Meses">
+            <Select name="months" defaultValue="1" className="h-8 !w-auto py-0 text-xs" aria-label="Meses">
               {[1, 2, 3, 6, 12].map((m) => (
                 <option key={m} value={m}>
                   {m} {m === 1 ? "mes" : "meses"}
@@ -511,7 +511,7 @@ function BusinessRow({
           </form>
         )}
         <form action={giftCredits.bind(null, business.id)} className="flex items-center gap-1.5">
-          <Input name="credits" type="number" min="1" step="1" required placeholder="Créditos" aria-label="Créditos de regalo" className="h-8 w-24 text-xs" />
+          <Input name="credits" type="number" min="1" step="1" required placeholder="Créditos" aria-label="Créditos de regalo" className="h-8 !w-24 text-xs" />
           <Button type="submit" size="sm" variant="ghost">
             Regalar
           </Button>

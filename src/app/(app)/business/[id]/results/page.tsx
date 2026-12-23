@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BarChart3, Briefcase, Smartphone, CalendarCheck } from "lucide-react";
+import { Banknote, BarChart3, CalendarCheck, Eye, Heart, MessageCircle, MousePointerClick, ShoppingBag, Smartphone } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { getPageActivity } from "@/lib/pageActivity";
@@ -9,6 +9,8 @@ import { daysAgo } from "@/lib/contentPlan";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { clicksPerDay } from "@/lib/clicks";
+import { DayBars, FunnelBars, Panel, Stat, pillClass } from "@/components/app/views";
 import { Section, PageActivitySection } from "@/components/business/sections";
 
 const PERIODS = [7, 30, 90] as const;
@@ -22,11 +24,11 @@ export default async function ResultsPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { business } = await requireBusinessAccess(id);
+  await requireBusinessAccess(id);
   const days = PERIODS.find((p) => String(p) === sp.days) ?? 30;
   const since = daysAgo(days);
 
-  const [leads, links, clickGroups, campaigns, pieces, variantResults, planItems, connection] = await Promise.all([
+  const [leads, links, clickGroups, campaigns, pieces, variantResults, planItems, connection, perDay] = await Promise.all([
     prisma.lead.findMany({
       where: { businessId: id, occurredAt: { gte: since } },
       select: { status: true, value: true, attribution: true, source: true, trackedLinkId: true, campaignId: true, contentPieceId: true },
@@ -51,6 +53,7 @@ export default async function ResultsPage({
       select: { status: true, format: true },
     }),
     prisma.socialConnection.findUnique({ where: { businessId: id }, include: { pages: true } }),
+    clicksPerDay(id, days),
   ]);
 
   const clicksBy = new Map(clickGroups.map((g) => [g.linkId, g._count._all]));
@@ -80,18 +83,17 @@ export default async function ResultsPage({
   const fmtMoney = (n: number) => n.toLocaleString("es", { maximumFractionDigits: 2 });
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
+    <main className="app-page">
       <PageHeader
-        eyebrow={business.name}
         title="Resultados"
-        description="Arriba, lo que le importa al negocio: visitas a tus enlaces, leads y ventas. Abajo, por separado, lo que reportan las redes. Un like no es un cliente."
+        description="Qué trajo clics, consultas y ventas. Un like no es un cliente."
         actions={
-          <div className="flex gap-1 text-xs">
+          <div className="flex gap-1.5">
             {PERIODS.map((p) => (
               <a
                 key={p}
                 href={`?days=${p}`}
-                className={`rounded-full px-2.5 py-1 font-medium ${p === days ? "bg-foreground text-background" : "bg-black/5 dark:bg-white/10"}`}
+                className={pillClass(p === days)}
               >
                 {p} días
               </a>
@@ -100,17 +102,28 @@ export default async function ResultsPage({
         }
       />
 
-      <Section icon={Briefcase} title="Resultados de negocio">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="Clics en tus enlaces" value={totals.clicks} />
-          <Stat label="Leads" value={totals.leads} />
-          <Stat label="Clientes (ganados)" value={totals.won} hint={totals.winRate != null ? `${totals.winRate}% de los leads` : undefined} />
-          <Stat label="Ventas registradas" value={fmtMoney(totals.value)} />
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+          <Stat icon={MousePointerClick} label="Clics" value={totals.clicks} hint="en tus enlaces" />
+          <Stat icon={MessageCircle} label="Consultas" value={totals.leads} hint="leads registrados" />
+          <Stat icon={ShoppingBag} label="Clientes ganados" value={totals.won} hint={totals.winRate != null ? `${totals.winRate}% de las consultas` : undefined} />
+          <Stat icon={Banknote} label="Ventas registradas" value={fmtMoney(totals.value)} hint="valor anotado en leads" />
         </div>
+
+        {(totals.leads > 0 || totals.clicks > 0) && (
+          <div className="grid items-stretch gap-4 lg:grid-cols-2">
+            <Panel title="Del clic a la venta">
+              <FunnelBars clicks={totals.clicks} leads={totals.leads} won={totals.won} />
+            </Panel>
+            <Panel title="Clics por día">
+              <DayBars days={perDay} unit="clics" />
+            </Panel>
+          </div>
+        )}
 
         {totals.leads > 0 && (
           <Card className="p-4 text-sm">
-            <p className="font-medium">¿Qué tan seguros estamos del origen?</p>
+            <p className="font-bold tracking-tight">¿Qué tan seguros estamos del origen?</p>
             <div className="mt-2 flex h-3 overflow-hidden rounded-full bg-black/5 dark:bg-white/10">
               {(["high", "medium", "low"] as Attribution[]).map((a) =>
                 totals.byAttribution[a] > 0 ? (
@@ -153,7 +166,7 @@ export default async function ResultsPage({
             <BreakdownTable title="Por contenido" rows={byPiece} name={(k) => (k ? pieceName.get(k) ?? "Guion eliminado" : "Sin contenido identificado")} money={fmtMoney} />
             {bySource.size > 0 && (
               <Card className="p-4 text-sm">
-                <p className="font-medium">Leads por canal</p>
+                <p className="font-bold tracking-tight">Consultas por canal</p>
                 <ul className="mt-2 divide-y divide-border">
                   {[...bySource.entries()]
                     .sort((a, b) => b[1].leads - a[1].leads)
@@ -170,7 +183,7 @@ export default async function ResultsPage({
             )}
             {linksWithClicks.some((l) => l.clicks > 0) && (
               <Card className="p-4 text-sm">
-                <p className="font-medium">Clics por enlace</p>
+                <p className="font-bold tracking-tight">Clics por enlace</p>
                 <ul className="mt-2 divide-y divide-border">
                   {linksWithClicks
                     .filter((l) => l.clicks > 0)
@@ -191,7 +204,7 @@ export default async function ResultsPage({
             )}
           </>
         )}
-      </Section>
+      </div>
 
       <Section icon={CalendarCheck} title="Ejecución del plan" className="mt-12">
         <p className="text-sm text-muted">
@@ -214,9 +227,9 @@ export default async function ResultsPage({
           Lo que reportan las plataformas: sirve para saber qué contenido se ve y engancha, no cuánto vende.
         </p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Stat label="Vistas registradas de creativos" value={platformViews} />
-          <Stat label="Interacciones registradas" value={platformInteractions} />
-          <Stat label="Resultados cargados" value={variantResults.length} />
+          <Stat icon={Eye} label="Vistas de creativos" value={platformViews} />
+          <Stat icon={Heart} label="Interacciones" value={platformInteractions} />
+          <Stat icon={BarChart3} label="Resultados cargados" value={variantResults.length} />
         </div>
         {variantResults.length > 0 && (
           <p className="text-xs text-faint">
@@ -246,16 +259,6 @@ export default async function ResultsPage({
   );
 }
 
-function Stat({ label, value, hint }: { label: string; value: number | string; hint?: string }) {
-  return (
-    <Card className="p-4">
-      <p className="text-xs text-muted">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
-      {hint && <p className="text-xs text-faint">{hint}</p>}
-    </Card>
-  );
-}
-
 function BreakdownTable({
   title,
   rows,
@@ -271,13 +274,13 @@ function BreakdownTable({
   if (sorted.length === 0) return null;
   return (
     <Card className="overflow-x-auto p-4 text-sm">
-      <p className="font-medium">{title}</p>
+      <p className="font-bold tracking-tight">{title}</p>
       <table className="mt-2 w-full">
         <thead>
           <tr className="text-left text-xs text-muted">
             <th className="py-1 pr-2 font-medium"></th>
             <th className="px-2 py-1 text-right font-medium">Clics</th>
-            <th className="px-2 py-1 text-right font-medium">Leads</th>
+            <th className="px-2 py-1 text-right font-medium">Consultas</th>
             <th className="px-2 py-1 text-right font-medium">Clientes</th>
             <th className="py-1 pl-2 text-right font-medium">Ventas</th>
           </tr>

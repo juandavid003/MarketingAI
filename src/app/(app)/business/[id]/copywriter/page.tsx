@@ -4,10 +4,9 @@ import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { aiAvailable } from "@/lib/credits";
 import { purposeLabel } from "@/lib/contentAi";
-import { Badge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Fold, ScriptRow } from "@/components/app/views";
 import { Notice, PieceBriefForm } from "@/components/business/sections";
 
 const SOURCE_LABEL: Record<string, string> = {
@@ -26,7 +25,7 @@ export default async function CopywriterPage({
 }) {
   const { id } = await params;
   const { error } = await searchParams;
-  const { business } = await requireBusinessAccess(id);
+  await requireBusinessAccess(id);
 
   const pieces = await prisma.contentPiece.findMany({
     where: { businessId: id },
@@ -38,33 +37,31 @@ export default async function CopywriterPage({
   });
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="app-page">
       <PageHeader
-        eyebrow={business.name}
         title="Guiones"
-        description="Guiones listos para grabar con el celular: hook, escenas (qué mostrar, qué decir y cómo grabarlo), descripción, hashtags y llamadas a la acción."
+        description="Qué decir, qué mostrar y cómo grabarlo, escena por escena."
       />
       {error && <Notice tone="danger">{error}</Notice>}
 
-      <Card className="mt-4 p-5">
-        <p className="font-medium">Nuevo guion</p>
-        <p className="mt-1 text-sm text-muted">
-          También puedes crearlo desde una campaña o desde una idea de la competencia en el{" "}
-          <Link href={`/business/${id}/ideas`} className="text-brand hover:underline">
-            Ideas
+      <Fold icon={PenLine} title="Nuevo guion" hint="Cuenta la idea y Claude lo escribe completo." open={pieces.length === 0}>
+        <PieceBriefForm businessId={id} aiConfigured={await aiAvailable(id)} />
+        <p className="mt-3 text-sm text-muted">
+          También puedes crearlo desde una campaña o desde una{" "}
+          <Link href={`/business/${id}/ideas`} className="font-semibold text-brand hover:underline">
+            oportunidad
           </Link>
           .
         </p>
-        <PieceBriefForm businessId={id} aiConfigured={await aiAvailable(id)} />
-      </Card>
+      </Fold>
 
-      <h2 className="mt-10 text-lg font-semibold">Guiones</h2>
+      <h2 className="mt-8 text-xl font-extrabold tracking-tight">Tus guiones</h2>
       {pieces.length === 0 ? (
         <div className="mt-3">
           <EmptyState icon={PenLine} title="Todavía no tienes guiones" />
         </div>
       ) : (
-        <ul className="mt-3 divide-y divide-border">
+        <ul className="mt-3 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
           {pieces.map((piece) => {
             const content = safeScenes(piece.content);
             const ready = piece.takes.filter((t) => t.status === "ready").length;
@@ -76,20 +73,13 @@ export default async function CopywriterPage({
                   : { label: "Por grabar", tone: "neutral" as const };
             return (
               <li key={piece.id}>
-                <Link
+                <ScriptRow
+                  hook={piece.hook}
+                  meta={`${purposeLabel(piece.purpose)} · ${piece.format} · ${SOURCE_LABEL[piece.sourceType] ?? piece.sourceType}`}
+                  status={status.label}
+                  tone={status.tone}
                   href={`/business/${id}/pieces/${piece.id}`}
-                  className="flex items-center justify-between gap-3 py-3 hover:text-brand"
-                >
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">“{piece.hook}”</span>
-                    <span className="text-xs text-muted">
-                      {purposeLabel(piece.purpose)} · {piece.format} · {SOURCE_LABEL[piece.sourceType] ?? piece.sourceType}
-                    </span>
-                  </span>
-                  <Badge tone={status.tone} className="shrink-0">
-                    {status.label}
-                  </Badge>
-                </Link>
+                />
               </li>
             );
           })}

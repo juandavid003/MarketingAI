@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 // /pieces/[pieceId]/creatives.
 export default async function DistributionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { business } = await requireBusinessAccess(id);
+  await requireBusinessAccess(id);
 
   const pieces = await prisma.contentPiece.findMany({
     where: { businessId: id },
@@ -31,9 +31,8 @@ export default async function DistributionPage({ params }: { params: Promise<{ i
   const notRecorded = pieces.filter((p) => !p.strategy && p._count.videoAssets === 0).length;
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="app-page">
       <PageHeader
-        eyebrow={business.name}
         title="Creativos"
         description="Saca varios creativos de cada video cambiando solo el hook y la llamada a la acción, y publícalos con un plan para descubrir cuál funciona mejor."
       />
@@ -48,7 +47,7 @@ export default async function DistributionPage({ params }: { params: Promise<{ i
         .
       </Card>
 
-      <h2 className="mt-8 text-lg font-semibold">Con plan de distribución</h2>
+      <h2 className="mt-8 text-xl font-extrabold tracking-tight">Con plan de distribución</h2>
       {withPlan.length === 0 ? (
         <p className="mt-2 text-sm text-muted">Ningún guion tiene plan todavía.</p>
       ) : (
@@ -76,7 +75,7 @@ export default async function DistributionPage({ params }: { params: Promise<{ i
         </ul>
       )}
 
-      <h2 className="mt-10 text-lg font-semibold">Videos listos para multiplicar</h2>
+      <h2 className="mt-10 text-xl font-extrabold tracking-tight">Videos listos para multiplicar</h2>
       {pieces.length === 0 ? (
         <div className="mt-3">
           <EmptyState

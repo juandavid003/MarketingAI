@@ -80,7 +80,7 @@ export default async function CreativesPage({
   );
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-12">
+    <main className="app-page">
       {(rendering || hookTakesBusy) && <AutoRefresh />}
       <PageHeader
         backHref={piecePath}
@@ -354,7 +354,7 @@ function StrategyView({
         >
           <label className="space-y-1">
             <span className="block font-medium">Enviar al Calendario desde el</span>
-            <Input name="start" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="w-auto" />
+            <Input name="start" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} className="!w-auto" />
           </label>
           <Button type="submit" size="sm" variant="secondary">
             <CalendarDays className="size-4" /> Agregar al calendario

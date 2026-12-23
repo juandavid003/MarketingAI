@@ -105,9 +105,8 @@ export default async function ConnectionsPage({
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10">
+    <main className="app-page app-page-text">
       <PageHeader
-        eyebrow={business.name}
         title="Conexiones"
         description={`Cuentas conectadas a ${business.name}. Cada negocio tiene sus propias conexiones.`}
       />

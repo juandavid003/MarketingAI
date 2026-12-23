@@ -1,9 +1,9 @@
-import { UserRoundCheck } from "lucide-react";
+import { UserPlus, UserRoundCheck } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
-import { LEAD_SOURCES, LEAD_STATUSES, ATTRIBUTION_LABEL, leadSourceLabel, leadStatus, type Attribution } from "@/lib/leads";
+import { LEAD_SOURCES, LEAD_STATUSES, ATTRIBUTION_LABEL, leadSourceLabel, type Attribution } from "@/lib/leads";
 import { isoDay } from "@/lib/contentPlan";
-import { Card } from "@/components/ui/Card";
+import { Fold, pillClass } from "@/components/app/views";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/Field";
@@ -27,7 +27,7 @@ export default async function LeadsPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const { business } = await requireBusinessAccess(id);
+  await requireBusinessAccess(id);
   const statusFilter = LEAD_STATUSES.some((s) => s.value === sp.status) ? sp.status : undefined;
 
   const [leads, counts, links, codes, campaigns, pieces] = await Promise.all([
@@ -52,17 +52,15 @@ export default async function LeadsPage({
   const total = counts.reduce((s, c) => s + c._count._all, 0);
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
+    <main className="app-page">
       <PageHeader
-        eyebrow={business.name}
         title="Leads"
-        description="Cada persona interesada que te escribe, llama o visita. Anota de dónde vino y en qué quedó: así ves qué contenido trae clientes de verdad."
+        description="Las personas interesadas, de dónde vinieron y en qué quedaron."
       />
       {sp.saved === "1" && <Notice tone="success">Lead guardado.</Notice>}
 
-      <details className="mt-4 rounded-lg border border-border bg-surface p-4" open={total === 0}>
-        <summary className="cursor-pointer font-medium">Registrar lead</summary>
-        <form action={createLead.bind(null, id)} className="mt-3 grid gap-3 text-sm sm:grid-cols-2">
+      <Fold icon={UserPlus} title="Registrar lead" hint="Alguien te escribió, llamó o visitó." open={total === 0} className="mt-2">
+        <form action={createLead.bind(null, id)} className="grid gap-3 text-sm sm:grid-cols-2">
           <Input name="name" placeholder="Nombre (opcional)" />
           <Input name="contact" placeholder="Teléfono o usuario (opcional)" />
           <label className="block space-y-1">
@@ -142,12 +140,12 @@ export default async function LeadsPage({
             <Button type="submit">Guardar lead</Button>
           </div>
         </form>
-      </details>
+      </Fold>
 
-      <div className="mt-8 flex flex-wrap gap-1.5 text-xs">
+      <div className="mt-6 flex flex-wrap gap-1.5">
         <a
           href="?"
-          className={`rounded-full px-2.5 py-1 font-medium ${!statusFilter ? "bg-foreground text-background" : "bg-black/5 dark:bg-white/10"}`}
+          className={pillClass(!statusFilter)}
         >
           Todos ({total})
         </a>
@@ -155,7 +153,7 @@ export default async function LeadsPage({
           <a
             key={s.value}
             href={`?status=${s.value}`}
-            className={`rounded-full px-2.5 py-1 font-medium ${statusFilter === s.value ? "bg-foreground text-background" : "bg-black/5 dark:bg-white/10"}`}
+            className={pillClass(statusFilter === s.value)}
           >
             {s.label} ({countBy.get(s.value) ?? 0})
           </a>
@@ -167,17 +165,22 @@ export default async function LeadsPage({
           <EmptyState icon={UserRoundCheck} title="No hay leads aquí todavía" />
         </div>
       ) : (
-        <div className="mt-4 space-y-2">
+        <div className="mt-4 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
           {leads.map((lead) => {
-            const st = leadStatus(lead.status);
             const attr = (lead.attribution as Attribution) in ATTRIBUTION_LABEL ? (lead.attribution as Attribution) : "low";
             return (
-              <Card key={lead.id} className="p-4 text-sm">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-medium">
+              <div key={lead.id} className="grid gap-x-6 gap-y-3 px-5 py-4 text-sm xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+                <div className="flex items-start gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft font-bold text-brand">
+                    {(lead.name || "?").slice(0, 1).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold">
                       {lead.name || "Sin nombre"}
-                      {lead.contact && <span className="font-normal text-muted"> · {lead.contact}</span>}
+                      {lead.contact && <span className="font-normal text-muted"> · {lead.contact}</span>}{" "}
+                      <Badge tone={ATTRIBUTION_TONE[attr]} title={ATTRIBUTION_LABEL[attr].help} className="ml-1 align-middle">
+                        Atribución {ATTRIBUTION_LABEL[attr].label.toLowerCase()}
+                      </Badge>
                     </p>
                     <p className="text-xs text-muted">
                       {lead.occurredAt.toLocaleDateString("es", { timeZone: "UTC" })} · {leadSourceLabel(lead.source)}
@@ -186,18 +189,12 @@ export default async function LeadsPage({
                       {lead.campaign && ` · ${lead.campaign.title}`}
                       {lead.contentPiece && ` · “${lead.contentPiece.hook.slice(0, 40)}”`}
                     </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge tone={ATTRIBUTION_TONE[attr]} title={ATTRIBUTION_LABEL[attr].help}>
-                      Atribución {ATTRIBUTION_LABEL[attr].label.toLowerCase()}
-                    </Badge>
-                    <Badge tone={st.tone}>{st.label}</Badge>
+                    {lead.notes && <p className="mt-1 text-muted">{lead.notes}</p>}
                   </div>
                 </div>
-                {lead.notes && <p className="mt-2 text-muted">{lead.notes}</p>}
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 pl-12 xl:pl-0">
                   <form action={updateLeadStatus.bind(null, id, lead.id)} className="flex flex-wrap items-center gap-2">
-                    <Select name="status" defaultValue={lead.status} className="w-auto py-1">
+                    <Select name="status" aria-label={`Estado de ${lead.name || "este lead"}`} defaultValue={lead.status} className="!w-auto py-1">
                       {LEAD_STATUSES.map((s) => (
                         <option key={s.value} value={s.value}>
                           {s.label}
@@ -206,22 +203,23 @@ export default async function LeadsPage({
                     </Select>
                     <Input
                       name="value"
+                      aria-label="Valor de la venta"
                       inputMode="decimal"
                       placeholder="Valor"
                       defaultValue={lead.value != null ? String(lead.value) : ""}
-                      className="w-28 py-1"
+                      className="!w-28 py-1"
                     />
                     <Button type="submit" size="sm" variant="secondary">
                       Actualizar
                     </Button>
                   </form>
-                  <form action={deleteLead.bind(null, id, lead.id)} className="ml-auto">
+                  <form action={deleteLead.bind(null, id, lead.id)}>
                     <button type="submit" className="text-xs text-faint hover:text-red-600">
                       Eliminar
                     </button>
                   </form>
                 </div>
-              </Card>
+              </div>
             );
           })}
         </div>

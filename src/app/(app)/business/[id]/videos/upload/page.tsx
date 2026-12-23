@@ -26,7 +26,7 @@ export default async function UploadVideoPage({
   const missingConfig = !(await aiAvailable(id));
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
+    <main className="app-page app-page-text">
       <PageHeader
         backHref={`/business/${business.id}/videos`}
         backLabel="Volver a Videos"

@@ -23,6 +23,7 @@ import {
   type PublishedPostPerformance,
 } from "@/lib/campaignPerformance";
 import type { AdCampaign } from "@/generated/prisma/client";
+import { CampaignCard } from "@/components/app/views";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
@@ -117,11 +118,11 @@ export default async function CampaignPage({
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
+    <main className="app-page">
       <PageHeader
         backHref={`/business/${id}/campaigns`}
         backLabel="Volver a Campañas"
-        eyebrow={`Campaña · creada con Claude (${campaign.model})`}
+        eyebrow="Campaña"
         title={campaign.title}
         description={`Basada en: ${campaign.sourceInsight}`}
       />
@@ -153,29 +154,22 @@ export default async function CampaignPage({
         </Card>
       )}
 
-      <Card className="mt-6 p-4">
-        <p className="text-xs font-medium uppercase tracking-wide text-faint">Dónde está esta campaña</p>
-        <p className="mt-1 font-medium">
-          {step.stage}. {step.label}
-        </p>
-        <p className="mt-1 text-sm text-muted">
-          {funnel.pieces} piezas · {funnel.published} publicadas · {funnel.clicks} clics · {funnel.leads} consultas ·{" "}
-          {funnel.won} ventas
-        </p>
-        <Link href={`/business/${id}/${step.href}`} className="mt-2 inline-block text-sm text-brand hover:underline">
-          {step.next} →
-        </Link>
+      <Card className="mt-2 p-0">
+        <CampaignCard
+          title={`Etapa ${step.stage} de 4`}
+          goal={content.meta}
+          stage={step.stage}
+          label={step.label}
+          next={step.next}
+          f={funnel}
+          nextHref={`/business/${id}/${step.href}`}
+        />
       </Card>
 
-      <div className="mt-8 space-y-6">
-        {content.meta && <Section label="Meta de la campaña" value={content.meta} />}
-        <Section label="Objetivo" value={content.objetivo} />
-        <Section label="Audiencia" value={content.audiencia} />
-        <Section label="Concepto" value={content.concepto} />
-
+      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div>
-          <p className="text-sm font-medium text-muted">Contenido</p>
-          <div className="mt-2 space-y-3">
+          <h2 className="text-xl font-extrabold tracking-tight">Contenido</h2>
+          <div className="mt-3 space-y-3">
             {content.contenido.map((item, i) => {
               const storyboard = storyboardByIndex.get(i);
               const piece = pieceByIndex.get(i);
@@ -186,7 +180,7 @@ export default async function CampaignPage({
               return (
                 <Card key={i} className="p-4">
                   <p className="text-xs font-medium text-muted">{item.formato}</p>
-                  <p className="mt-1 text-sm">&ldquo;{item.hook}&rdquo;</p>
+                  <p className="mt-1 font-semibold">&ldquo;{item.hook}&rdquo;</p>
 
                   {image && (
                     <div className="mt-2">
@@ -294,6 +288,11 @@ export default async function CampaignPage({
           </div>
         </div>
 
+        <Card className="space-y-5">
+        <Section label="Objetivo" value={content.objetivo} />
+        <Section label="Audiencia" value={content.audiencia} />
+        <Section label="Concepto" value={content.concepto} />
+
         <Section label="Oferta" value={content.oferta} />
         <Section label="Llamado a la acción" value={content.cta} />
 
@@ -310,8 +309,8 @@ export default async function CampaignPage({
           </div>
         )}
 
-        <Card className="p-4">
-          <p className="text-sm font-medium">Captación: a dónde llega la gente</p>
+        <div className="border-t border-border pt-5">
+          <p className="font-bold tracking-tight">Captación: a dónde llega la gente</p>
           {content.captacion ? (
             <>
               <p className="mt-1 text-sm text-muted">
@@ -349,9 +348,10 @@ export default async function CampaignPage({
               Crear enlace de captación →
             </Link>
           )}
-        </Card>
+        </div>
 
         {content.medicion && <Section label="Cómo sabremos si funcionó" value={content.medicion} />}
+        </Card>
       </div>
     </main>
   );
@@ -480,8 +480,8 @@ const CHANNEL_LABEL: Record<string, string> = {
 function Section({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <p className="text-sm font-medium text-muted">{label}</p>
-      <p className="mt-1">{value}</p>
+      <p className="text-sm font-semibold text-muted">{label}</p>
+      <p className="mt-0.5">{value}</p>
     </div>
   );
 }

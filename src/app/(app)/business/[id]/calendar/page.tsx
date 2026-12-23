@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Sparkles, Plus } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { aiAvailable } from "@/lib/credits";
 import {
   FORMATS,
   PLAN_PLATFORMS,
-  formatInfo,
-  platformLabel,
   statusLabel,
   monthGrid,
   parseMonth,
@@ -20,11 +18,12 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Input, Select, Textarea } from "@/components/ui/Field";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Fold, MonthGrid, Panel, PlanRow, pillClass } from "@/components/app/views";
 import { Notice, AiRequired } from "@/components/business/sections";
 import { addPlanItem, generatePlan } from "../calendar-actions";
 import { PlanItemForm } from "./PlanItemForm";
 
-const WEEKDAYS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const dayLabel = (d: Date) => d.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
 
 // Manager de contenido: one calendar for every format and platform of this
 // business — manual items, the AI planner, and distribution plans.
@@ -88,11 +87,10 @@ export default async function CalendarPage({
   const defaultPlatforms = business.mainPlatforms.length > 0 ? business.mainPlatforms : ["instagram", "facebook"];
 
   return (
-    <main className="mx-auto max-w-6xl px-6 py-10">
+    <main className="app-page">
       <PageHeader
-        eyebrow={business.name}
         title="Calendario"
-        description="Todas tus publicaciones en un solo calendario: reels, carruseles, historias y posts de todas tus campañas y redes."
+        description="Todo lo que publicas, de todas tus redes, en un solo lugar."
       />
 
       <div className="space-y-2">
@@ -100,13 +98,10 @@ export default async function CalendarPage({
         {sp.planned === "1" && <Notice tone="success">Agregamos el plan al calendario. Revisa y ajusta lo que quieras.</Notice>}
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        <details className="group rounded-lg border border-border bg-surface p-4" open={items.length === 0}>
-          <summary className="flex cursor-pointer items-center gap-2 font-medium">
-            <Sparkles className="size-4 text-brand" /> Planificar con IA
-          </summary>
+      <div className="grid items-start gap-4 lg:grid-cols-2">
+        <Fold icon={CalendarPlus} title="Planificar con IA" hint="Llena de una a cuatro semanas." open={items.length === 0 && aiConfigured}>
           {aiConfigured ? (
-            <form action={generatePlan.bind(null, id)} className="mt-3 space-y-3 text-sm">
+            <form action={generatePlan.bind(null, id)} className="space-y-3 text-sm">
               <p className="text-muted">
                 Combina formatos y usa tus campañas y guiones. Se agrega al calendario sin borrar lo que ya tienes.
               </p>
@@ -143,14 +138,11 @@ export default async function CalendarPage({
               <Button type="submit">Generar plan</Button>
             </form>
           ) : (
-            <AiRequired businessId={id} what="planificar automáticamente" className="mt-3" />
+            <AiRequired businessId={id} what="planificar automáticamente" />
           )}
-        </details>
+        </Fold>
 
-        <details className="rounded-lg border border-border bg-surface p-4">
-          <summary className="flex cursor-pointer items-center gap-2 font-medium">
-            <Plus className="size-4 text-brand" /> Agregar publicación
-          </summary>
+        <Fold icon={Plus} title="Agregar publicación" hint="Una pieza, el día que quieras.">
           <div className="mt-3">
             <PlanItemForm
               action={addPlanItem.bind(null, id)}
@@ -159,27 +151,27 @@ export default async function CalendarPage({
               submitLabel="Agregar al calendario"
             />
           </div>
-        </details>
+        </Fold>
       </div>
 
       {/* Month navigation + format filter */}
       <div className="mt-8 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <Link href={qs({ month: monthKey(year, month0 - 1), format: formatFilter })} className="rounded-md border border-border p-1.5 hover:bg-black/5 dark:hover:bg-white/5" aria-label="Mes anterior">
+          <Link href={qs({ month: monthKey(year, month0 - 1), format: formatFilter })} className="grid size-9 place-items-center rounded-lg border border-border bg-surface hover:border-border-strong" aria-label="Mes anterior">
             <ChevronLeft className="size-4" />
           </Link>
-          <h2 className="min-w-40 text-center text-lg font-semibold capitalize">{monthLabel}</h2>
-          <Link href={qs({ month: monthKey(year, month0 + 1), format: formatFilter })} className="rounded-md border border-border p-1.5 hover:bg-black/5 dark:hover:bg-white/5" aria-label="Mes siguiente">
+          <h2 className="min-w-44 text-center text-xl font-extrabold tracking-tight first-letter:uppercase">{monthLabel}</h2>
+          <Link href={qs({ month: monthKey(year, month0 + 1), format: formatFilter })} className="grid size-9 place-items-center rounded-lg border border-border bg-surface hover:border-border-strong" aria-label="Mes siguiente">
             <ChevronRight className="size-4" />
           </Link>
-          <Link href={qs({ format: formatFilter })} className="text-sm text-brand hover:underline">
+          <Link href={qs({ format: formatFilter })} className={pillClass(false)}>
             Hoy
           </Link>
         </div>
-        <div className="flex flex-wrap gap-1.5 text-xs">
+        <div className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 md:mx-0 md:flex-wrap md:px-0">
           <Link
             href={qs({ month: current })}
-            className={`rounded-full px-2.5 py-1 font-medium ${!formatFilter ? "bg-foreground text-background" : "bg-black/5 dark:bg-white/10"}`}
+            className={pillClass(!formatFilter)}
           >
             Todos ({items.length})
           </Link>
@@ -187,9 +179,9 @@ export default async function CalendarPage({
             <Link
               key={f.value}
               href={qs({ month: current, format: f.value })}
-              className={`rounded-full px-2.5 py-1 font-medium ${f.color} ${formatFilter === f.value ? "ring-2 ring-foreground/40" : ""}`}
+              className={pillClass(formatFilter === f.value)}
             >
-              {f.label}
+              {f.label.split(/ [/(]/)[0]}
               {!formatFilter && countByFormat.get(f.value) ? ` (${countByFormat.get(f.value)})` : ""}
             </Link>
           ))}
@@ -197,92 +189,25 @@ export default async function CalendarPage({
       </div>
 
       {/* Month grid (desktop) */}
-      <div className="mt-3 hidden overflow-hidden rounded-lg border border-border md:block">
-        <div className="grid grid-cols-7 border-b border-border bg-surface text-xs font-medium text-muted">
-          {WEEKDAYS.map((d) => (
-            <div key={d} className="px-2 py-1.5">
-              {d}
-            </div>
-          ))}
-        </div>
-        {weeks.map((week) => (
-          <div key={week[0]} className="grid grid-cols-7 border-b border-border last:border-b-0">
-            {week.map((day) => {
-              const inMonth = Number(day.slice(5, 7)) - 1 === month0;
-              const dayItems = byDay.get(day) ?? [];
-              return (
-                <div
-                  key={day}
-                  className={`min-h-28 border-r border-border p-1.5 last:border-r-0 ${inMonth ? "" : "bg-black/[0.02] text-faint dark:bg-white/[0.02]"}`}
-                >
-                  <p className={`text-xs ${day === todayIso ? "inline-block rounded-full bg-brand px-1.5 font-semibold text-brand-foreground" : ""}`}>
-                    {Number(day.slice(8))}
-                  </p>
-                  <div className="mt-1 space-y-1">
-                    {dayItems.map((item) => (
-                      <Link
-                        key={item.id}
-                        href={`${base}/${item.id}`}
-                        title={`${formatInfo(item.format).label} · ${platformLabel(item.platform)} · ${statusLabel(item.status)}`}
-                        className={`block truncate rounded px-1.5 py-0.5 text-[11px] font-medium ${formatInfo(item.format).color} ${
-                          item.status === "published" ? "opacity-60 line-through" : ""
-                        }`}
-                      >
-                        {item.time && <span className="mr-1 opacity-70">{item.time}</span>}
-                        {item.title}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      <MonthGrid weeks={weeks} month0={month0} todayIso={todayIso} items={byDay} base={base} className="mt-4 hidden md:flex" />
 
       {/* Month list (mobile) */}
-      <div className="mt-3 space-y-2 md:hidden">
-        {items.length === 0 && <p className="text-sm text-muted">No hay publicaciones este mes.</p>}
+      <Card className="mt-4 divide-y divide-border overflow-hidden p-0 md:hidden">
+        {items.length === 0 && <p className="p-5 text-sm text-muted">No hay publicaciones este mes.</p>}
         {items.map((item) => (
-          <ItemRow key={item.id} href={`${base}/${item.id}`} item={item} />
+          <PlanRow key={item.id} href={`${base}/${item.id}`} item={item} when={dayLabel(item.date)} />
         ))}
-      </div>
+      </Card>
 
-      <section className="mt-10">
-        <h2 className="text-lg font-semibold">Próximos 14 días</h2>
+      <Panel title="Próximos 14 días" className="mt-6" bodyClassName="divide-y divide-border p-0">
         {upcoming.length === 0 ? (
-          <p className="mt-2 text-sm text-muted">Nada programado. Planifica con IA o agrega una publicación.</p>
+          <p className="p-5 text-sm text-muted">Nada programado. Planifica con IA o agrega una publicación.</p>
         ) : (
-          <Card className="mt-3 divide-y divide-border p-0">
-            {upcoming.map((item) => (
-              <ItemRow key={item.id} href={`${base}/${item.id}`} item={item} />
-            ))}
-          </Card>
+          upcoming.map((item) => (
+            <PlanRow key={item.id} href={`${base}/${item.id}`} item={item} when={`${dayLabel(item.date)} · ${statusLabel(item.status)}`} />
+          ))
         )}
-      </section>
+      </Panel>
     </main>
-  );
-}
-
-function ItemRow({
-  href,
-  item,
-}: {
-  href: string;
-  item: { date: Date; time: string | null; format: string; platform: string; title: string; status: string };
-}) {
-  const f = formatInfo(item.format);
-  return (
-    <Link href={href} className="flex items-center gap-3 px-3 py-2.5 text-sm hover:bg-black/[0.03] dark:hover:bg-white/5">
-      <span className="w-20 shrink-0 text-xs text-muted">
-        {item.date.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" })}
-        {item.time ? ` ${item.time}` : ""}
-      </span>
-      <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${f.color}`}>{f.label}</span>
-      <span className="min-w-0 flex-1 truncate font-medium">{item.title}</span>
-      <span className="hidden shrink-0 text-xs text-muted sm:inline">
-        {platformLabel(item.platform)} · {statusLabel(item.status)}
-      </span>
-    </Link>
   );
 }

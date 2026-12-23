@@ -7,10 +7,9 @@ import { parsePlatformCopy } from "@/lib/platformCopy";
 import { JOB_STATUS, MANUAL_PLATFORMS, platformName, IG_PUBLISH_ENABLED } from "@/lib/publishing";
 import { MAX_ATTEMPTS } from "@/lib/jobs/publishJobs";
 import { Card } from "@/components/ui/Card";
-import { Badge } from "@/components/ui/Badge";
+import { Panel, PublicationRow } from "@/components/app/views";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
-import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { LocalTime } from "@/components/LocalTime";
@@ -143,20 +142,19 @@ export default async function PublishingPage({
   };
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
+    <main className="app-page">
       {busy && <AutoRefresh intervalMs={8000} />}
       <PageHeader
-        eyebrow={business.name}
         title="Publicaciones"
-        description="Publica ahora o programa tus videos en Facebook, Instagram, TikTok y YouTube Shorts. Para otras redes te dejamos un recordatorio y el paquete listo para subir."
+        description="Publica ahora o programa. Cada red recibe su propio texto."
       />
       <div className="space-y-2">
         {sp.error && <Notice tone="danger">{sp.error}</Notice>}
         {sp.saved && <Notice tone="success">Listo. Lo verás en la lista de abajo.</Notice>}
       </div>
 
-      <Card className="mt-4 p-5">
-        <p className="flex items-center gap-2 font-medium">
+      <Card className="p-5">
+        <p className="flex items-center gap-2 font-bold tracking-tight">
           <Send className="size-4 text-brand" /> Nueva publicación
           {item && <span className="text-sm font-normal text-muted">· del calendario: {item.title}</span>}
         </p>
@@ -203,7 +201,7 @@ export default async function PublishingPage({
                 <Package className="size-3.5" /> Descargar paquete
               </a>
               <form action={markPublished.bind(null, id, j.id)} className="flex flex-wrap items-center gap-2">
-                <Input name="url" placeholder="Enlace de la publicación (opcional)" className="w-64 py-1" />
+                <Input name="url" placeholder="Enlace de la publicación (opcional)" className="!w-64 py-1" />
                 <Button type="submit" size="sm" variant="secondary">
                   Ya lo publiqué
                 </Button>
@@ -234,7 +232,7 @@ export default async function PublishingPage({
 
       <Section title="Programadas" icon={Send}>
         {upcoming.length === 0 ? (
-          <EmptyState icon={Send} title="No hay publicaciones programadas" />
+          <p className="p-5 text-sm text-muted">No hay publicaciones programadas.</p>
         ) : (
           upcoming.map((j) => (
             <JobRow key={j.id} businessId={id} job={j} destination={destinationLabel(j)}>
@@ -276,12 +274,17 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="mt-10">
-      <h2 className="flex items-center gap-2 text-lg font-semibold">
-        <Icon className="size-4 text-brand" /> {title}
-      </h2>
-      <div className="mt-3 space-y-2">{children}</div>
-    </section>
+    <Panel
+      title={
+        <span className="flex items-center gap-2">
+          <Icon className="size-4 text-brand" /> {title}
+        </span>
+      }
+      className="mt-6"
+      bodyClassName="divide-y divide-border p-0"
+    >
+      {children}
+    </Panel>
   );
 }
 
@@ -293,6 +296,7 @@ function JobRow({
   businessId: string;
   job: {
     id: string;
+    platform: string;
     status: string;
     scheduledAt: Date;
     publishedAt: Date | null;
@@ -308,19 +312,14 @@ function JobRow({
 }) {
   const st = JOB_STATUS[job.status] ?? JOB_STATUS.scheduled;
   return (
-    <Card className="p-4 text-sm">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="font-medium">{destination}</p>
-          <p className="truncate text-xs text-muted">
-            {job.videoVersion.videoAsset.originalFilename} · {job.videoVersion.label}
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs text-muted">
-          <LocalTime iso={(job.publishedAt ?? job.scheduledAt).toISOString()} withWeekday />
-          <Badge tone={st.tone}>{st.label}</Badge>
-        </div>
-      </div>
+    <PublicationRow
+      platform={job.platform}
+      destination={destination}
+      detail={`${job.videoVersion.videoAsset.originalFilename} · ${job.videoVersion.label}`}
+      when={<LocalTime iso={(job.publishedAt ?? job.scheduledAt).toISOString()} withWeekday />}
+      status={st.label}
+      tone={st.tone}
+    >
       <p className="mt-2 line-clamp-2 whitespace-pre-line text-muted">{job.caption}</p>
       {job.lastError && (
         <p className="mt-2 text-red-700 dark:text-red-400">
@@ -343,6 +342,6 @@ function JobRow({
           {children}
         </div>
       )}
-    </Card>
+    </PublicationRow>
   );
 }

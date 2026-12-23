@@ -184,9 +184,8 @@ export default async function AiSettingsPage({
   const higgsfieldSuffix = keySuffix(business.higgsfieldApiKeyEncrypted);
 
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 md:px-8">
+    <main className="app-page">
       <PageHeader
-        eyebrow={business.name}
         title="IA y consumo"
         description="Tu negocio trabaja con dos IAs en tus propias cuentas: Claude piensa y escribe, Higgsfield produce video e imágenes. Conéctalas, elige los modelos y controla lo que gastas."
       />

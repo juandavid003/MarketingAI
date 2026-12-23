@@ -46,7 +46,7 @@ export default async function PlanItemPage({
   const details = parseDetails(item.details);
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="app-page app-page-text">
       <PageHeader
         backHref={`/business/${id}/calendar?month=${isoDay(item.date).slice(0, 7)}`}
         backLabel="Volver al calendario"

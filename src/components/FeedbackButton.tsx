@@ -15,7 +15,7 @@ export function FeedbackButton({ businessId, path }: { businessId: string | null
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5"
+        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-sm text-muted hover:bg-white/5 hover:text-white"
       >
         <MessageSquarePlus className="size-4" />
         Enviar comentarios
@@ -41,7 +41,7 @@ export function FeedbackButton({ businessId, path }: { businessId: string | null
       <select
         name="kind"
         defaultValue="idea"
-        className="w-full rounded-md border border-border bg-transparent px-2 py-1 text-sm"
+        className="w-full rounded-md border border-border bg-surface-2 px-2 py-1 text-sm"
         aria-label="Tipo de comentario"
       >
         <option value="idea">Idea o sugerencia</option>
@@ -53,7 +53,7 @@ export function FeedbackButton({ businessId, path }: { businessId: string | null
         rows={3}
         required
         placeholder="Cuéntanos…"
-        className="w-full rounded-md border border-border bg-transparent px-2 py-1 text-sm outline-none focus:border-brand"
+        className="w-full rounded-md border border-border bg-surface-2 px-2 py-1 text-sm outline-none focus:border-brand"
       />
       {state.error && <p className="text-xs text-red-600 dark:text-red-400">{state.error}</p>}
       <div className="flex items-center justify-between">

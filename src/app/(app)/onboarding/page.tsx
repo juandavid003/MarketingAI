@@ -9,7 +9,7 @@ export default async function OnboardingPage() {
   await requireEnabledAccount();
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
+    <main className="app-page app-page-text">
       <PageHeader
         eyebrow="Paso 1 de 1"
         title="Cuéntanos sobre tu negocio"

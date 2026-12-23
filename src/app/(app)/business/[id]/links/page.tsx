@@ -62,7 +62,7 @@ export default async function LinksPage({
 
   const refSelects = (
     <>
-      <Select name="campaignId" defaultValue="">
+      <Select name="campaignId" aria-label="Campaña" defaultValue="">
         <option value="">Campaña (opcional)</option>
         {campaigns.map((c) => (
           <option key={c.id} value={c.id}>
@@ -70,7 +70,7 @@ export default async function LinksPage({
           </option>
         ))}
       </Select>
-      <Select name="contentPieceId" defaultValue="">
+      <Select name="contentPieceId" aria-label="Guion" defaultValue="">
         <option value="">Guion / video (opcional)</option>
         {pieces.map((p) => (
           <option key={p.id} value={p.id}>
@@ -82,9 +82,8 @@ export default async function LinksPage({
   );
 
   return (
-    <main className="mx-auto max-w-4xl px-6 py-10">
+    <main className="app-page">
       <PageHeader
-        eyebrow={business.name}
         title="Enlaces y códigos"
         description="Usa un enlace o código distinto por campaña o contenido. Así sabes qué trae visitas, mensajes y clientes, no solo likes."
       />
@@ -103,7 +102,7 @@ export default async function LinksPage({
           dispositivo y el sitio de origen. Las vistas previas de WhatsApp o Facebook no cuentan como clic.
         </p>
         <div className="grid gap-3 md:grid-cols-2">
-          <details className="rounded-lg border border-border bg-surface p-4">
+          <details className="rounded-xl border border-border bg-surface shadow-xs p-4">
             <summary className="flex cursor-pointer items-center gap-2 font-medium">
               <Globe className="size-4 text-brand" /> A una página web
             </summary>
@@ -121,7 +120,7 @@ export default async function LinksPage({
               </Button>
             </form>
           </details>
-          <details className="rounded-lg border border-border bg-surface p-4">
+          <details className="rounded-xl border border-border bg-surface shadow-xs p-4">
             <summary className="flex cursor-pointer items-center gap-2 font-medium">
               <MessageCircle className="size-4 text-brand" /> A WhatsApp con mensaje
             </summary>
@@ -197,7 +196,7 @@ export default async function LinksPage({
           Un código por campaña o contenido (ej. REEL10). Cuando un cliente lo menciona, regístralo como lead con ese
           código: queda atribuido con confianza alta.
         </p>
-        <form action={createPromoCode.bind(null, id)} className="grid gap-2 rounded-lg border border-border bg-surface p-4 text-sm sm:grid-cols-2">
+        <form action={createPromoCode.bind(null, id)} className="grid gap-2 rounded-xl border border-border bg-surface shadow-xs p-4 text-sm sm:grid-cols-2">
           <Input name="code" required placeholder="CÓDIGO (ej. VERANO15)" className="uppercase" />
           <Input name="description" placeholder="Qué da: 15% de descuento, envío gratis..." />
           {refSelects}

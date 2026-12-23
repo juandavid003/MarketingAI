@@ -23,9 +23,9 @@ export function AiRequired({ businessId, what, className }: { businessId: string
   return (
     <Link
       href={`/business/${businessId}/billing#creditos`}
-      className={`inline-block text-sm text-brand hover:underline ${className ?? ""}`}
+      className={`flex items-center justify-between gap-3 rounded-lg bg-brand-soft px-4 py-3 text-sm font-semibold text-brand hover:underline ${className ?? ""}`}
     >
-      Recarga créditos para {what} →
+      Recarga créditos para {what} <span aria-hidden>→</span>
     </Link>
   );
 }
@@ -52,7 +52,7 @@ export function Section({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Icon className="size-5 text-brand" />
-          <h2 className="text-lg font-semibold">{title}</h2>
+          <h2 className="text-xl font-extrabold tracking-tight">{title}</h2>
           {badge}
         </div>
         {actions}
@@ -122,7 +122,7 @@ export function AdAccountCard({
 
       {availableAccounts.length > 0 && (
         <form action={connectAdAccount.bind(null, businessId)} className="mt-3 flex flex-wrap items-center gap-2">
-          <Select name="adAccountId" required className="w-auto">
+          <Select name="adAccountId" required className="!w-auto">
             {availableAccounts.map((account) => (
               <option key={account.id} value={account.id}>
                 {account.name} ({account.currency})
@@ -180,7 +180,7 @@ export function PieceBriefForm({ businessId, aiConfigured }: { businessId: strin
         placeholder="¿Sobre qué quieres tu próximo video? Ej. Mostrar cómo es una primera visita"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Select name="purpose" defaultValue="" className="w-auto">
+        <Select name="purpose" defaultValue="" className="!w-auto">
           <option value="">Propósito: que la IA decida</option>
           {PURPOSES.map((p) => (
             <option key={p.value} value={p.value}>

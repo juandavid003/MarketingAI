@@ -137,7 +137,7 @@ export default async function ContentPiecePage({
   const promptCost = typicalClaudeCost(business.aiModel, "scene_prompt") * costScenes.length;
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-12">
+    <main className="app-page app-page-text">
       {(assembling || takesProcessing) && <AutoRefresh />}
       <PageHeader
         backHref={`/business/${id}/copywriter`}

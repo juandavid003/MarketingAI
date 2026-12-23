@@ -16,6 +16,7 @@ import {
   visibleTabs,
   type ModuleDef,
 } from "@/components/business/modules";
+import { BusinessBadge, NavItemBody, navItemClass, tabClass } from "@/components/app/nav";
 import { FeedbackButton } from "@/components/FeedbackButton";
 import { UsageMeter } from "@/components/UsageMeter";
 
@@ -88,7 +89,7 @@ export function AppShell({
       </div>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-10 w-[264px] shrink-0 border-r border-border bg-surface pt-14 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 md:pt-0 ${
+        className={`fixed inset-y-0 left-0 z-10 w-[264px] side-dark shrink-0 border-r border-border bg-surface pt-14 transition-transform md:sticky md:top-0 md:h-screen md:translate-x-0 md:pt-0 ${
           mobileOpen ? "translate-x-0 shadow-lg" : "-translate-x-full"
         }`}
       >
@@ -99,11 +100,9 @@ export function AppShell({
 
           {businesses.length > 0 && (
             <div className="mb-5">
-              <div className="relative rounded-xl border border-border bg-surface-2 p-2 shadow-xs transition-colors hover:border-border-strong">
+              <div className="relative rounded-xl border border-border bg-surface-2 p-2.5 transition-colors focus-within:border-brand hover:border-border-strong">
                 <div className="flex items-center gap-2.5">
-                  <span className="brand-gradient grid size-9 shrink-0 place-items-center rounded-lg text-sm font-bold text-white">
-                    {(current?.name ?? "?").slice(0, 1).toUpperCase()}
-                  </span>
+                  <BusinessBadge name={current?.name ?? "?"} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{current?.name ?? "Elige un negocio"}</p>
                     <p className="truncate text-xs text-faint">
@@ -150,7 +149,7 @@ export function AppShell({
                 </div>
                 {MODULE_GROUPS.map((group) => (
                   <div key={group.label}>
-                    <p className="px-2.5 pb-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-faint">{group.label}</p>
+                    <p className="px-3 pb-1.5 text-xs font-semibold text-faint">{group.label}</p>
                     <div className="space-y-0.5">
                       {group.modules.map((mod) => (
                         <ModuleLink
@@ -203,7 +202,7 @@ export function AppShell({
           <div className="mt-4 space-y-2 border-t border-border pt-3">
             <FeedbackButton businessId={currentBusinessId} path={pathname} />
             <div className="flex items-center gap-2 rounded-lg px-2 py-1.5">
-              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-black/[0.06] text-xs font-semibold text-muted dark:bg-white/10">
+              <span className="grid size-7 shrink-0 place-items-center rounded-full bg-white/10 text-xs font-semibold text-muted">
                 {userEmail.slice(0, 1).toUpperCase()}
               </span>
               <p className="min-w-0 flex-1 truncate text-xs text-muted">{userEmail}</p>
@@ -216,7 +215,7 @@ export function AppShell({
                   router.push("/");
                   router.refresh();
                 }}
-                className="grid size-7 place-items-center rounded-md text-faint hover:bg-black/5 hover:text-foreground dark:hover:bg-white/5"
+                className="grid size-7 place-items-center rounded-md text-faint hover:bg-white/10 hover:text-white"
               >
                 <LogOut className="size-4" />
               </button>
@@ -235,13 +234,9 @@ export function AppShell({
 
       <div className="min-w-0 flex-1 pt-14 md:pt-0">
         {currentBusinessId && location && (
-          <header className="sticky top-14 z-[6] border-b border-border bg-background/85 backdrop-blur-md md:top-0">
-            <div className="flex items-center gap-3 px-4 md:px-8">
-              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
-                <span className="mr-2 hidden shrink-0 items-center gap-2 py-3 text-sm font-semibold lg:flex">
-                  <location.module.icon className="size-4 text-brand" />
-                  {location.module.label}
-                </span>
+          <header className="sticky top-14 z-[6] border-b border-border bg-surface md:top-0">
+            <div className="mx-auto flex max-w-[76rem] items-center gap-3 px-4 md:px-8">
+              <div className="no-scrollbar -ml-3 flex min-w-0 flex-1 items-center overflow-x-auto overflow-y-hidden">
                 {tabs.length > 1 &&
                   tabs.map((tab) => {
                     const active = tab.key === location.tab.key;
@@ -250,17 +245,14 @@ export function AppShell({
                         key={tab.key}
                         href={tabHref(currentBusinessId, tab)}
                         aria-current={active ? "page" : undefined}
-                        className={`relative shrink-0 rounded-md px-3 py-3.5 text-sm font-medium transition-colors ${
-                          active ? "text-foreground" : "text-muted hover:text-foreground"
-                        }`}
+                        className={tabClass(active)}
                       >
                         {tab.label}
-                        {active && <span className="brand-gradient absolute inset-x-2 -bottom-px h-0.5 rounded-full" />}
                       </Link>
                     );
                   })}
                 {tabs.length <= 1 && (
-                  <span className="py-3.5 text-sm font-semibold lg:hidden">{location.module.label}</span>
+                  <span className="px-3 py-4 text-sm font-semibold">{location.module.label}</span>
                 )}
               </div>
               <div className="shrink-0 py-2">
@@ -305,7 +297,7 @@ function ModuleLink({
 
 function NavLink({
   href,
-  icon: Icon,
+  icon,
   active,
   step,
   children,
@@ -320,23 +312,11 @@ function NavLink({
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={`group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium transition-colors ${
-        active
-          ? "bg-brand-soft text-brand"
-          : "text-muted hover:bg-black/[0.04] hover:text-foreground dark:hover:bg-white/[0.05]"
-      }`}
+      className={navItemClass(active)}
     >
-      <Icon className={`size-4 shrink-0 ${active ? "text-brand" : "text-faint group-hover:text-foreground"}`} />
-      <span className="min-w-0 flex-1 truncate">{children}</span>
-      {step != null && (
-        <span
-          className={`grid size-5 shrink-0 place-items-center rounded-full text-[10px] font-bold tabular-nums ${
-            active ? "bg-brand text-brand-foreground" : "bg-black/[0.05] text-faint dark:bg-white/10"
-          }`}
-        >
-          {step}
-        </span>
-      )}
+      <NavItemBody icon={icon} active={active} step={step}>
+        {children}
+      </NavItemBody>
     </Link>
   );
 }

@@ -1,29 +1,27 @@
 import Link from "next/link";
+import { ArrowRight, CalendarClock, CalendarPlus, CheckCircle2, Circle, Coins, MessageCircle, MousePointerClick, ShoppingBag } from "lucide-react";
 import { typicalClaudeCost } from "@/lib/aiCatalog";
-import { CheckCircle2, Circle, ArrowRight, Sparkles, Coins } from "lucide-react";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { creditBalance } from "@/lib/credits";
 import { formatCredits, reelsFor } from "@/lib/plan";
-import { OBJECTIVES } from "@/lib/constants";
 import { profileCompleteness } from "@/lib/profileCompleteness";
-import { formatInfo, platformLabel, isoDay, dayFromIso, addDays, daysAgo } from "@/lib/contentPlan";
+import { isoDay, dayFromIso, addDays, daysAgo } from "@/lib/contentPlan";
 import { Card } from "@/components/ui/Card";
-import { LinkButton } from "@/components/ui/Button";
-import { Notice, Detail } from "@/components/business/sections";
-import { MODULE_GROUPS, moduleHref } from "@/components/business/modules";
-import { Button } from "@/components/ui/Button";
+import { Button, LinkButton } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
+import { AiRequired, Notice } from "@/components/business/sections";
+import { CampaignCard, DayBars, Panel, PanelLink, PlanRow, ProfileProgress, Stat, change } from "@/components/app/views";
 import { deleteDemoBusiness } from "@/app/(app)/onboarding/actions";
 import { GoalPicker } from "@/components/business/GoalPicker";
-import { AiRequired } from "@/components/business/sections";
 import { goalSuggestions, funnelStep } from "@/lib/campaignFunnel";
 import { campaignFunnels } from "@/lib/growthMemory";
+import { clicksPerDay } from "@/lib/clicks";
 import { detectCountry } from "@/lib/adLibrary";
 import { upcomingSeasonal } from "@/lib/seasonal";
 
-// Resumen: "¿Qué quieres conseguir esta semana?" first, then the marketing
-// cycle of the business in its four stages (detect → create → distribute →
-// learn), the campaigns in progress with their next step, and setup.
+// Resumen: how the month is going, what to get this week, the campaigns in
+// progress with their next step; beside them, setup and what is coming up.
 export default async function BusinessOverviewPage({
   params,
   searchParams,
@@ -38,34 +36,31 @@ export default async function BusinessOverviewPage({
 
   const today = dayFromIso(isoDay(new Date()))!;
   const since30 = daysAgo(30);
-  const [products, connection, counts, upcoming, leads30, clicks30, recentCampaigns, funnels] = await Promise.all([
-    prisma.product.findMany({ where: { businessId: id } }),
-    prisma.socialPage.findFirst({ where: { connection: { businessId: id } }, select: { id: true } }),
-    Promise.all([
+  const since60 = daysAgo(60);
+  const [products, connection, campaigns, scheduled, links, upcoming, leads60, days, clicksBefore, recentCampaigns, funnels, balance] =
+    await Promise.all([
+      prisma.product.findMany({ where: { businessId: id } }),
+      prisma.socialPage.findFirst({ where: { connection: { businessId: id } }, select: { id: true } }),
       prisma.campaign.count({ where: { businessId: id } }),
-      prisma.contentPiece.count({ where: { businessId: id } }),
-      prisma.contentPiece.count({ where: { businessId: id, strategy: { not: null } } }),
       prisma.contentPlanItem.count({ where: { businessId: id, date: { gte: today } } }),
-      prisma.videoAsset.count({ where: { businessId: id } }),
       prisma.trackedLink.count({ where: { businessId: id, archived: false } }),
-      prisma.competitor.count({ where: { businessId: id } }),
-      prisma.publishJob.count({ where: { businessId: id, status: "scheduled" } }),
-    ]),
-    prisma.contentPlanItem.findMany({
-      where: { businessId: id, date: { gte: today, lt: addDays(today, 7) } },
-      orderBy: [{ date: "asc" }, { time: "asc" }],
-      take: 6,
-    }),
-    prisma.lead.findMany({ where: { businessId: id, occurredAt: { gte: since30 } }, select: { status: true } }),
-    prisma.linkClick.count({ where: { link: { businessId: id }, createdAt: { gte: since30 } } }),
-    prisma.campaign.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, title: true } }),
-    campaignFunnels(id),
-  ]);
-  const [campaigns, pieces, plans, scheduled, videos, links, competitors, queued] = counts;
-  const won30 = leads30.filter((l) => l.status === "won").length;
-  const balance = await creditBalance(id);
+      prisma.contentPlanItem.findMany({
+        where: { businessId: id, date: { gte: today, lt: addDays(today, 7) } },
+        orderBy: [{ date: "asc" }, { time: "asc" }],
+        take: 6,
+      }),
+      prisma.lead.findMany({ where: { businessId: id, occurredAt: { gte: since60 } }, select: { status: true, occurredAt: true } }),
+      clicksPerDay(id, 30),
+      prisma.linkClick.count({ where: { link: { businessId: id }, createdAt: { gte: since60, lt: since30 } } }),
+      prisma.campaign.findMany({ where: { businessId: id }, orderBy: { createdAt: "desc" }, take: 3, select: { id: true, title: true } }),
+      campaignFunnels(id),
+      creditBalance(id),
+    ]);
+  const clicks30 = days.reduce((sum, d) => sum + d.value, 0);
+  const recent = leads60.filter((l) => l.occurredAt >= since30);
+  const before = leads60.filter((l) => l.occurredAt < since30);
+  const won = (list: typeof leads60) => list.filter((l) => l.status === "won").length;
   const profile = profileCompleteness(business);
-  const objectiveLabel = OBJECTIVES.find((o) => o.value === business.objective)?.label ?? business.objective;
 
   const prepareNow = upcomingSeasonal(detectCountry(business.location).code, business.location).filter(
     (e) => e.status === "prepare_now"
@@ -87,239 +82,158 @@ export default async function BusinessOverviewPage({
   ];
   const pending = steps.filter((s) => !s.done);
 
-  const moduleStat: Record<string, string> = {
-    opportunities: `${prepareNow} fechas para preparar ya · ${competitors} competidores`,
-    create: `${campaigns} campañas · ${pieces} guiones · ${plans} con creativos · ${videos} videos`,
-    distribute: `${scheduled} publicaciones próximas · ${queued} programadas · ${links} enlaces`,
-    learn: `${clicks30} clics · ${leads30.length} consultas · ${won30} ventas (30 días)`,
-  };
-
   return (
-    <main className="mx-auto max-w-5xl px-4 py-10 md:px-8">
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-brand">
-        {business.industry} · {business.location}
-      </p>
-      <h1 className="mt-1.5 text-[28px] leading-tight font-bold tracking-tight">{business.name}</h1>
+    <main className="app-page">
+      <PageHeader
+        title={business.name}
+        description="Así va tu marketing en los últimos 30 días."
+        actions={
+          <LinkButton href={`/business/${id}/calendar`} variant="secondary">
+            <CalendarPlus className="size-4" /> Programar publicación
+          </LinkButton>
+        }
+      />
 
-      {business.isDemo && (
-        <Card className="mt-4 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
-          <p className="min-w-0 flex-1 text-muted">
-            <strong className="text-foreground">Negocio de demostración.</strong> Los datos son inventados para que
-            recorras los módulos. Nada se publica desde aquí.
-          </p>
-          {isOwner && (
-            <form action={deleteDemoBusiness.bind(null, id)}>
-              <Button type="submit" size="sm" variant="secondary">
-                Eliminar demo
-              </Button>
-            </form>
-          )}
-        </Card>
-      )}
-
-      <div className="mt-4 space-y-2">
+      <div className="space-y-2 empty:hidden">
+        {business.isDemo && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-brand-soft px-4 py-2.5 text-sm">
+            <p>
+              <strong>Negocio de demostración.</strong> Los datos son inventados y nada se publica desde aquí.
+            </p>
+            {isOwner && (
+              <form action={deleteDemoBusiness.bind(null, id)}>
+                <Button type="submit" size="sm" variant="secondary">
+                  Eliminar demo
+                </Button>
+              </form>
+            )}
+          </div>
+        )}
         {sp.campaign_error && <Notice tone="danger">{sp.campaign_error}</Notice>}
         {sp.error && <Notice tone="danger">{sp.error}</Notice>}
       </div>
 
-      <Card className="relative mt-6 overflow-hidden p-6">
-        <div className="bg-grid pointer-events-none absolute inset-0 opacity-60 [mask-image:linear-gradient(to_bottom,black,transparent_70%)]" />
-        <div className="brand-gradient pointer-events-none absolute -right-24 -top-24 size-64 rounded-full opacity-[0.12] blur-3xl" />
-        <div className="relative">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand">
-            <Sparkles className="size-3.5" /> Empieza aquí
-          </p>
-          <p className="mt-3 text-xl font-bold tracking-tight">¿Qué quieres conseguir esta semana?</p>
-          <p className="mt-1 max-w-2xl text-sm text-muted">
-            Elige un objetivo y Claude arma la campaña completa: estrategia, piezas, captación por WhatsApp y cómo medirla.
-          </p>
-        </div>
-        <div className="relative mt-5">
-          {aiConfigured ? (
-            <GoalPicker
-            businessId={id}
-            suggestions={goalSuggestions(products.map((p) => p.name))}
-            costUsd={typicalClaudeCost(business.aiModel, "campaign")}
-          />
-          ) : (
-            <AiRequired businessId={id} what="crear campañas" />
-          )}
-        </div>
-      </Card>
-
-      {recentCampaigns.length > 0 && (
-        <section className="mt-6">
-          <div className="flex items-center justify-between">
-            <h2 className="font-medium">Campañas en curso</h2>
-            <Link href={`/business/${id}/campaigns`} className="text-sm text-brand hover:underline">
-              Ver todas
-            </Link>
-          </div>
-          <ul className="mt-2 divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
-            {recentCampaigns.map((c) => {
-              const f = funnels.get(c.id);
-              const step = f ? funnelStep(f, c.id) : null;
-              return (
-                <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm hover:bg-surface-2">
-                  <Link href={`/business/${id}/campaigns/${c.id}`} className="min-w-0 flex-1 truncate font-medium hover:text-brand">
-                    {c.title}
-                  </Link>
-                  {step && (
-                    <Link href={`/business/${id}/${step.href}`} className="text-muted hover:text-brand">
-                      {step.stage}. {step.label} →
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {pending.length > 0 && (
-        <Card className="mt-6 p-5">
-          <p className="font-medium">Primeros pasos con {business.name}</p>
-          <ul className="mt-3 space-y-2 text-sm">
-            {steps.map((s) => (
-              <li key={s.label}>
-                {s.href ? (
-                  <Link href={s.href} className={`flex items-center gap-2 ${s.done ? "text-muted line-through" : "hover:text-brand"}`}>
-                    {s.done ? <CheckCircle2 className="size-4 text-green-600" /> : <Circle className="size-4 text-faint" />}
-                    {s.label}
-                  </Link>
-                ) : (
-                  <span className={`flex items-center gap-2 ${s.done ? "text-muted line-through" : "text-muted"}`}>
-                    {s.done ? <CheckCircle2 className="size-4 text-green-600" /> : <Circle className="size-4 text-faint" />}
-                    {s.label}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
-
-      <div className="mt-6 grid gap-4 md:grid-cols-2">
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <p className="font-medium">Próximos 7 días</p>
-            <Link href={`/business/${id}/calendar`} className="text-sm text-brand hover:underline">
-              Calendario
-            </Link>
-          </div>
-          {upcoming.length === 0 ? (
-            <p className="mt-2 text-sm text-muted">No hay publicaciones programadas.</p>
-          ) : (
-            <ul className="mt-2 space-y-1.5 text-sm">
-              {upcoming.map((item) => (
-                <li key={item.id}>
-                  <Link href={`/business/${id}/calendar/${item.id}`} className="flex items-center gap-2 hover:text-brand">
-                    <span className="w-14 shrink-0 text-xs text-muted">
-                      {item.date.toLocaleDateString("es", { weekday: "short", day: "numeric", timeZone: "UTC" })}
-                    </span>
-                    <span className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${formatInfo(item.format).color}`}>
-                      {formatInfo(item.format).label}
-                    </span>
-                    <span className="truncate">{item.title}</span>
-                    <span className="ml-auto hidden shrink-0 text-xs text-faint sm:inline">{platformLabel(item.platform)}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <p className="font-medium">Últimos 30 días</p>
-            <Link href={`/business/${id}/results`} className="text-sm text-brand hover:underline">
-              Resultados
-            </Link>
-          </div>
-          <dl className="mt-3 grid grid-cols-3 gap-2">
-            {[
-              ["Clics", clicks30],
-              ["Leads", leads30.length],
-              ["Clientes", won30],
-            ].map(([label, value]) => (
-              <div key={label} className="rounded-lg bg-surface-2 px-3 py-2.5 ring-1 ring-border ring-inset">
-                <dt className="text-xs font-medium text-muted">{label}</dt>
-                <dd className="mt-0.5 text-2xl font-bold tracking-tight tabular-nums">{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </Card>
+      <div className="mt-5 grid grid-cols-2 gap-4 xl:grid-cols-4">
+        <Stat icon={MousePointerClick} label="Clics" value={clicks30} delta={change(clicks30, clicksBefore)} hint="en tus enlaces" href={`/business/${id}/results`} />
+        <Stat icon={MessageCircle} label="Consultas" value={recent.length} delta={change(recent.length, before.length)} hint="personas interesadas" href={`/business/${id}/leads`} />
+        <Stat icon={ShoppingBag} label="Ventas" value={won(recent)} delta={change(won(recent), won(before))} hint="clientes ganados" href={`/business/${id}/results`} />
+        <Stat icon={CalendarClock} label="Por publicar" value={scheduled} hint="en tu calendario" href={`/business/${id}/calendar`} />
       </div>
 
-      {MODULE_GROUPS.slice(0, 1).map((group) => (
-        <section key={group.label} className="mt-10">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.08em] text-faint">Tu {group.label.toLowerCase()}</h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {group.modules.map((mod) => (
-              <Link key={mod.key} href={moduleHref(id, mod, role)} className="group">
-                <Card className="h-full p-5 transition-all group-hover:-translate-y-0.5 group-hover:border-brand/40 group-hover:shadow-md">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-9 place-items-center rounded-lg bg-brand-soft text-brand">
-                      <mod.icon className="size-[18px]" />
-                    </span>
-                    <p className="font-semibold tracking-tight">
-                      {mod.step != null && <span className="mr-1 text-faint">{mod.step}.</span>}
-                      {mod.label}
-                    </p>
-                    <ArrowRight className="ml-auto size-4 text-faint transition-transform group-hover:translate-x-0.5 group-hover:text-brand" />
-                  </div>
-                  <p className="mt-2.5 text-sm text-muted">{mod.description}</p>
-                  {moduleStat[mod.key] && <p className="mt-3 text-xs font-medium text-faint">{moduleStat[mod.key]}</p>}
-                </Card>
-              </Link>
-            ))}
-          </div>
-        </section>
-      ))}
+      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="min-w-0 space-y-6">
+          <Panel title="¿Qué quieres conseguir esta semana?" hint="Elige un objetivo y Claude arma la campaña completa." className="border-brand/30 shadow-sm">
+            {aiConfigured ? (
+              <GoalPicker
+                businessId={id}
+                suggestions={goalSuggestions(products.map((p) => p.name))}
+                costUsd={typicalClaudeCost(business.aiModel, "campaign")}
+              />
+            ) : (
+              <AiRequired businessId={id} what="crear campañas" />
+            )}
+          </Panel>
 
-      {balance.metered && (
-        <Link href={`/business/${id}/billing#creditos`} className="group mt-6 block">
-          <Card className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5 transition-all group-hover:border-brand/40 group-hover:shadow-md">
-            <div className="flex flex-1 items-center gap-3">
-              <span className="grid size-9 place-items-center rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-                <Coins className="size-[18px]" />
-              </span>
-              <div>
-                <p className="font-semibold tracking-tight">{formatCredits(balance.leftUsd)} créditos disponibles</p>
-                <p className="text-xs text-muted">Alcanzan para unos {reelsFor(balance.leftUsd)} videos de 30 s</p>
-              </div>
-            </div>
-            <span className="inline-flex items-center gap-1 text-sm font-semibold text-brand">
-              Plan y créditos <ArrowRight className="size-4" />
-            </span>
-          </Card>
-        </Link>
-      )}
+          {recentCampaigns.length > 0 && (
+            <Panel title="Campañas en curso" action={<PanelLink href={`/business/${id}/campaigns`}>Ver todas</PanelLink>} bodyClassName="divide-y divide-border p-0">
+              {recentCampaigns.map((c) => {
+                const f = funnels.get(c.id);
+                if (!f) return null;
+                const step = funnelStep(f, c.id);
+                return (
+                  <CampaignCard
+                    key={c.id}
+                    title={c.title}
+                    stage={step.stage}
+                    label={step.label}
+                    next={step.next}
+                    f={f}
+                    href={`/business/${id}/campaigns/${c.id}`}
+                    nextHref={`/business/${id}/${step.href}`}
+                  />
+                );
+              })}
+            </Panel>
+          )}
 
-      <section className="mt-12 space-y-5 border-t border-border pt-8">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-medium text-muted">
-            Lo que el sistema sabe de tu negocio · perfil completo al {profile.percent}%
-          </h2>
-          <LinkButton href={`/business/${id}/profile`} variant="secondary" size="sm">
-            Editar perfil
-          </LinkButton>
+          {clicks30 > 0 && (
+            <Panel title="Clics por día" hint="Últimos 30 días" action={<PanelLink href={`/business/${id}/results`}>Resultados</PanelLink>}>
+              <DayBars days={days} unit="clics" />
+            </Panel>
+          )}
         </div>
-        <Detail label="¿Qué vende?" value={business.description} />
-        <Detail label="Audiencia objetivo" value={business.targetAudience} />
-        <Detail label="Objetivo principal" value={objectiveLabel} />
-        {products.length > 0 && (
-          <div>
-            <p className="text-sm font-medium text-muted">Productos / servicios</p>
-            <ul className="mt-2 flex flex-wrap gap-2">
-              {products.map((product) => (
-                <li key={product.id} className="rounded-full border border-border px-3 py-1 text-sm">
-                  {product.name}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
+
+        <div className="min-w-0 space-y-6">
+          {pending.length > 0 && (
+            <Panel title="Primeros pasos" action={<span className="text-sm font-semibold text-muted tabular-nums">{steps.length - pending.length} de {steps.length}</span>} bodyClassName="p-2">
+              <ul className="text-sm">
+                {steps.map((s) => {
+                  const body = (
+                    <>
+                      {s.done ? <CheckCircle2 className="size-5 shrink-0 text-emerald-600 dark:text-emerald-400" /> : <Circle className="size-5 shrink-0 text-faint" />}
+                      <span className={s.done ? "text-muted" : "font-semibold"}>{s.label}</span>
+                    </>
+                  );
+                  return (
+                    <li key={s.label}>
+                      {s.href ? (
+                        <Link href={s.href} className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-surface-2">
+                          {body}
+                        </Link>
+                      ) : (
+                        <span className="flex items-center gap-3 px-3 py-2">{body}</span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </Panel>
+          )}
+
+          <Panel title="Próximos 7 días" action={<PanelLink href={`/business/${id}/calendar`}>Calendario</PanelLink>} bodyClassName="divide-y divide-border p-0">
+            {upcoming.length === 0 ? (
+              <p className="p-5 text-sm text-muted">No hay publicaciones programadas.</p>
+            ) : (
+              upcoming.map((item) => (
+                <PlanRow
+                  key={item.id}
+                  item={item}
+                  when={item.date.toLocaleDateString("es", { weekday: "short", day: "numeric", timeZone: "UTC" })}
+                  href={`/business/${id}/calendar/${item.id}`}
+                />
+              ))
+            )}
+          </Panel>
+
+          {prepareNow > 0 && (
+            <Link href={`/business/${id}/ideas`} className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 text-sm font-semibold shadow-xs hover:border-brand/40">
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-amber-100 font-extrabold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">{prepareNow}</span>
+              <span className="flex-1">{prepareNow === 1 ? "Fecha comercial para preparar ya" : "Fechas comerciales para preparar ya"}</span>
+              <ArrowRight className="size-4 text-brand" />
+            </Link>
+          )}
+
+          {balance.metered && (
+            <Link href={`/business/${id}/billing#creditos`} className="block">
+              <Card className="flex items-center gap-3 p-4 hover:border-brand/40">
+                <Coins className="size-5 text-amber-600 dark:text-amber-300" />
+                <div className="flex-1">
+                  <p className="font-bold tracking-tight">{formatCredits(balance.leftUsd)} créditos disponibles</p>
+                  <p className="text-sm text-muted">Unos {reelsFor(balance.leftUsd)} videos de 30 s</p>
+                </div>
+                <ArrowRight className="size-4 text-brand" />
+              </Card>
+            </Link>
+          )}
+
+          <ProfileProgress percent={profile.percent}>
+            Mientras más sabe de tu negocio, mejor escribe.{" "}
+            <Link href={`/business/${id}/profile`} className="font-semibold text-brand hover:underline">
+              Editar perfil
+            </Link>
+          </ProfileProgress>
+        </div>
+      </div>
     </main>
   );
 }

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Play } from "lucide-react";
 import { NetworkIcon, NETWORK_NAME } from "@/components/NetworkIcon";
+import { Panel, PlanRow } from "@/components/app/views";
 import { Tabs, panelProps } from "./ui";
 
 // Illustrative examples of what the system delivers, per business type.
@@ -20,7 +21,12 @@ const EXAMPLES = [
       tiktok: "POV: tu pizza tiene más paciencia que tú 😅 48 h de reposo. Viernes 2x1 #pizza #foodtok",
       youtube: "Así hacemos la masa de 48 horas #Shorts",
     },
-    plan: ["Lun · Reel del proceso", "Mié · Pregunta a clientes", "Vie · Campaña 2x1", "Dom · Story de pedidos"],
+    plan: [
+      ["lunes", "reel", "instagram", "Reel del proceso"],
+      ["miércoles", "story", "instagram", "Pregunta a clientes"],
+      ["viernes", "post", "facebook", "Campaña 2x1"],
+      ["domingo", "reel", "tiktok", "Pedidos del finde"],
+    ],
   },
   {
     id: "barberia",
@@ -35,7 +41,12 @@ const EXAMPLES = [
       tiktok: "Le cambiamos la cara en 30 minutos ✂️ #fade #barbershop",
       youtube: "Fade perfecto en 30 minutos #Shorts",
     },
-    plan: ["Mar · Antes y después", "Jue · Tip de cuidado", "Sáb · Detrás de cámara", "Dom · Promo de la semana"],
+    plan: [
+      ["martes", "reel", "tiktok", "Antes y después"],
+      ["jueves", "carousel", "instagram", "Tip de cuidado"],
+      ["sábado", "story", "instagram", "Detrás de cámara"],
+      ["domingo", "post", "facebook", "Promo de la semana"],
+    ],
   },
   {
     id: "tienda",
@@ -50,7 +61,12 @@ const EXAMPLES = [
       tiktok: "Una chaqueta, tres vibes 💫 ¿Cuál eliges? #outfit #moda",
       youtube: "1 chaqueta = 3 outfits #Shorts",
     },
-    plan: ["Lun · Lanzamiento", "Mié · Cómo combinarla", "Vie · Clienta real", "Sáb · Últimas tallas"],
+    plan: [
+      ["lunes", "reel", "instagram", "Lanzamiento"],
+      ["miércoles", "carousel", "instagram", "Cómo combinarla"],
+      ["viernes", "reel", "tiktok", "3 outfits en 20 s"],
+      ["sábado", "story", "instagram", "Últimas tallas"],
+    ],
   },
 ] as const;
 
@@ -76,21 +92,13 @@ export function Examples() {
       />
 
       <div {...panelProps("ejemplo", id)} className="mt-10 rounded-3xl">
-        <div key={ex.id} className="grid items-center gap-10 lg:grid-cols-[1fr_auto_1fr] lg:gap-14">
-          <div data-quiet className="animate-pop text-center lg:text-right">
-            <p className="text-muted">Campaña</p>
-            <p className="text-3xl font-extrabold tracking-tight sm:text-4xl">{ex.campaign}</p>
-            <ul className="mt-6 inline-grid gap-2 text-left">
-              {ex.plan.map((p) => {
-                const [day, what] = p.split(" · ");
-                return (
-                  <li key={p} className="press flex gap-3 rounded-xl border border-border bg-surface px-4 py-2.5 hover:-translate-x-1 hover:border-brand">
-                    <span className="w-9 font-bold text-brand">{day}</span>
-                    {what}
-                  </li>
-                );
-              })}
-            </ul>
+        <div key={ex.id} className="grid items-center gap-10 lg:grid-cols-[1fr_auto_1fr] lg:gap-10">
+          <div data-quiet className="animate-pop mx-auto w-full max-w-sm min-w-0 lg:mr-0">
+            <Panel title={ex.campaign} hint="Campaña de la semana" bodyClassName="divide-y divide-border p-0">
+              {ex.plan.map(([when, format, platform, title]) => (
+                <PlanRow key={title} when={when} item={{ id: title, time: "18:00", format, platform, title, status: "planned" }} />
+              ))}
+            </Panel>
           </div>
 
           <div className={`animate-pop relative mx-auto max-lg:order-first h-[480px] w-[250px] overflow-hidden rounded-[40px] border-[6px] border-noche bg-gradient-to-br shadow-lg ${ex.gradient}`}>
@@ -112,25 +120,31 @@ export function Examples() {
             </div>
           </div>
 
-          <div data-quiet className="animate-pop text-center lg:text-left">
-            <p className="text-muted">El texto, según la red</p>
-            <div className="mt-3 flex justify-center gap-2 lg:justify-start" role="group" aria-label="Red">
-              {NETS.map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  aria-pressed={net === n}
-                  aria-label={NETWORK_NAME[n]}
-                  onClick={() => setNet(n)}
-                  className={`press rounded-xl p-1 ring-2 ${net === n ? "ring-brand" : "opacity-55 ring-transparent hover:opacity-100"}`}
-                >
-                  <NetworkIcon network={n} className="size-10" />
-                </button>
-              ))}
-            </div>
-            <p key={net} aria-live="polite" className="animate-pop mt-4 min-h-36 text-lg leading-relaxed">
-              {ex.captions[net]}
-            </p>
+          <div data-quiet className="animate-pop mx-auto w-full max-w-sm min-w-0 lg:ml-0">
+            <Panel
+              title="Texto"
+              hint={`Para ${NETWORK_NAME[net]}`}
+              action={
+                <div className="flex gap-1" role="group" aria-label="Red">
+                  {NETS.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      aria-pressed={net === n}
+                      aria-label={NETWORK_NAME[n]}
+                      onClick={() => setNet(n)}
+                      className={`press rounded-xl p-1 ring-2 ${net === n ? "ring-brand" : "opacity-55 ring-transparent hover:opacity-100"}`}
+                    >
+                      <NetworkIcon network={n} className="size-8" />
+                    </button>
+                  ))}
+                </div>
+              }
+            >
+              <p key={net} aria-live="polite" className="animate-pop min-h-40 leading-relaxed">
+                {ex.captions[net]}
+              </p>
+            </Panel>
           </div>
         </div>
       </div>

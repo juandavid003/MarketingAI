@@ -103,7 +103,7 @@ export default async function VideoAssetPage({
   const canRetry = video.status === "error" || stalled;
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
+    <main className="app-page app-page-text">
       <PageHeader
         backHref={`/business/${id}/videos`}
         backLabel="Volver a Videos"

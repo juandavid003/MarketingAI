@@ -59,9 +59,8 @@ export default async function IdeasPage({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
+    <main className="app-page">
       <PageHeader
-        eyebrow="1 · Detectar oportunidades"
         title="Oportunidades"
         description="Qué vender, qué promoción lanzar y qué necesita comunicar tu negocio: a partir de tu perfil, las fechas que vienen, tu competencia y lo que ya funcionó."
       />
@@ -130,7 +129,7 @@ export default async function IdeasPage({
         {seasonal.length === 0 ? (
           <p className="mt-3 text-sm text-muted">No hay fechas importantes en las próximas semanas.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-border">
+          <ul className="divide-y divide-border rounded-xl border border-border bg-surface px-5 shadow-xs">
             {seasonal.map((e) => (
               <li key={e.key + e.date.toISOString()} className="flex flex-wrap items-start justify-between gap-3 py-3">
                 <div className="min-w-0 flex-1">

@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { requireBusinessAccess } from "@/lib/dal";
 import { profileCompleteness } from "@/lib/profileCompleteness";
+import { ProfileProgress } from "@/components/app/views";
 import { PageHeader } from "@/components/ui/PageHeader";
 import ProfileForm from "./ProfileForm";
 import { uploadLogo, removeLogo } from "./actions";
@@ -28,26 +29,16 @@ export default async function BusinessProfileEditPage({
   const { percent, missing } = profileCompleteness(business);
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-12">
+    <main className="app-page app-page-text">
       <PageHeader
         title="Perfil del negocio"
-        description="La IA usa toda esta información para personalizar estrategias, guiones y textos. Mientras más completo, mejores resultados."
+        description="Lo que la IA sabe de ti. Mientras más completo, mejor escribe."
       />
 
-      <div className="mb-8 rounded-lg border border-border p-4">
-        <div className="flex items-center justify-between text-sm">
-          <span className="font-medium">Perfil completo al {percent}%</span>
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-border">
-          <div className="h-full rounded-full bg-brand" style={{ width: `${percent}%` }} />
-        </div>
-        {missing.length > 0 && (
-          <p className="mt-2 text-xs text-muted">Falta: {missing.join(", ")}.</p>
-        )}
-      </div>
+      <ProfileProgress percent={percent}>{missing.length > 0 && <>Falta: {missing.join(", ")}.</>}</ProfileProgress>
 
-      <section id="logo" className="mb-8 rounded-lg border border-border p-4">
-        <p className="font-medium">Logo de la marca</p>
+      <section id="logo" className="my-6 rounded-xl border border-border bg-surface p-5 shadow-xs">
+        <p className="font-bold tracking-tight">Logo de la marca</p>
         <p className="mt-1 text-sm text-muted">
           Aparece pequeño en la esquina superior izquierda de los videos que armamos y de los creativos. Mejor PNG con
           fondo transparente.
@@ -60,7 +51,7 @@ export default async function BusinessProfileEditPage({
             <img src={fileUrl(business.logoPath)} alt="Logo actual" className="h-14 max-w-32 rounded border border-border bg-[repeating-conic-gradient(#e5e5e5_0_25%,transparent_0_50%)] bg-[length:12px_12px] object-contain p-1" />
           )}
           <form action={uploadLogo.bind(null, business.id)} className="flex flex-wrap items-center gap-2">
-            <input name="logo" type="file" accept="image/png,image/jpeg,image/webp" required className="text-sm" />
+            <input name="logo" type="file" aria-label="Archivo del logo" accept="image/png,image/jpeg,image/webp" required className="text-sm" />
             <Button type="submit" size="sm" variant="secondary">
               {business.logoPath ? "Cambiar logo" : "Subir logo"}
             </Button>

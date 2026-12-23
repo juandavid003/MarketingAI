@@ -111,8 +111,8 @@ export default async function BillingPage({
   }
 
   return (
-    <main className="mx-auto max-w-3xl px-6 py-10">
-      <PageHeader eyebrow={business.name} title="Plan y créditos" />
+    <main className="app-page app-page-text">
+      <PageHeader title="Plan y créditos" />
 
       <div className="space-y-3">
         {query.paid && (
