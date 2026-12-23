@@ -14,7 +14,7 @@ const WORRIES = [
 // screen; scrolling back undoes it.
 export function Worries() {
   return (
-    <ul className="space-y-10 sm:space-y-14">
+    <ul data-quiet className="space-y-10 sm:space-y-14">
       {WORRIES.map(([worry, fix]) => (
         <Worry key={worry} worry={worry} fix={fix} />
       ))}

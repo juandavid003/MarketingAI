@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { Select, Textarea, Label } from "@/components/ui/Field";
 import { CostChip } from "@/components/ui/CostChip";
 import { NoCredits } from "@/components/ui/NoCredits";
-import { formatCredits } from "@/lib/plan";
+import { useFormatCost } from "@/components/ui/CostUnit";
 
 export type SceneModelOption = {
   id: string;
@@ -77,6 +77,7 @@ export function AiTakeForm({
   }
   const selected = models.find((m) => m.id === modelId);
 
+  const formatCost = useFormatCost();
   const short = creditsUsd != null && selected?.costUsd != null && creditsUsd < selected.costUsd;
 
   return (
@@ -92,7 +93,7 @@ export function AiTakeForm({
             {models.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name} · {m.tagline}
-                {m.costUsd != null ? ` · ≈ ${formatCredits(m.costUsd)} créditos` : ""}
+                {m.costUsd != null ? ` · ≈ ${formatCost(m.costUsd)}` : ""}
                 {m.recommended ? " — recomendado" : ""}
               </option>
             ))}

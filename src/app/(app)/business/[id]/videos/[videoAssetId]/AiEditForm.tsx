@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Wand2 } from "lucide-react";
 import { startAiVideoEdit, type AiEditState } from "../../video-actions";
 import { Button } from "@/components/ui/Button";
+import { useCostInUsd } from "@/components/ui/CostUnit";
 import { Select, Textarea, Label } from "@/components/ui/Field";
 
 export type EditPlatformChoice = { id: string; label: string; range: string };
@@ -26,6 +27,7 @@ export function AiEditForm({
   defaultPlatform: string;
   busy: boolean;
 }) {
+  const inUsd = useCostInUsd();
   const [state, action, pending] = useActionState(
     startAiVideoEdit.bind(null, businessId, videoAssetId),
     {} as AiEditState
@@ -80,7 +82,7 @@ export function AiEditForm({
       <p className="text-xs text-muted">
         La IA elige los mejores momentos (puede poner la frase más fuerte al inicio), agrega el gancho y el CTA en
         pantalla, subtítulos (si escribiste lo que se dice) y tu logo, y escribe el texto de la publicación. Se crea una
-        versión nueva; las anteriores se conservan. Se descuenta de tus créditos.
+        versión nueva; las anteriores se conservan.{inUsd ? "" : " Se descuenta de tus créditos."}
       </p>
       <Button type="submit" size="sm" disabled={pending || busy}>
         <Wand2 className="size-3.5" />

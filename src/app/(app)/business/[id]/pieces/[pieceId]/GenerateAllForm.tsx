@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Select, Label } from "@/components/ui/Field";
 import { CostChip } from "@/components/ui/CostChip";
 import { NoCredits } from "@/components/ui/NoCredits";
-import { formatCredits } from "@/lib/plan";
+import { useFormatCost } from "@/components/ui/CostUnit";
 
 export type WholeVideoOption = {
   id: string; // "auto" or a Higgsfield model
@@ -48,6 +48,7 @@ export function GenerateAllForm({
   const [improve, setImprove] = useState(true);
   const selected = options.find((o) => o.id === modelId) ?? options[0];
 
+  const formatCost = useFormatCost();
   const total = (selected?.totalUsd ?? 0) + (textAi && improve ? promptCostUsd : 0);
   const short = creditsUsd != null && creditsUsd < total;
 
@@ -59,7 +60,7 @@ export function GenerateAllForm({
         <Select id="generate-all-model" name="model" value={modelId} onChange={(e) => setModelId(e.target.value)}>
           {options.map((o) => (
             <option key={o.id} value={o.id}>
-              {o.label} · ≈ {formatCredits(o.totalUsd)} créditos
+              {o.label} · ≈ {formatCost(o.totalUsd)}
             </option>
           ))}
         </Select>

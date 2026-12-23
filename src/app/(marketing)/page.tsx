@@ -4,9 +4,10 @@ import { ArrowRight, PlayCircle } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getPlanSettings } from "@/lib/credits";
-import { formatCredits, planReels } from "@/lib/plan";
+import { CREDIT_PACKS, planReels } from "@/lib/plan";
 import { parseLandingVideo } from "@/lib/landing";
 import { NetworkIcon, NETWORK_NAME, type Network } from "@/components/NetworkIcon";
+import { Backdrop } from "./landing/Backdrop";
 import { HeroBoard } from "./landing/HeroBoard";
 import { VideoStage } from "./landing/VideoStage";
 import { Worries } from "./landing/Worries";
@@ -32,7 +33,7 @@ export default async function Home() {
   const faq: [string, string][] = [
     [
       "¿La IA se paga aparte?",
-      `No. Incluye ${formatCredits(plan.creditsUsd)} créditos al mes, unos ${planReels(plan.creditsUsd)} videos de 30 segundos. Los del plan se renuevan y no se acumulan; las recargas no vencen.`,
+      `No. Los $${price} ya la incluyen: unos ${planReels(plan.creditsUsd)} videos de 30 segundos al mes, que se renuevan y no se acumulan. Si quieres más, recargas desde $${CREDIT_PACKS[0].priceCents / 100}, y esas recargas no vencen.`,
     ],
     ["¿Necesito saber de marketing?", "No. El sistema propone y tú apruebas."],
     ["¿Garantizan más ventas?", "No. Tienes constancia y datos para saber qué funciona; vender depende también de tu oferta."],
@@ -40,9 +41,10 @@ export default async function Home() {
   ];
 
   return (
-    <main className="flex-1 overflow-x-clip">
-      <section className="mx-auto grid max-w-6xl items-center gap-14 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24 lg:pb-28">
-        <div>
+    <main className="relative isolate flex-1 overflow-x-clip">
+      <Backdrop />
+      <section data-shape="loose" className="mx-auto grid max-w-6xl items-center gap-14 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24 lg:pb-28">
+        <div data-quiet>
           <h1 className="text-[2.75rem] leading-[1.03] font-extrabold tracking-tight text-balance sm:text-7xl">
             Deja de improvisar <span className="text-brand">tu contenido.</span>
           </h1>
@@ -74,26 +76,26 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="video" className="scroll-mt-16 px-4 pt-20 pb-24 sm:px-6 sm:pt-28">
+      <section id="video" data-shape="calendar" className="scroll-mt-16 px-4 pt-20 pb-24 sm:px-6 sm:pt-28">
         <Title>Míralo en un minuto</Title>
         <div className="widen mt-10">
           <VideoStage video={parseLandingVideo(video?.value)} />
         </div>
       </section>
 
-      <section className="border-y border-border bg-surface px-4 py-24 sm:px-6 sm:py-36">
+      <section data-shape="lanes" className="border-y border-border bg-surface/55 px-4 py-24 sm:px-6 sm:py-36">
         <h2 className="sr-only">Lo que deja de preocuparte</h2>
         <div className="mx-auto max-w-6xl">
           <Worries />
         </div>
       </section>
 
-      <section id="como-funciona" className="scroll-mt-16 pt-20 sm:pt-28">
+      <section id="como-funciona" data-shape="bars" className="scroll-mt-16 pt-20 sm:pt-28">
         <Title>Así trabaja cada mes</Title>
         <ScrollStory />
       </section>
 
-      <section id="ejemplos" className="scroll-mt-16 border-y border-border bg-surface px-4 py-20 sm:px-6 sm:py-28">
+      <section id="ejemplos" data-shape="calendar" className="scroll-mt-16 border-y border-border bg-surface/55 px-4 py-20 sm:px-6 sm:py-28">
         <div className="mx-auto max-w-6xl">
           <Title>¿Cómo se vería en tu negocio?</Title>
           <Reveal className="mt-8">
@@ -102,7 +104,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section id="precio" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-20 sm:px-6 sm:py-28">
+      <section id="precio" data-shape="growth" className="mx-auto max-w-6xl scroll-mt-16 px-4 py-20 sm:px-6 sm:py-28">
         <Reveal>
           <PricingPanel plan={plan} href={href} signedIn={session != null} />
         </Reveal>
@@ -110,7 +112,7 @@ export default async function Home() {
 
       <section id="faq" className="mx-auto max-w-3xl scroll-mt-16 px-4 pb-24 sm:px-6">
         <Title>Preguntas</Title>
-        <div className="mt-8 divide-y divide-border border-y border-border">
+        <div data-quiet className="mt-8 divide-y divide-border border-y border-border">
           {faq.map(([q, a]) => (
             <details key={q} name="faq" className="group">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-bold transition-colors hover:text-brand">
@@ -137,7 +139,7 @@ export default async function Home() {
 }
 
 function Title({ children }: { children: React.ReactNode }) {
-  return <h2 className="px-4 text-center text-3xl font-extrabold tracking-tight text-balance sm:text-5xl">{children}</h2>;
+  return <h2 data-quiet className="px-4 text-center text-3xl font-extrabold tracking-tight text-balance sm:text-5xl">{children}</h2>;
 }
 
 function Cta({ href, children }: { href: string; children: React.ReactNode }) {

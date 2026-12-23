@@ -77,7 +77,7 @@ export function Examples() {
 
       <div {...panelProps("ejemplo", id)} className="mt-10 rounded-3xl">
         <div key={ex.id} className="grid items-center gap-10 lg:grid-cols-[1fr_auto_1fr] lg:gap-14">
-          <div className="animate-pop text-center lg:text-right">
+          <div data-quiet className="animate-pop text-center lg:text-right">
             <p className="text-muted">Campaña</p>
             <p className="text-3xl font-extrabold tracking-tight sm:text-4xl">{ex.campaign}</p>
             <ul className="mt-6 inline-grid gap-2 text-left">
@@ -105,14 +105,14 @@ export function Examples() {
                 </span>
               ))}
             </div>
-            <Play className="absolute inset-0 m-auto size-12 fill-white/80 text-white/80" aria-hidden />
+            <Play className="absolute inset-x-0 top-[58%] mx-auto size-12 fill-white/80 text-white/80" aria-hidden />
             <div className="absolute inset-x-0 bottom-0 bg-black/60 px-4 pt-3 pb-5 text-left text-xs text-white">
               <p className="font-bold">{ex.handle}</p>
               <p className="line-clamp-2">{ex.hook}</p>
             </div>
           </div>
 
-          <div className="animate-pop text-center lg:text-left">
+          <div data-quiet className="animate-pop text-center lg:text-left">
             <p className="text-muted">El texto, según la red</p>
             <div className="mt-3 flex justify-center gap-2 lg:justify-start" role="group" aria-label="Red">
               {NETS.map((n) => (

@@ -70,7 +70,7 @@ export function AiSettingsCard({ businessId }: { businessId: string }) {
           <CheckCircle2 className="size-4 text-green-600 dark:text-green-400" />
           IA incluida
         </p>
-        <p className="mt-1 text-sm text-muted">Estrategia, guiones, videos e imágenes ya funcionan con los créditos de tu plan.</p>
+        <p className="mt-1 text-sm text-muted">Estrategia, guiones, videos e imágenes ya funcionan. No tienes que conectar nada.</p>
       </div>
       <LinkButton href={`/business/${businessId}/settings`} variant="secondary" size="sm" className="shrink-0">
         Ver consumo

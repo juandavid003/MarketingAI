@@ -136,7 +136,7 @@ export default async function AdminPage() {
     <main className="mx-auto max-w-4xl px-6 py-12">
       <PageHeader
         title="Clientes y pagos"
-        description={`Cada negocio paga ${formatUsd(settings.priceCents)} al mes con ${formatCredits(settings.creditsUsd)} créditos de IA. PayPhone activa el negocio solo; las transferencias las apruebas tú aquí.`}
+        description={`Cada negocio paga ${formatUsd(settings.priceCents)} al mes con ${formatUsd(Math.round(settings.creditsUsd * 100))} de IA incluida. PayPhone activa el negocio solo; las transferencias las apruebas tú aquí.`}
       />
 
       {(!keys.claude || !keys.higgsfield) && (
@@ -348,13 +348,13 @@ export default async function AdminPage() {
           <FormField
             label="Créditos de IA incluidos al mes"
             htmlFor="credits"
-            hint={`1 crédito = US$0,01 de IA. Con lo guardado son unos ${planReels(settings.creditsUsd)} videos de 30 s, y si el cliente los gasta todos te quedan US$${netUsd(settings.priceCents, settings.creditsUsd).toFixed(2)} después de PayPhone.`}
+            hint={`1 crédito = US$0,01 de IA. Lo guardado equivale a ${formatUsd(Math.round(settings.creditsUsd * 100))}: unos ${planReels(settings.creditsUsd)} videos de 30 s, y si el cliente los gasta todos te quedan US$${netUsd(settings.priceCents, settings.creditsUsd).toFixed(2)} después de PayPhone.`}
           >
             <Input id="credits" name="credits" type="number" min="1" step="1" defaultValue={toCredits(settings.creditsUsd)} className="max-w-40" />
           </FormField>
           <p className="text-xs text-muted">
             Recargas (te queda, ya sin la comisión de PayPhone de {(PAYPHONE_FEE * 100).toFixed(2)}% y con todo gastado):{" "}
-            {CREDIT_PACKS.map((p) => `${formatUsd(p.priceCents)} → ${formatCredits(p.creditsUsd)} créditos (US$${netUsd(p.priceCents, p.creditsUsd).toFixed(2)})`).join(" · ")}
+            {CREDIT_PACKS.map((p) => `${formatUsd(p.priceCents)} → ${formatUsd(Math.round(p.creditsUsd * 100))} de IA, ${formatCredits(p.creditsUsd)} créditos (te quedan US$${netUsd(p.priceCents, p.creditsUsd).toFixed(2)})`).join(" · ")}
           </p>
           <FormField
             label="Datos para transferencia"
@@ -493,7 +493,7 @@ function BusinessRow({
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-medium">{business.name}</span>
         {statusBadge(status)}
-        <span className="text-xs text-muted tabular-nums">{formatCredits(business.creditsUsd)} créditos</span>
+        <span className="text-xs text-muted tabular-nums">{formatUsd(Math.round(business.creditsUsd * 100))} de IA ({formatCredits(business.creditsUsd)} créditos)</span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {status.kind !== "demo" && (

@@ -3,13 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Check, CreditCard, Landmark, MessageCircleReply } from "lucide-react";
-import { CREDIT_PACKS, formatCredits, planReels } from "@/lib/plan";
+import { CREDIT_PACKS, planReels } from "@/lib/plan";
 import { orderFor } from "@/lib/landing";
 import { Slider } from "./ui";
 
 const INCLUDED: [string, string][] = [
   ["Plan de cada mes", "Calendario con campañas, fechas clave e ideas para tu negocio."],
-  ["Guiones, textos y videos", "Se hacen con tus créditos. Tú revisas y apruebas."],
+  ["Guiones, textos y videos", "La IA ya está pagada. Tú revisas y apruebas."],
   ["Publicación en 4 redes", "Instagram, Facebook, TikTok y YouTube Shorts."],
   ["Enlaces a WhatsApp que se miden", "Sabes qué publicación trajo cada consulta."],
   ["Reporte y recomendaciones", "Qué repetir, qué cambiar y qué soltar el mes siguiente."],
@@ -51,7 +51,7 @@ export function PricingPanel({ plan, href, signedIn }: { plan: { priceCents: num
           <Slider label="¿Cuántos videos quieres este mes?" value={videos} min={included} max={included + 32} format={String} onChange={setVideos} inverted />
           <p className="mt-3 min-h-10 text-sm text-white/85">
             {order.packs.length === 0
-              ? `Incluidos en el plan: ${formatCredits(plan.creditsUsd)} créditos que se renuevan cada mes.`
+              ? "Ya están incluidos en el plan y se renuevan cada mes."
               : `Sumas ${order.packs.map((p) => `${p.count > 1 ? `${p.count} recargas` : "una recarga"} de $${p.pack.priceCents / 100}`).join(" y ")}, cuando la necesites. No vence.`}
           </p>
         </div>
