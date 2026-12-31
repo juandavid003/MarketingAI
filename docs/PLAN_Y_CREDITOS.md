@@ -35,6 +35,12 @@ Código: `src/lib/plan.ts` (reglas puras), `src/lib/credits.ts` (saldo, cobro, c
 
 ## Próximamente: respuestas automáticas
 
+Objetivo: conectar el contenido con la venta. Alguien pregunta el precio en un video → la IA responde, detecta el interés, ayuda a reservar y, si no reserva, hace un seguimiento autorizado. Requisitos para cuando se construya:
+
+- Responder solo con información aprobada por el negocio; nunca inventar precios, promociones ni disponibilidad. Si no la tiene, pasa la conversación a una persona.
+- Seguimiento solo con consentimiento registrado, y con forma de darse de baja.
+- Protección de datos de los clientes finales: guardar lo mínimo, permitir borrarlo y cubrirlo en la política de privacidad.
+
 Responder comentarios y mensajes de los videos, descontando créditos. **No está desarrollado.** Costo estimado por respuesta (2.500 tokens de entrada, 450 de salida):
 
 | Modelo | Entrada / salida por millón | 1.000 respuestas |

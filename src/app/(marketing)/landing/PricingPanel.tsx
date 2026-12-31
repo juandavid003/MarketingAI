@@ -17,8 +17,8 @@ const INCLUDED: [string, string][] = [
 
 type Method = "payphone" | "transfer";
 
-// The whole decision in one place: the system plus its credits, how many
-// videos you want, what's included, what's coming and the button to pay.
+// The whole decision in one place. What stands out is the system's price; the
+// credits come after it, and the total to pay is always next to the button.
 export function PricingPanel({ plan, href, signedIn }: { plan: { priceCents: number; creditsUsd: number }; href: string; signedIn: boolean }) {
   const included = planReels(plan.creditsUsd);
   const [videos, setVideos] = useState(included);
@@ -31,26 +31,24 @@ export function PricingPanel({ plan, href, signedIn }: { plan: { priceCents: num
 
   return (
     <div className="brand-gradient grid gap-8 rounded-3xl p-5 text-white shadow-lg sm:p-10 lg:grid-cols-[1fr_1.05fr] lg:gap-12">
-      <div className="flex flex-col justify-between gap-10">
-        <h2 className="text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
-          El sistema cuesta ${systemUsd} al mes. Le sumamos ${creditsWorthUsd} en créditos para que crees tu contenido.
+      <div className="flex flex-col gap-8">
+        <h2>
+          <span className="block text-lg font-semibold text-white/85">El sistema completo</span>
+          <span className="flex items-end gap-3">
+            <span className="text-8xl leading-none font-extrabold tracking-tighter sm:text-9xl">${systemUsd}</span>
+            <span className="pb-2 text-xl font-semibold sm:pb-3">al mes</span>
+          </span>
         </h2>
 
-        <div aria-live="polite" className="grid items-center gap-3 text-center sm:grid-cols-[1fr_auto_1fr]">
-          <Sum big={`$${systemUsd}`} small="el sistema completo" />
-          <span className="text-3xl font-light" aria-label="más">
-            +
-          </span>
-          <Sum big={`$${creditsWorthUsd + extra}`} small={extra > 0 ? `en créditos: $${creditsWorthUsd} del plan y $${extra} de recarga` : "en créditos, cada mes"} />
-          <div className="rounded-2xl bg-white p-4 text-crepusculo shadow-lg sm:col-span-3">
-            <p className="text-2xl font-extrabold tabular-nums sm:text-3xl">
-              ${total} = unos {order.videos} videos
-            </p>
-            <p className="text-sm text-zafiro">de 30 s, con guion y textos, y tu marketing organizado todo el mes</p>
-          </div>
+        <div aria-live="polite" className="flex items-center gap-4 rounded-2xl bg-white p-4 text-crepusculo shadow-lg sm:p-5">
+          <p key={extra} className="animate-pop text-3xl font-extrabold tabular-nums sm:text-4xl">+ ${creditsWorthUsd + extra}</p>
+          <p className="text-sm leading-snug text-zafiro">
+            <strong className="block text-base text-crepusculo">en créditos para crear</strong>
+            unos {order.videos} videos de 30 s
+          </p>
         </div>
 
-        <div>
+        <div className="lg:mt-auto">
           <p className="font-bold">Recarga créditos cuando quieras</p>
           <div className="mt-3 mb-6 grid grid-cols-3 gap-2">
             {CREDIT_PACKS.map((p) => {
@@ -73,23 +71,15 @@ export function PricingPanel({ plan, href, signedIn }: { plan: { priceCents: num
           <Slider label="¿Cuántos videos quieres este mes?" value={videos} min={included} max={included + 32} format={String} onChange={setVideos} inverted />
           <p className="mt-3 min-h-10 text-sm text-white/85">
             {order.packs.length === 0
-              ? `Alcanzan con los $${creditsWorthUsd} en créditos del plan, que se renuevan cada mes. Si quieres más, recargas cuando quieras.`
+              ? "Vienen con tu plan y se renuevan cada mes."
               : `Sumas ${order.packs.map((p) => `${p.count > 1 ? `${p.count} recargas` : "una recarga"} de $${p.pack.priceCents / 100}`).join(" y ")}, cuando quieras. Lo que recargas no vence.`}
           </p>
         </div>
       </div>
 
       <div className="rounded-2xl bg-surface p-5 text-foreground sm:p-7">
-        <p className="flex items-baseline gap-2">
-          <span className="text-6xl font-extrabold tracking-tight">${price}</span>
-          <span className="text-muted">al mes, por negocio</span>
-        </p>
-
-        <p className="mt-2 font-semibold text-brand">
-          ${systemUsd} el sistema + ${creditsWorthUsd} en créditos incluidos
-        </p>
-
-        <div className="mt-5 border-t border-border-strong">
+        <h3 className="text-xl font-extrabold tracking-tight">Todo esto incluye</h3>
+        <div className="mt-3 border-t border-border-strong">
           {INCLUDED.map(([t, d], i) => (
             <details key={t} name="incluye" open={i === 0} className="group border-b border-border">
               <summary className="flex cursor-pointer list-none items-center gap-3 py-3 font-semibold transition-colors hover:text-brand">
@@ -103,7 +93,7 @@ export function PricingPanel({ plan, href, signedIn }: { plan: { priceCents: num
           ))}
           <p className="flex items-center gap-3 py-3 text-sm">
             <MessageCircleReply className="size-5 shrink-0 text-muted" aria-hidden />
-            <span className="flex-1">Respuestas automáticas a comentarios y mensajes</span>
+            <span className="flex-1">Respuestas con IA que atienden, reservan y hacen seguimiento</span>
             <span className="shrink-0 rounded-md bg-brand-soft px-2 py-1 text-xs font-bold text-brand">Próximamente</span>
           </p>
         </div>
@@ -119,11 +109,21 @@ export function PricingPanel({ plan, href, signedIn }: { plan: { priceCents: num
           </p>
         </fieldset>
 
+        <dl className="mt-5 space-y-1 border-t border-border-strong pt-4 text-sm tabular-nums">
+          <Row label="Sistema" value={systemUsd} />
+          <Row label="Créditos incluidos" value={creditsWorthUsd} />
+          {extra > 0 && <Row label="Recarga, solo este mes" value={extra} />}
+          <div className="flex justify-between text-base font-bold">
+            <dt>{extra > 0 ? "Total este mes" : "Total al mes, por negocio"}</dt>
+            <dd>${total}</dd>
+          </div>
+        </dl>
+
         <Link
           href={href}
           className="press brand-gradient group mt-5 flex w-full items-center justify-center gap-2 rounded-xl px-6 py-4 text-lg font-bold text-white hover:shadow-md"
         >
-          {signedIn ? "Ir a mi cuenta" : `Empezar por $${price}`}
+          {signedIn ? "Ir a mi cuenta" : "Empezar ahora"}
           <ArrowRight className="size-5 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
         </Link>
         <p className="mt-3 text-center text-sm text-muted">
@@ -134,13 +134,11 @@ export function PricingPanel({ plan, href, signedIn }: { plan: { priceCents: num
   );
 }
 
-function Sum({ big, small }: { big: string; small: string }) {
+function Row({ label, value }: { label: string; value: number }) {
   return (
-    <div className="h-full rounded-2xl bg-white/10 p-4">
-      <p key={big} className="animate-pop text-2xl font-extrabold tabular-nums">
-        {big}
-      </p>
-      <p className="text-xs text-white/85">{small}</p>
+    <div className="flex justify-between text-muted">
+      <dt>{label}</dt>
+      <dd>${value}</dd>
     </div>
   );
 }

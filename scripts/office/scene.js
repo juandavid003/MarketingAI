@@ -1,23 +1,28 @@
-// The landing's office: one floor, four departments (the app's four steps)
+// The landing's office: one floor, a department per module of the app
 // taking a sample campaign from the idea to the result. Everything is a pure
 // function of the time, so any frame can be drawn on its own and the last one
 // joins the first. render.mjs turns it into the video. See README.md.
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 
-export const DURATION = 39;
+export const DURATION = 60;
 
 // What is said, by whom and when (seconds). The texts are drawn by the page
 // over the video, so they stay sharp; `step` is the department at work.
 export const LINES = [
-  { from: 1.0, to: 4.8, who: "ideas", text: "Los viernes es cuando más piden. Hagamos un 2x1." },
-  { from: 7.8, to: 10.8, who: "crear", text: "Lo cuento en un video de 30 segundos." },
-  { from: 11.1, to: 13.7, who: "ideas", text: "Que empiece con la masa." },
-  { from: 16.5, to: 19.3, who: "crear", text: "Así quedó. ¿Lo publicamos?" },
-  { from: 19.6, to: 21.8, who: "tu", text: "Aprobado" },
-  { from: 24.3, to: 27.6, who: "publicar", text: "Sale el viernes a las 6, en las cuatro redes." },
-  { from: 28.0, to: 31.0, who: "medir", text: "Trajo 31 consultas. Fue lo mejor del mes." },
-  { from: 33.4, to: 36.4, who: "ideas", text: "Entonces lo repetimos el próximo viernes." },
+  { from: 1.0, to: 4.4, who: "negocio", text: "Esto vende el negocio y estos son sus precios." },
+  { from: 5.8, to: 9.0, who: "ideas", text: "La competencia no ofrece nada los viernes. Hagamos un 2x1." },
+  { from: 12.1, to: 14.8, who: "crear", text: "Escribo el guion y grabo un video de 30 segundos." },
+  { from: 15.0, to: 17.0, who: "ideas", text: "Que empiece con la masa." },
+  { from: 19.9, to: 22.3, who: "crear", text: "Así quedó. ¿Lo publicamos?" },
+  { from: 22.6, to: 24.6, who: "tu", text: "Aprobado" },
+  { from: 27.2, to: 30.5, who: "publicar", text: "Al calendario: viernes a las 6, en las cuatro redes." },
+  { from: 32.3, to: 35.3, who: "responder", text: "Preguntan el precio. Respondo con lo que aprobó el negocio." },
+  { from: 35.8, to: 38.2, who: "responder", text: "Mesa reservada, viernes a las 8." },
+  { from: 38.6, to: 41.3, who: "responder", text: "Si alguien no reserva, le escribo después, con su permiso." },
+  { from: 43.0, to: 46.0, who: "medir", text: "31 consultas y 12 ventas. Fue lo que más vendió." },
+  { from: 48.6, to: 51.8, who: "negocio", text: "Lo guardo: aquí funcionan los viernes y los videos de la masa." },
+  { from: 54.3, to: 57.2, who: "ideas", text: "Ya sé qué proponer la próxima semana." },
 ];
 
 const C = {
@@ -104,7 +109,7 @@ function pizza(c, x, y, r, turn = 0) {
 // People
 // ---------------------------------------------------------------------------
 
-function person({ skin, hair, top, legs, style = "short", scale = 1 }) {
+function person({ skin, hair, top, legs, style = "short", headset = false, scale = 1 }) {
   const root = new THREE.Group();
   root.scale.setScalar(scale);
   const body = group(root, 0, 0, 0);
@@ -136,6 +141,12 @@ function person({ skin, hair, top, legs, style = "short", scale = 1 }) {
   for (const s of [-1, 1]) {
     ball(head, 0.022, C.noche, s * 0.07, 0.165, 0.182);
     ball(head, 0.035, skin, s * 0.188, 0.14, 0);
+  }
+  if (headset) {
+    const band = add(head, new THREE.TorusGeometry(0.222, 0.018, 12, 40, Math.PI), mat(C.noche), 0, 0.17, 0);
+    band.scale.y = 1.12;
+    for (const s of [-1, 1]) ball(head, 0.055, C.noche, s * 0.215, 0.15, 0);
+    capsule(head, 0.012, 0.13, C.noche, 0.15, 0.075, 0.13).rotation.set(1.1, 0.5, 0);
   }
   const mouth = ball(head, 0.026, "#8c3b34", 0, 0.075, 0.19);
 
@@ -207,45 +218,68 @@ function pose(p, { phase = 0, stride = 0, talk = 0, t = 0, seed = 0, sit = false
 
 // Around the central table: [across the screen, towards the camera].
 const spot = (s, d) => [(s + d) / Math.SQRT2, (d - s) / Math.SQRT2];
-const HOME = { ideas: [-5.6, -2.6], crear: [5.5, -1.7], publicar: [2.1, 4.1], medir: [-3.3, 1.9] };
-const MEET = { ideas: spot(-1.6, -0.75), medir: spot(-2.0, 0.95), crear: spot(1.6, -0.75), publicar: spot(2.05, 0.95) };
-const VISIT = { ideas: [2.55, -2.35], medir: [-3.9, -2.1] };
+// The floor is drawn in two halves with their own origin: the west one (your
+// business, results) and the east one (the rest, around the table).
+const HALF = 4.35;
+const west = (x, z) => [x - HALF, z];
+const east = (x, z) => [x + HALF, z];
+const TABLE = east(0, 0);
+const HOME = {
+  negocio: west(-5.6, -2.6), ideas: east(-6.4, -2.4), crear: east(5.5, -1.7),
+  medir: west(-3.3, 1.9), responder: east(-7.0, 4.1), publicar: east(1.9, 4.1),
+};
+const MEET = { ideas: east(...spot(-1.6, -0.75)), responder: east(...spot(-2.0, 0.95)), crear: east(...spot(1.6, -0.75)), publicar: east(...spot(2.05, 0.95)) };
+const VISIT = { ideas: east(2.55, -2.35), medir: west(-3.9, -2.1), negocio: [-3.7, -1.5] };
 
 const LEADS = {
+  negocio: {
+    look: { skin: "#c98f68", hair: "#2a2230", top: "#2f7f8f", legs: C.noche, style: "short" },
+    walks: [
+      { from: 51.9, to: 54.2, path: [HOME.negocio, [-8.4, -1.2], [-6.0, -1.0], VISIT.negocio] },
+      { from: 57.2, to: 59.5, path: [VISIT.negocio, [-6.0, -1.0], [-8.4, -1.2], HOME.negocio] },
+    ],
+    looks: [[0, CAMERA_SIDE * 0.6], [48.0, VISIT.medir], [54.2, HOME.ideas], [59.5, CAMERA_SIDE * 0.6]],
+  },
   ideas: {
     look: { skin: "#e8b48f", hair: "#4a2c20", top: C.brisa, legs: C.crepusculo, style: "long" },
     walks: [
-      { from: 4.7, to: 7.8, path: [HOME.ideas, [-3.6, -1.5], [0.2, -1.75], VISIT.ideas] },
-      { from: 13.9, to: 16.3, path: [VISIT.ideas, [0.2, -2.1], [-1.3, -1.2], MEET.ideas] },
-      { from: 21.9, to: 24.4, path: [MEET.ideas, [-2.8, -1.2], HOME.ideas] },
+      { from: 8.9, to: 12.0, path: [HOME.ideas, east(-3.8, -1.4), east(0.2, -1.75), VISIT.ideas] },
+      { from: 17.1, to: 19.6, path: [VISIT.ideas, east(0.2, -2.1), east(-1.3, -1.2), MEET.ideas] },
+      { from: 24.7, to: 27.4, path: [MEET.ideas, east(-3.0, -1.2), HOME.ideas] },
     ],
-    looks: [[0, CAMERA_SIDE * 0.6], [7.8, 1.45], [16.3, [0, 0]], [24.4, CAMERA_SIDE * 0.6], [32.4, VISIT.medir], [36.6, CAMERA_SIDE * 0.6]],
+    looks: [[0, CAMERA_SIDE * 0.6], [12.0, 1.45], [19.6, TABLE], [27.4, CAMERA_SIDE * 0.6], [53.4, VISIT.negocio], [57.4, CAMERA_SIDE * 0.6]],
   },
   crear: {
     look: { skin: "#a8704c", hair: "#1d1a22", top: C.orange, legs: "#2c3f5e", style: "beard" },
     walks: [
-      { from: 14.2, to: 16.4, path: [HOME.crear, [2.6, -1.7], MEET.crear] },
-      { from: 21.9, to: 24.2, path: [MEET.crear, [2.6, -1.7], HOME.crear] },
+      { from: 17.4, to: 19.7, path: [HOME.crear, east(2.6, -1.7), MEET.crear] },
+      { from: 24.7, to: 27.0, path: [MEET.crear, east(2.6, -1.7), HOME.crear] },
     ],
-    looks: [[0, 2.6], [6.6, -1.4], [8.2, -0.5], [10.9, -1.2], [16.4, CAMERA_SIDE * 0.4], [19.5, [0, 0]], [24.2, 2.6]],
+    looks: [[0, 2.6], [10.9, -1.4], [12.5, -0.5], [14.9, -1.2], [19.7, CAMERA_SIDE * 0.4], [22.5, TABLE], [27.0, 2.6]],
   },
   publicar: {
     look: { skin: "#f0c8a6", hair: "#c07a3e", top: C.crepusculo, legs: "#7f93b2", style: "bun" },
     walks: [
-      { from: 13.8, to: 16.2, path: [HOME.publicar, [1.5, 2.2], [2.2, 0.8], MEET.publicar] },
-      { from: 21.9, to: 24.1, path: [MEET.publicar, [2.2, 0.8], [1.5, 2.2], HOME.publicar] },
+      { from: 17.0, to: 19.5, path: [HOME.publicar, east(1.3, 2.2), east(2.2, 0.8), MEET.publicar] },
+      { from: 24.7, to: 26.9, path: [MEET.publicar, east(2.2, 0.8), east(1.3, 2.2), HOME.publicar] },
     ],
-    looks: [[0, 2.4], [12, CAMERA_SIDE], [16.2, [0, 0]], [24.1, CAMERA_SIDE * 1.3], [28.2, 2.4]],
+    looks: [[0, 2.4], [19.5, TABLE], [26.9, CAMERA_SIDE * 1.3], [31.0, 2.4]],
+  },
+  responder: {
+    look: { skin: "#e8b48f", hair: "#1d1a22", top: "#1f9d6b", legs: "#2c3f5e", style: "short", headset: true },
+    walks: [
+      { from: 16.2, to: 19.6, path: [HOME.responder, east(-6.9, 1.6), east(-4.0, 0.7), MEET.responder] },
+      { from: 24.7, to: 28.2, path: [MEET.responder, east(-4.0, 0.7), east(-6.9, 1.6), HOME.responder] },
+    ],
+    looks: [[0, 2.2], [19.6, TABLE], [28.2, 2.2], [32.0, CAMERA_SIDE * 1.3], [41.6, 2.2]],
   },
   medir: {
     look: { skin: "#7d4f36", hair: "#17141a", top: "#5f8fd0", legs: C.noche, style: "curly" },
     walks: [
-      { from: 13.6, to: 16.3, path: [HOME.medir, [-2.6, 2.0], MEET.medir] },
-      { from: 21.9, to: 24.6, path: [MEET.medir, [-2.6, 2.0], HOME.medir] },
-      { from: 31.0, to: 33.2, path: [HOME.medir, [-3.7, 0], VISIT.medir] },
-      { from: 36.3, to: 38.6, path: [VISIT.medir, [-3.7, 0], HOME.medir] },
+      { from: 46.0, to: 48.3, path: [HOME.medir, west(-3.7, 0), VISIT.medir] },
+      { from: 52.2, to: 54.5, path: [VISIT.medir, west(-3.7, 0), HOME.medir] },
     ],
-    looks: [[0, -1.4], [12, 0.6], [16.3, [0, 0]], [24.6, -1.4], [27.2, CAMERA_SIDE * 1.2], [33.2, HOME.ideas], [38.6, -1.4]],
+    looks: [[0, -1.4], [42.4, CAMERA_SIDE * 1.2], [48.3, HOME.negocio], [54.5, -1.4]],
   },
 };
 
@@ -292,11 +326,13 @@ const talking = (who, t) => {
 // Camera: [seconds, what it looks at (x, z), height of the view]
 // ---------------------------------------------------------------------------
 
-const WIDE = [-0.35, -0.35, 16];
+const WIDE = [-0.35, -0.35, 20.8];
 const SHOTS = [
-  [0, WIDE], [0.5, WIDE], [2.2, [-3.6, -3.7, 8.4]], [4.8, [-3.4, -3.6, 8.1]], [7.6, [3.5, -2.9, 8.2]], [13.7, [3.7, -3.0, 7.8]],
-  [16.3, [0, 0, 7.2]], [21.7, [0, 0, 6.9]], [24.2, [3.4, 2.7, 8.2]], [27.5, [3.5, 2.7, 7.9]], [28.9, [-4.9, 2.4, 8.2]], [30.9, [-4.9, 2.2, 8]],
-  [33.0, [-3.8, -3.2, 8]], [36.2, [-3.8, -3.2, 7.8]], [38.4, WIDE], [DURATION, WIDE],
+  [0, WIDE], [0.4, WIDE], [2.0, [-7.9, -3.6, 8.3]], [4.5, [-7.8, -3.6, 8.1]], [6.2, [0.5, -3.6, 8.2]], [8.9, [0.6, -3.6, 8]],
+  [11.9, [7.9, -2.9, 8.2]], [17.0, [8.05, -3.0, 7.8]], [19.6, [HALF, 0, 7.2]], [24.6, [HALF, 0, 6.9]],
+  [27.2, [7.7, 2.8, 8.2]], [30.5, [7.8, 2.8, 7.9]], [32.3, [-0.7, 2.9, 7.6]], [41.3, [-0.7, 2.9, 7.2]],
+  [43.0, [-9.25, 2.4, 8.2]], [46.0, [-9.25, 2.2, 8]], [48.2, [-8.0, -3.3, 8]], [51.8, [-7.9, -3.3, 7.8]],
+  [54.2, [-0.4, -3.3, 8.2]], [57.2, [-0.3, -3.3, 8]], [59.5, WIDE], [DURATION, WIDE],
 ];
 function shot(t) {
   const i = SHOTS.findIndex(([at]) => at > t);
@@ -385,41 +421,73 @@ export function build(canvas, width, height) {
   const sun = new THREE.DirectionalLight("#fff3e2", 1.8);
   sun.position.set(5, 16, 11);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(4096, 4096);
+  sun.shadow.mapSize.set(6144, 4096);
   sun.shadow.radius = 5;
   sun.shadow.normalBias = 0.03;
-  Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 45 });
+  Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 17, bottom: -17, near: 1, far: 50 });
   scene.add(sun);
   const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
-  const W = scene;
 
   // Slab, rugs and walls
-  box(W, 16, 0.5, 13, "#c5d6ea", 0, -0.27, 0, 0.12);
-  box(W, 15.8, 0.06, 12.8, C.floor, 0, 0, 0, 0.02);
-  const RUG = { ideas: [-4.35, -3.6, "#c4dcf8"], crear: [4.35, -3.6, "#f8dfc2"], medir: [-4.35, 3.6, "#c3d5ef"], publicar: [4.35, 3.6, "#b4d2f6"] };
-  for (const [x, z, color] of Object.values(RUG)) box(W, 6.3, 0.05, 5.0, color, x, 0.02, z, 0.02);
-  box(W, 16, 2.9, 0.2, C.wall, 0, 1.45, -6.4, 0.03);
-  box(W, 0.2, 2.9, 13, C.wall, -7.9, 1.45, 0, 0.03);
-  box(W, 15.8, 0.14, 0.06, "#cddcee", 0, 0.09, -6.27, 0.01);
-  box(W, 0.06, 0.14, 12.8, "#cddcee", -7.77, 0.09, 0, 0.01);
-  floorName(W, "Ideas", -7.3, -1.55);
-  floorName(W, "Crear", 1.4, -1.5);
-  floorName(W, "Medir", -7.3, 5.65);
-  floorName(W, "Publicar", 1.4, 5.65);
+  const L = 16 + 2 * HALF;
+  box(scene, L, 0.5, 13, "#c5d6ea", 0, -0.27, 0, 0.12);
+  box(scene, L - 0.2, 0.06, 12.8, C.floor, 0, 0, 0, 0.02);
+  const RUGS = [
+    ["Mi negocio", -1, -1, "#cfe6e6"], ["Ideas", 0, -1, "#c4dcf8"], ["Crear", 1, -1, "#f8dfc2"],
+    ["Medir", -1, 1, "#c3d5ef"], ["Responder", 0, 1, "#cbe8da"], ["Publicar", 1, 1, "#b4d2f6"],
+  ];
+  for (const [name, col, row, color] of RUGS) {
+    box(scene, 6.3, 0.05, 5.0, color, col * 2 * HALF, 0.02, row * 3.6, 0.02);
+    floorName(scene, name, col * 2 * HALF - 2.95, row < 0 ? -1.55 : 5.65);
+  }
+  box(scene, L, 2.9, 0.2, C.wall, 0, 1.45, -6.4, 0.03);
+  box(scene, 0.2, 2.9, 13, C.wall, -7.9 - HALF, 1.45, 0, 0.03);
+  box(scene, L - 0.2, 0.14, 0.06, "#cddcee", 0, 0.09, -6.27, 0.01);
+  box(scene, 0.06, 0.14, 12.8, "#cddcee", -7.77 - HALF, 0.09, 0, 0.01);
+  const M = group(scene, -HALF);
+  const W = group(scene, HALF);
+
+  // ── Mi negocio: what the others work with, and what has been learned ──
+  screen(M, 3.6, 1.75, -4.0, 1.65, -6.24, (c, w, h, t) => {
+    rr(c, 0, 0, w, h, 0, "#ffffff");
+    rr(c, 0, 0, w, 84, 0, "#2f7f8f");
+    label(c, "Pizzería Don Leo", 34, 44, 44, "#ffffff");
+    [["Qué vende", "Pizza de masa madre"], ["Precios", "Aprobados ✓"], ["Clientes", "Familias y oficinas"]].forEach(([a, b], i) => {
+      label(c, a, 34, 136 + i * 106, 25, "#586b89", "left", 700);
+      label(c, b, 34, 172 + i * 106, 32, C.noche);
+    });
+    rr(c, 450, 108, w - 480, h - 134, 18, "#e1f1f1");
+    label(c, "Lo que mejor funciona", 474, 146, 32, "#1f6573");
+    ["Viernes 2x1", "Videos de la masa", "A las 6 de la tarde"].forEach((text, i) => {
+      const k = Math.min(between(t, 48.8 + i * 0.7, 49.4 + i * 0.7), 1 - between(t, 58.6, 59.5));
+      rr(c, 474, 180 + i * 78, w - 528, 62, 12, "#ffffff");
+      c.globalAlpha = k;
+      rr(c, 474, 180 + i * 78, w - 528, 62, 12, "#2f7f8f");
+      label(c, "✓ " + text, 492, 213 + i * 78, 30, "#ffffff");
+      c.globalAlpha = 1;
+    });
+  }, { frame: "#b9cbe2" });
+  for (const z of [-4.4, -2.5]) {
+    box(M, 0.06, 1.5, 1.6, "#bcd9f7", -7.79, 1.75, z, 0.02);
+    box(M, 0.09, 1.5, 0.06, C.white, -7.77, 1.75, z, 0.01);
+    box(M, 0.12, 0.08, 1.75, C.white, -7.76, 0.98, z, 0.02);
+  }
+  worker(M, -2.6, -3.4, CAMERA_SIDE * 0.8, { skin: "#f0c8a6", hair: "#6b3f2a", top: C.white, legs: C.zafiro, style: "long" }, 4);
+  plant(M, -7.1, -5.7, 1.2);
 
   // ── Ideas: the board where notes become a campaign ──
-  screen(W, 3.6, 1.75, -4.0, 1.65, -6.24, (c, w, h, t) => {
+  screen(W, 3.4, 1.75, -2.75, 1.65, -6.24, (c, w, h, t) => {
     rr(c, 0, 0, w, h, 0, "#ffffff");
-    label(c, "Diciembre", 40, 52, 42, C.crepusculo);
+    label(c, "Oportunidades", 40, 52, 42, C.crepusculo);
     const notes = [[0, 0, C.brisa], [1, 0, "#ffd9a8"], [2, 0, "#cfe3fb"], [0, 1, "#cfe3fb"], [1, 1, C.brisa], [2, 1, "#ffd9a8"]];
     for (const [i, j, color] of notes) {
       rr(c, 40 + i * 150, 100 + j * 160, 130, 135, 8, color);
       rr(c, 56 + i * 150, 124 + j * 160, 92, 11, 5, "rgba(11,26,51,.35)");
       rr(c, 56 + i * 150, 148 + j * 160, 66, 11, 5, "rgba(11,26,51,.22)");
     }
-    const k = Math.min(between(t, 1.0, 1.9), 1 - between(t, 38.0, 38.8));
+    const k = Math.min(between(t, 6.6, 7.4), 1 - between(t, 58.8, 59.6));
     c.save();
-    c.translate(710, 250);
+    c.translate(690, 260);
     c.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
     c.globalAlpha = k;
     rr(c, -175, -125, 350, 250, 18, C.crepusculo);
@@ -427,15 +495,19 @@ export function build(canvas, width, height) {
     label(c, "2x1", 0, 42, 112, C.brisa, "center");
     c.restore();
   }, { frame: "#b9cbe2" });
-  // Window, shelf and lamp
-  for (const z of [-4.4, -2.5]) {
-    box(W, 0.06, 1.5, 1.6, "#bcd9f7", -7.79, 1.75, z, 0.02);
-    box(W, 0.09, 1.5, 0.06, C.white, -7.77, 1.75, z, 0.01);
-    box(W, 0.12, 0.08, 1.75, C.white, -7.76, 0.98, z, 0.02);
-  }
+  screen(W, 2.0, 1.45, -5.75, 1.7, -6.24, (c, w, h, t) => {
+    rr(c, 0, 0, w, h, 0, "#13233f");
+    label(c, "Competencia", 28, 48, 42, "#ffffff");
+    [["Lun", 0.7], ["Mié", 0.55], ["Vie", 0.04], ["Sáb", 0.85]].forEach(([day, v], i) => {
+      const y = 108 + i * 66;
+      const here = i === 2 && t > 5.2 && t < 30;
+      label(c, day, 28, y + 17, 30, here ? "#f2994a" : C.brisa);
+      rr(c, 112, y, w - 142, 34, 8, "#27426b");
+      rr(c, 112, y, (w - 142) * v + 8, 34, 8, here ? "#f2994a" : "#5f8fd0");
+    });
+  });
   worker(W, -2.6, -3.4, CAMERA_SIDE * 0.8, { skin: "#d99f78", hair: "#2a2230", top: C.white, legs: C.zafiro, style: "short" }, 1);
-  plant(W, -7.1, -5.7, 1.2);
-  plant(W, -1.4, -5.75, 1.05);
+  plant(W, -0.55, -5.75, 0.95);
 
   // ── Crear: a small set, its camera and the editing screen ──
   const set = group(W, 2.6, 0, -5.0);
@@ -476,30 +548,39 @@ export function build(canvas, width, height) {
   // Editing on the wall
   screen(W, 2.3, 1.35, 5.9, 1.8, -6.22, (c, w, h, t) => {
     rr(c, 0, 0, w, h, 0, "#13233f");
-    const done = clamp((t - 9) / 6);
+    const done = clamp((t - 12.5) / 6);
     rr(c, 20, 20, w - 40, 212, 10, "#f2994a");
     pizza(c, w / 2, 126, 84 + 8 * wave(t, 6), t * 0.12);
     ["#9dcbff", "#f2994a", "#5f8fd0"].forEach((color, row) => {
-      for (let i = 0; i < 5; i++) rr(c, 20 + i * 112, 250 + row * 30, [100, 84, 104, 70, 96][(i + row) % 5], 22, 5, i / 5 <= done || t < 8 || t > 22 ? color : "#27426b");
+      for (let i = 0; i < 5; i++) rr(c, 20 + i * 112, 250 + row * 30, [100, 84, 104, 70, 96][(i + row) % 5], 22, 5, i / 5 <= done || t < 11 || t > 27 ? color : "#27426b");
     });
     const x = 20 + ((t * 45) % (w - 40));
     rr(c, x, 242, 4, 100, 2, "#ffffff");
   });
-  const cut = desk(W, 6.3, -4.9, 0, 1.9);
-  box(cut, 0.5, 0.03, 0.17, C.white, 0, 0.85, 0.1, 0.01);
-  mug(cut, 0.6, 0.1, C.orange);
-  chair(W, 6.2, -3.9, Math.PI, C.orange);
+  worker(W, 6.2, -4.75, Math.PI, { skin: "#d99f78", hair: "#17141a", top: "#cfe3fb", legs: C.crepusculo, style: "curly" }, 5, C.orange);
   plant(W, 7.2, -1.9, 1.05);
 
   // ── Publicar: the four networks and the hour of each ──
   const NETS = [["Instagram", "#d6417f", "#f2994a"], ["Facebook", "#1877f2", "#1877f2"], ["TikTok", "#0b0b0f", "#23f0e8"], ["YouTube", "#e5342b", "#e5342b"]];
-  const wall = group(W, 4.7, 0, 2.35);
-  box(wall, 4.5, 0.1, 0.5, C.noche, 0, 0.08, 0, 0.03);
+  const wall = group(W, 4.75, 0, 2.35);
+  box(wall, 5.3, 0.1, 0.5, C.noche, 0, 0.08, 0, 0.03);
+  box(wall, 0.08, 0.5, 0.06, C.noche, -2.08, 0.32, -0.05, 0.02);
+  screen(wall, 0.92, 1.5, -2.08, 1.25, 0, (c, w, h, t) => {
+    const set = Math.min(between(t, 27.4, 27.9), 1 - between(t, 58.4, 59.2));
+    rr(c, 0, 0, w, h, 0, "#ffffff");
+    rr(c, 0, 0, w, 62, 0, C.crepusculo);
+    label(c, "Calendario", w / 2, 32, 33, "#ffffff", "center");
+    for (let i = 0; i < 20; i++) {
+      const fri = i % 4 === 3;
+      rr(c, 14 + (i % 4) * 54, 78 + Math.floor(i / 4) * 60, 47, 52, 8, fri ? `rgba(242,153,74,${0.25 + 0.75 * set})` : "#e1efff");
+      if (fri && set > 0.5) label(c, "2x1", 37 + (i % 4) * 54, 105 + Math.floor(i / 4) * 60, 23, "#ffffff", "center");
+    }
+  });
   NETS.forEach(([name, a, b], i) => {
-    const x = -1.62 + i * 1.08;
+    const x = -1.04 + i * 1.04;
     box(wall, 0.08, 0.5, 0.06, C.noche, x, 0.32, -0.05, 0.02);
     screen(wall, 0.9, 1.5, x, 1.25, 0, (c, w, h, t) => {
-      const live = Math.min(between(t, 24.9 + i * 0.5, 25.3 + i * 0.5), 1 - between(t, 37.4, 38.2));
+      const live = Math.min(between(t, 28.0 + i * 0.5, 28.4 + i * 0.5), 1 - between(t, 58.4, 59.2));
       rr(c, 0, 0, w, h, 0, "#ffffff");
       const g = c.createLinearGradient(0, 0, w, 0);
       g.addColorStop(0, a);
@@ -518,20 +599,79 @@ export function build(canvas, width, height) {
   worker(W, 5.5, 5.0, CAMERA_SIDE * 0.7, { skin: "#8d5a3c", hair: "#1a1518", top: "#cfe3fb", legs: C.crepusculo, style: "long" }, 2);
   plant(W, 7.25, 3.4, 0.9);
 
+  // ── Responder (coming soon): from the question to the booking ──
+  const desk3 = group(W, -3.95, 0, 2.35);
+  box(desk3, 4.4, 0.1, 0.5, C.noche, 0, 0.08, 0, 0.03);
+  for (const x of [-1.6, 0, 1.6]) box(desk3, 0.08, 0.5, 0.06, C.noche, x, 0.32, -0.05, 0.02);
+  const fade = (t) => 1 - between(t, 58.2, 59.2);
+  screen(desk3, 1.0, 1.6, -1.6, 1.3, 0, (c, w, h, t) => {
+    rr(c, 0, 0, w, h, 0, "#ffffff");
+    rr(c, 0, 0, w, 62, 0, "#d6417f");
+    label(c, "Comentarios", w / 2, 32, 33, "#ffffff", "center");
+    ["¿Precio?", "¡Qué rico!", "¿Reservan?"].forEach((text, i) => {
+      const k = Math.min(between(t, 31.6 + i * 0.7, 32.0 + i * 0.7), fade(t));
+      c.globalAlpha = 0.25 + 0.75 * k;
+      c.beginPath();
+      c.arc(36, 112 + i * 106, 19, 0, 7);
+      c.fillStyle = ["#f2994a", "#5f8fd0", "#2f7f8f"][i];
+      c.fill();
+      rr(c, 64, 86 + i * 106, w - 80, 50, 12, "#e1efff");
+      label(c, text, 76, 112 + i * 106, 27, C.noche);
+      if (k > 0.9 && t > 33.4 + i * 0.5) label(c, "Respondido ✓", 68, 154 + i * 106, 22, "#1f9d6b");
+    });
+    c.globalAlpha = 1;
+  });
+  screen(desk3, 1.75, 1.75, 0, 1.38, 0, (c, w, h, t) => {
+    rr(c, 0, 0, w, h, 0, "#e9f3ec");
+    rr(c, 0, 0, w, 66, 0, "#1f7d5a");
+    label(c, "WhatsApp", 24, 35, 38, "#ffffff");
+    [[32.0, false, "¿Cuánto cuesta el 2x1?"], [33.4, true, "Dos pizzas por $12."], [34.2, true, "¿Te reservo mesa?"], [35.2, false, "Sí, a las 8"], [35.9, true, "¡Reservada! ✓"]].forEach(([at, mine, text], i) => {
+      const k = Math.min(between(t, at, at + 0.4), fade(t));
+      if (k <= 0) return;
+      c.font = '800 31px Manrope, "Segoe UI", Arial, sans-serif';
+      const bw = c.measureText(text).width + 36;
+      c.globalAlpha = k;
+      const x = mine ? w - bw - 18 : 18;
+      const y = 82 + i * 73 + 14 * (1 - k);
+      rr(c, x, y, bw, 60, 16, mine ? "#bfeccf" : "#ffffff");
+      label(c, text, x + 18, y + 31, 31, C.noche);
+    });
+    c.globalAlpha = 1;
+  });
+  screen(desk3, 1.0, 1.6, 1.6, 1.3, 0, (c, w, h, t) => {
+    rr(c, 0, 0, w, h, 0, "#ffffff");
+    rr(c, 0, 0, w, 62, 0, C.crepusculo);
+    label(c, "Reservas", w / 2, 32, 34, "#ffffff", "center");
+    ["18:00", "19:00", "20:00", "21:00"].forEach((hour, i) => {
+      const k = i === 2 ? Math.min(between(t, 36.0, 36.6), fade(t)) : 0;
+      rr(c, 16, 80 + i * 82, w - 32, 66, 12, "#e1efff");
+      c.globalAlpha = k;
+      rr(c, 16, 80 + i * 82, w - 32, 66, 12, "#1f9d6b");
+      c.globalAlpha = 1;
+      label(c, hour, 32, 114 + i * 82, 29, k > 0.5 ? "#ffffff" : C.zafiro);
+      if (k > 0.5) label(c, "Mesa ✓", w - 28, 114 + i * 82, 27, "#ffffff", "right");
+    });
+  });
+  worker(W, -3.3, 5.0, CAMERA_SIDE * 0.7, { skin: "#a8704c", hair: "#2a2230", top: "#cbe8da", legs: C.noche, style: "bun", headset: true }, 6);
+
   // ── Medir: the results on the wall ──
-  screen(W, 3.6, 1.85, -7.74, 1.62, 3.2, (c, w, h, t) => {
+  screen(M, 3.6, 1.85, -7.74, 1.62, 3.2, (c, w, h, t) => {
     rr(c, 0, 0, w, h, 0, "#ffffff");
     label(c, "Consultas", 44, 58, 46, C.noche);
-    const k = Math.min(between(t, 27.6, 29.2), 1 - between(t, 37.6, 38.5));
+    const k = Math.min(between(t, 42.4, 44.0), 1 - between(t, 58.4, 59.4));
     label(c, String(Math.round(9 + 22 * k)), w - 44, 66, 92, C.crepusculo, "right");
+    c.globalAlpha = k;
+    rr(c, 44, 96, 232, 62, 14, "#1f9d6b");
+    label(c, "12 ventas", 160, 129, 38, "#ffffff", "center");
+    c.globalAlpha = 1;
     [60, 95, 78, 120, 104, 140].forEach((v, i) => rr(c, 44 + i * 118, h - 40 - v, 84, v, 10, "#bcd6f3"));
     const top = 90 + 190 * k;
     rr(c, 44 + 6 * 118, h - 40 - top, 100, top, 10, k > 0.05 ? C.crepusculo : "#bcd6f3");
     c.fillStyle = "#c2d7ef";
     c.fillRect(44, h - 38, w - 88, 4);
   }, { turn: Math.PI / 2 });
-  worker(W, -3.4, 4.3, CAMERA_SIDE * 1.1, { skin: "#f0c8a6", hair: "#8a8f9c", top: C.zafiro, legs: C.noche, style: "beard" }, 3);
-  plant(W, -7.2, 0.6, 1.0);
+  worker(M, -3.4, 4.3, CAMERA_SIDE * 1.1, { skin: "#f0c8a6", hair: "#8a8f9c", top: C.zafiro, legs: C.noche, style: "beard" }, 3);
+  plant(M, -7.2, 0.6, 1.0);
 
   // ── The table in the middle, where a piece is approved ──
   cyl(W, 1.05, 1.05, 0.08, C.wood, 0, 0.62, 0);
@@ -540,8 +680,8 @@ export function build(canvas, width, height) {
   const stand = group(W, 0, 0, 0, CAMERA_SIDE);
   box(stand, 0.5, 0.06, 0.3, C.noche, 0, 0.69, -0.02, 0.02);
   const preview = screen(stand, 0.86, 1.4, 0, 1.45, 0, (c, w, h, t) => {
-    const on = Math.min(between(t, 15.6, 16.4), 1 - between(t, 23.5, 24.3));
-    const ok = Math.min(between(t, 19.6, 20.1), 1 - between(t, 23.5, 24.3));
+    const on = Math.min(between(t, 18.8, 19.6), 1 - between(t, 26.0, 26.8));
+    const ok = Math.min(between(t, 22.6, 23.1), 1 - between(t, 26.0, 26.8));
     rr(c, 0, 0, w, h, 0, C.crepusculo);
     label(c, "Tu contenido", w / 2, h / 2, 29, C.brisa, "center");
     c.globalAlpha = on;
@@ -554,7 +694,7 @@ export function build(canvas, width, height) {
     label(c, "Viernes", w / 2, 44, 34, "#ffffff", "center");
     label(c, "2x1", w / 2, h - 82, 66, "#ffffff", "center");
     rr(c, 18, h - 28, w - 36, 9, 4, "rgba(255,255,255,.4)");
-    rr(c, 18, h - 28, (w - 36) * clamp((t - 16.2) / 5.5), 9, 4, "#ffffff");
+    rr(c, 18, h - 28, (w - 36) * clamp((t - 19.4) / 5.5), 9, 4, "#ffffff");
     if (ok > 0) {
       c.globalAlpha = ok;
       c.fillStyle = "rgba(11,26,51,.45)";
@@ -582,7 +722,7 @@ export function build(canvas, width, height) {
   const cast = Object.fromEntries(
     Object.entries(LEADS).map(([key, lead]) => {
       const who = person(lead.look);
-      W.add(who.root);
+      scene.add(who.root);
       return [key, { lead, who }];
     })
   );
@@ -612,7 +752,7 @@ export function build(canvas, width, height) {
       const at = placeOf(lead, t);
       who.root.position.set(at.x, 0.04, at.z);
       who.root.rotation.y = facing(lead, t);
-      const carry = key === "ideas" ? Math.min(between(t, 4.6, 5.1), 1 - between(t, 8.2, 8.7)) : 0;
+      const carry = key === "ideas" ? Math.min(between(t, 8.6, 9.1), 1 - between(t, 12.5, 13.0)) : 0;
       pose(who, { ...at, t, seed: i * 1.7 + 0.6, talk: talking(key, t), carry });
       if (key === "ideas") {
         card.visible = carry > 0.02;

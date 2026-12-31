@@ -1,29 +1,43 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play } from "lucide-react";
-import { FLOW } from "@/components/business/modules";
+import { MessagesSquare, Pause, Play } from "lucide-react";
+import { MODULE_GROUPS } from "@/components/business/modules";
 import office from "./office.json";
 import { useReducedMotion } from "./ui";
 
-// The first thing a visitor sees: the system as an agency's office, with the
-// app's four steps as departments that pass a sample campaign to each other.
+// The first thing a visitor sees: the system as an agency's office, with a
+// department per module of the app (plus the coming replies) that pass a
+// sample campaign to each other.
 // The video and office.json (who speaks, when and where) are made together by
 // scripts/office; the balloons are drawn here so the text stays sharp.
 
-const STEP_OF: Record<string, string> = { ideas: "opportunities", crear: "create", publicar: "distribute", medir: "learn" };
+const MODULES = MODULE_GROUPS.flatMap((g) => g.modules);
+const fromApp = (who: string, key: string) => {
+  const mod = MODULES.find((m) => m.key === key)!;
+  return { who, label: mod.label, icon: mod.icon, does: mod.tabs.map((t) => t.label), soon: false };
+};
+// In the order the work goes around; names and parts are the app's own.
+const DEPARTMENTS = [
+  fromApp("negocio", "business"),
+  fromApp("ideas", "opportunities"),
+  fromApp("crear", "create"),
+  fromApp("publicar", "distribute"),
+  { who: "responder", label: "Responder", icon: MessagesSquare, does: ["Comentarios", "Mensajes", "Reservas", "Seguimiento con permiso"], soon: true },
+  fromApp("medir", "learn"),
+];
 // Which department has the work, and from what second.
 const TURNS = [
-  { at: 0, who: "ideas" },
-  { at: 7.4, who: "crear" },
-  { at: 23.4, who: "publicar" },
-  { at: 27.7, who: "medir" },
-  { at: 33.2, who: "ideas" },
+  { at: 0, who: "negocio" },
+  { at: 5.2, who: "ideas" },
+  { at: 11.6, who: "crear" },
+  { at: 26.6, who: "publicar" },
+  { at: 31.5, who: "responder" },
+  { at: 42.3, who: "medir" },
+  { at: 48, who: "negocio" },
+  { at: 53.6, who: "ideas" },
 ];
-const NAMES: Record<string, string> = {
-  ...Object.fromEntries(Object.entries(STEP_OF).map(([who, key]) => [who, FLOW.find((m) => m.key === key)!.label])),
-  tu: "Tú",
-};
+const NAMES: Record<string, string> = { ...Object.fromEntries(DEPARTMENTS.map((d) => [d.who, d.soon ? `${d.label} · Próximamente` : d.label])), tu: "Tú" };
 
 const turnAt = (t: number) => TURNS.reduce((found, turn, i) => (t >= turn.at ? i : found), 0);
 
@@ -97,6 +111,7 @@ export function OfficeScene() {
     el.play().catch(() => {});
   };
 
+  const active = DEPARTMENTS.find((d) => d.who === TURNS[turn].who)!;
   const said = line >= 0 ? office.lines[line] : null;
   return (
     <figure className="mx-auto w-full max-w-2xl lg:max-w-none">
@@ -136,25 +151,34 @@ export function OfficeScene() {
         </button>
       </div>
 
-      <div role="group" aria-label="Departamentos" className="mt-3 grid grid-cols-4 gap-1 rounded-2xl border border-border bg-surface p-1 shadow-sm">
-        {Object.entries(STEP_OF).map(([who, key]) => {
-          const { icon: Icon, label } = FLOW.find((m) => m.key === key)!;
-          const on = TURNS[turn].who === who;
+      <div role="group" aria-label="Departamentos" className="mt-3 grid grid-cols-3 gap-1 rounded-2xl border border-border bg-surface p-1 shadow-sm sm:grid-cols-6">
+        {DEPARTMENTS.map(({ who, label, icon: Icon, soon }) => {
+          const on = active.who === who;
           return (
             <button
               key={who}
               type="button"
               onClick={() => go(who)}
               aria-current={on ? "step" : undefined}
-              className={`press flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold sm:flex-row sm:gap-2 sm:py-2.5 sm:text-sm ${on ? "bg-brand text-brand-foreground" : "text-muted hover:text-foreground"}`}
+              aria-label={soon ? `${label}, próximamente` : undefined}
+              className={`press relative flex flex-col items-center justify-center gap-1 rounded-xl py-2 text-xs font-semibold ${on ? "bg-brand text-brand-foreground" : "text-muted hover:text-foreground"}`}
             >
-              <Icon className="size-4 shrink-0 sm:size-5" aria-hidden /> {label}
+              <Icon className="size-5 shrink-0" aria-hidden /> {label}
+              {soon && <span className={`absolute top-1.5 right-1/2 size-2 translate-x-4 rounded-full ${on ? "bg-brand-foreground" : "bg-emerald-600"}`} aria-hidden />}
             </button>
           );
         })}
       </div>
+      <p className="mt-3 flex min-h-14 flex-wrap content-start justify-center gap-1.5 text-xs font-semibold sm:min-h-7">
+        {active.soon && <span className="rounded-md bg-emerald-700 px-2 py-1 text-white">Próximamente</span>}
+        {active.does.map((d) => (
+          <span key={d} className="rounded-md bg-brand-soft px-2 py-1 text-brand">
+            {d}
+          </span>
+        ))}
+      </p>
       <figcaption className="mt-3 text-center text-sm text-balance text-muted">
-        Tu agencia digital trabajando en una campaña de ejemplo
+        Tu agencia digital en una campaña de ejemplo
         <span className="sr-only">. {office.lines.map((l) => `${NAMES[l.who]}: ${l.text}`).join(" ")}</span>
       </figcaption>
     </figure>

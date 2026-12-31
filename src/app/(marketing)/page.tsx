@@ -29,7 +29,7 @@ export default async function Home() {
   const { systemUsd, creditsWorthUsd } = planParts(plan);
   const explainer = parseLandingVideo(video?.value);
   const href = session ? "/start" : "/signup";
-  const cta = session ? "Ir a mi cuenta" : `Empezar por $${price}/mes`;
+  const cta = session ? "Ir a mi cuenta" : "Empezar ahora";
 
   const faq: [string, string][] = [
     [
@@ -39,6 +39,10 @@ export default async function Home() {
     [
       "¿Y si se me acaban?",
       `Recargas cuando quieras, desde $${CREDIT_PACKS[0].priceCents / 100}, mientras tu plan esté activo. Lo que recargas no vence.`,
+    ],
+    [
+      "¿Cómo serán las respuestas con IA?",
+      "Están en camino. Responderán con la información que tú apruebes, sin inventar precios, promociones ni disponibilidad, y harán seguimiento solo a quien lo autorice.",
     ],
     ["¿Necesito saber de marketing?", "No. El sistema propone y tú apruebas."],
     ["¿Garantizan más ventas?", "No. Tienes constancia y datos para saber qué funciona; vender depende también de tu oferta."],
@@ -53,7 +57,7 @@ export default async function Home() {
           <h1 className="text-[2.75rem] leading-[1.03] font-extrabold tracking-tight text-balance sm:text-6xl xl:text-7xl">
             Deja de improvisar <span className="text-brand">tu contenido.</span>
           </h1>
-          <p className="mt-5 max-w-md text-lg text-muted sm:text-xl">Tu agencia de marketing, pero digital: cuatro departamentos de agentes de IA que planifican, producen, publican y miden. Tú apruebas.</p>
+          <p className="mt-5 max-w-md text-lg text-muted sm:text-xl">Tu agencia de marketing, pero digital. Sus agentes de IA crean, publican, miden y aprenden qué le funciona a tu negocio. Tú apruebas.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Cta href={href}>{cta}</Cta>
             <a href="#video" className="press inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface px-5 py-3.5 font-semibold hover:border-brand hover:text-brand">

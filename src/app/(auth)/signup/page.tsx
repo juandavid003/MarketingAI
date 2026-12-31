@@ -20,7 +20,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       <p className="mt-2 text-sm text-muted">
         {next
           ? "Te invitaron a un equipo: crea tu cuenta para aceptar la invitación. No necesitas pagar."
-          : `$${plan.priceCents / 100}/mes por negocio con $${planParts(plan).creditsWorthUsd} en créditos incluidos: unos ${planReels(plan.creditsUsd)} videos de 30 s cada mes. Creas tu cuenta y pagas al configurar tu negocio, con PayPhone o transferencia.`}
+          : `$${planParts(plan).systemUsd} el sistema + $${planParts(plan).creditsWorthUsd} en créditos: $${plan.priceCents / 100} al mes por negocio, unos ${planReels(plan.creditsUsd)} videos de 30 s cada mes. Creas tu cuenta y pagas al configurar tu negocio, con PayPhone o transferencia.`}
       </p>
 
       <div className="mt-8">
