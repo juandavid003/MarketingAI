@@ -25,7 +25,7 @@ import { Notice } from "@/components/ui/Notice";
 import { FormField, Input, Textarea } from "@/components/ui/Field";
 import { formatDate, formatUsd, getBillingSettings, paymentLabel, quoteItem, subscriptionStatus } from "@/lib/billing";
 import { creditBalance, platformAiReady } from "@/lib/credits";
-import { CREDIT_PACKS, formatCredits, planReels, reelsFor } from "@/lib/plan";
+import { CREDIT_PACKS, formatCredits, planParts, planReels, reelsFor } from "@/lib/plan";
 import { LinkButton } from "@/components/ui/Button";
 import { payphoneConfigured } from "@/lib/payphone";
 import { reportTransfer, startPayphonePayment } from "../billing-actions";
@@ -82,6 +82,7 @@ export default async function BillingPage({
   const pendingTransfer = payments.find((p) => p.method === "transfer" && p.status === "pending");
   const price = formatUsd(settings.priceCents);
   const planCredits = formatCredits(settings.creditsUsd);
+  const { systemUsd, creditsWorthUsd } = planParts(settings);
   // ok: paid with more than 5 days left (no payment options shown) · due:
   // 5 days or less (reminder + options) · unpaid: expired or never paid.
   const phase =
@@ -228,8 +229,8 @@ export default async function BillingPage({
               <span className="pb-1 text-white/70">/mes por negocio · sin permanencia</span>
             </div>
             <p className="mt-2 font-medium">
-              Incluye {planCredits} créditos de IA cada mes: unos {planReels(settings.creditsUsd)} videos de 30 s con sus guiones,
-              textos y campañas.
+              ${systemUsd} el sistema + ${creditsWorthUsd} en créditos ({planCredits} créditos cada mes): unos{" "}
+              {planReels(settings.creditsUsd)} videos de 30 s con sus guiones, textos y campañas. Recargas cuando quieras.
             </p>
             <ol className="mt-6 grid gap-3 text-sm sm:grid-cols-3">
               {[

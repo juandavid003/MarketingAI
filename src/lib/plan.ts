@@ -30,6 +30,16 @@ export function findPack(id: string | null | undefined): CreditPack | null {
   return CREDIT_PACKS.find((p) => p.id === id) ?? null;
 }
 
+// How the plan's price is told: what its credits would cost as recharges, at
+// the best price we sell them, and the rest is the system (US$149 = 99 + 50).
+// Only a way to say it: the plan is one payment and nothing changes in it.
+export function planParts(plan: { priceCents: number; creditsUsd: number }): { systemUsd: number; creditsWorthUsd: number } {
+  const perDollar = Math.max(...CREDIT_PACKS.map((p) => p.creditsUsd / (p.priceCents / 100)));
+  const price = plan.priceCents / 100;
+  const creditsWorthUsd = Math.min(Math.floor(plan.creditsUsd / perDollar + 1e-6), price);
+  return { systemUsd: Math.round((price - creditsWorthUsd) * 100) / 100, creditsWorthUsd };
+}
+
 // What a sale leaves after the commission and with every credit spent.
 export function netUsd(priceCents: number, creditsUsd: number): number {
   return (priceCents / 100) * (1 - PAYPHONE_FEE) - creditsUsd;

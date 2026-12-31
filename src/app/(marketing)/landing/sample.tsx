@@ -77,8 +77,8 @@ function planByDay(first: string): Map<string, PlanEntry[]> {
   );
 }
 
-export function CalendarScreen({ weeks: count = 5 }: { weeks?: number }) {
-  const weeks = monthGrid(2026, 11).slice(0, count);
+export function CalendarScreen() {
+  const weeks = monthGrid(2026, 11).slice(0, 5);
   return (
     <div className="flex h-full flex-col">
       <Heading>Diciembre de 2026</Heading>
@@ -146,37 +146,33 @@ const END = new Date(Date.UTC(2026, 11, 30));
 const DAYS = fillDays(new Map(PER_DAY.map((n, i) => [isoDay(addDays(END, i - 29)), n])), 30, END);
 const TOTAL = { clicks: PER_DAY.reduce((a, b) => a + b, 0), leads: 46, won: 17 };
 
-export function ResultsScreen({ short = false }: { short?: boolean }) {
+export function ResultsScreen() {
   return (
     <>
       <Heading>Resultados</Heading>
-      <div className={short ? "grid grid-cols-3 gap-4" : "grid grid-cols-2 gap-4 group-data-[menu=true]/win:grid-cols-4"}>
+      <div className="grid grid-cols-2 gap-4 group-data-[menu=true]/win:grid-cols-4">
         <Stat icon={MousePointerClick} label="Clics" value={TOTAL.clicks} delta={24} />
         <Stat icon={MessageCircle} label="Consultas" value={TOTAL.leads} delta={18} />
         <Stat icon={ShoppingBag} label="Clientes" value={TOTAL.won} delta={12} />
-        {!short && <Stat icon={Banknote} label="Ventas" value="$408" delta={15} />}
+        <Stat icon={Banknote} label="Ventas" value="$408" delta={15} />
       </div>
-      <div className={short ? "mt-4" : "mt-4 grid gap-4 group-data-[menu=true]/win:grid-cols-2"}>
+      <div className="mt-4 grid gap-4 group-data-[menu=true]/win:grid-cols-2">
         <Panel title="Del clic a la venta">
           <FunnelBars {...TOTAL} />
         </Panel>
-        {!short && (
-          <Panel title="Clics por día">
-            <DayBars days={DAYS} unit="clics" />
-          </Panel>
-        )}
+        <Panel title="Clics por día">
+          <DayBars days={DAYS} unit="clics" />
+        </Panel>
       </div>
-      {!short && (
-        <div className="mt-4 rounded-xl border border-border bg-surface shadow-xs">
-          <CampaignCard
-            title="Viernes 2x1: la masa de 48 horas"
-            goal="30 pedidos esta semana"
-            stage={4}
-            label="Generando ventas"
-            f={{ pieces: 4, published: 9, clicks: 96, leads: 31, won: 12 }}
-          />
-        </div>
-      )}
+      <div className="mt-4 rounded-xl border border-border bg-surface shadow-xs">
+        <CampaignCard
+          title="Viernes 2x1: la masa de 48 horas"
+          goal="30 pedidos esta semana"
+          stage={4}
+          label="Generando ventas"
+          f={{ pieces: 4, published: 9, clicks: 96, leads: 31, won: 12 }}
+        />
+      </div>
     </>
   );
 }

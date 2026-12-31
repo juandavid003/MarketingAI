@@ -4,11 +4,11 @@ import { ArrowRight, PlayCircle } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getPlanSettings } from "@/lib/credits";
-import { CREDIT_PACKS, planReels } from "@/lib/plan";
+import { CREDIT_PACKS, planParts, planReels } from "@/lib/plan";
 import { parseLandingVideo } from "@/lib/landing";
 import { NetworkIcon, NETWORK_NAME, type Network } from "@/components/NetworkIcon";
 import { Backdrop } from "./landing/Backdrop";
-import { HeroBoard } from "./landing/HeroBoard";
+import { OfficeScene } from "./landing/OfficeScene";
 import { VideoStage } from "./landing/VideoStage";
 import { ScrollStory } from "./landing/ScrollStory";
 import { Examples } from "./landing/Examples";
@@ -26,14 +26,19 @@ export default async function Home() {
     prisma.appSetting.findUnique({ where: { key: "landing_video_url" } }),
   ]);
   const price = plan.priceCents / 100;
+  const { systemUsd, creditsWorthUsd } = planParts(plan);
   const explainer = parseLandingVideo(video?.value);
   const href = session ? "/start" : "/signup";
   const cta = session ? "Ir a mi cuenta" : `Empezar por $${price}/mes`;
 
   const faq: [string, string][] = [
     [
-      "¿La IA se paga aparte?",
-      `No. Los $${price} ya la incluyen: unos ${planReels(plan.creditsUsd)} videos de 30 segundos al mes, que se renuevan y no se acumulan. Si quieres más, recargas desde $${CREDIT_PACKS[0].priceCents / 100}, y esas recargas no vencen.`,
+      "¿Qué incluyen los créditos?",
+      `De los $${price}, $${systemUsd} son el sistema y $${creditsWorthUsd} son créditos para crear con IA: unos ${planReels(plan.creditsUsd)} videos de 30 segundos. Se renuevan cada mes y no se acumulan.`,
+    ],
+    [
+      "¿Y si se me acaban?",
+      `Recargas cuando quieras, desde $${CREDIT_PACKS[0].priceCents / 100}, mientras tu plan esté activo. Lo que recargas no vence.`,
     ],
     ["¿Necesito saber de marketing?", "No. El sistema propone y tú apruebas."],
     ["¿Garantizan más ventas?", "No. Tienes constancia y datos para saber qué funciona; vender depende también de tu oferta."],
@@ -43,12 +48,12 @@ export default async function Home() {
   return (
     <main className="relative isolate flex-1 overflow-x-clip">
       <Backdrop />
-      <section className="mx-auto grid max-w-6xl items-center gap-14 px-4 pt-14 pb-20 sm:px-6 lg:grid-cols-[1.1fr_1fr] lg:pt-24 lg:pb-28">
+      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-20 sm:px-6 lg:grid-cols-[1fr_1.3fr] lg:gap-10 lg:pt-20 lg:pb-24">
         <div>
-          <h1 className="text-[2.75rem] leading-[1.03] font-extrabold tracking-tight text-balance sm:text-7xl">
+          <h1 className="text-[2.75rem] leading-[1.03] font-extrabold tracking-tight text-balance sm:text-6xl xl:text-7xl">
             Deja de improvisar <span className="text-brand">tu contenido.</span>
           </h1>
-          <p className="mt-5 max-w-md text-lg text-muted sm:text-xl">Planifica, produce, publica y mide el marketing de tu negocio, todo el mes.</p>
+          <p className="mt-5 max-w-md text-lg text-muted sm:text-xl">Tu agencia de marketing, pero digital: cuatro departamentos de agentes de IA que planifican, producen, publican y miden. Tú apruebas.</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Cta href={href}>{cta}</Cta>
             <a href="#video" className="press inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface px-5 py-3.5 font-semibold hover:border-brand hover:text-brand">
@@ -56,7 +61,7 @@ export default async function Home() {
             </a>
           </div>
         </div>
-        <HeroBoard />
+        <OfficeScene />
       </section>
 
       <section aria-label="Redes en las que publica y mide" className="border-y border-border bg-surface py-6">

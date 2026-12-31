@@ -10,6 +10,7 @@ import {
   formatCredits,
   fundingMode,
   netUsd,
+  planParts,
   planReels,
   reelsFor,
   rollCycle,
@@ -34,6 +35,12 @@ const SUB = { kind: "subscription", creditsUsd: 40 };
 describe("what each sale leaves", () => {
   it("the plan leaves at least US$99 with every credit spent, PayPhone paid", () => {
     expect(netUsd(DEFAULT_PLAN_PRICE_CENTS, DEFAULT_PLAN_CREDITS_USD)).toBeGreaterThanOrEqual(99);
+  });
+  it("is told as US$99 of system plus US$50 in credits, which no recharge gives for less", () => {
+    const plan = { priceCents: DEFAULT_PLAN_PRICE_CENTS, creditsUsd: DEFAULT_PLAN_CREDITS_USD };
+    expect(planParts(plan)).toEqual({ systemUsd: 99, creditsWorthUsd: 50 });
+    for (const p of CREDIT_PACKS) expect((p.creditsUsd / p.priceCents) * 5_000).toBeLessThanOrEqual(DEFAULT_PLAN_CREDITS_USD);
+    expect(planParts({ priceCents: 3_000, creditsUsd: 40 })).toEqual({ systemUsd: 0, creditsWorthUsd: 30 });
   });
   it("no pack is sold at a loss, and bigger packs give more per dollar", () => {
     const perDollar = CREDIT_PACKS.map((p) => p.creditsUsd / p.priceCents);

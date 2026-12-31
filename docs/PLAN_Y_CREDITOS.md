@@ -19,6 +19,8 @@ Un video de 30 s (5 escenas de 6 s, modo automático) cuesta ≈ $4,55: $4,23 de
 
 Precio y créditos del plan se cambian en `/admin` → Cobro. Las recargas, en `CREDIT_PACKS` (`src/lib/plan.ts`).
 
+En la landing el plan se cuenta como **$99 el sistema + $50 en créditos** (`planParts`). Es una forma de decirlo, no un cambio de precio: los 4.000 créditos valen $50 al mejor precio de recarga (la de $100 da 8.000). Si cambian el precio, los créditos o las recargas, esas cifras se recalculan solas.
+
 ## Reglas
 
 - Los créditos del plan se reinician cada mes y no se acumulan; los extra no vencen y se usan después.

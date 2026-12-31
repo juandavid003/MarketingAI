@@ -4,7 +4,7 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { safeNextPath } from "@/lib/safeNext";
 import { getPlanSettings } from "@/lib/credits";
-import { planReels } from "@/lib/plan";
+import { planParts, planReels } from "@/lib/plan";
 import SignupForm from "./SignupForm";
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
@@ -20,7 +20,7 @@ export default async function SignupPage({ searchParams }: { searchParams: Promi
       <p className="mt-2 text-sm text-muted">
         {next
           ? "Te invitaron a un equipo: crea tu cuenta para aceptar la invitación. No necesitas pagar."
-          : `$${plan.priceCents / 100}/mes por negocio con la IA incluida: unos ${planReels(plan.creditsUsd)} videos de 30 s cada mes. Creas tu cuenta y pagas al configurar tu negocio, con PayPhone o transferencia.`}
+          : `$${plan.priceCents / 100}/mes por negocio con $${planParts(plan).creditsWorthUsd} en créditos incluidos: unos ${planReels(plan.creditsUsd)} videos de 30 s cada mes. Creas tu cuenta y pagas al configurar tu negocio, con PayPhone o transferencia.`}
       </p>
 
       <div className="mt-8">
