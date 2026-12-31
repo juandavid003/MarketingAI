@@ -3,13 +3,14 @@ import Link from "next/link";
 import { auth } from "@/lib/auth";
 import { Logo } from "@/components/Logo";
 import AuthNav from "./AuthNav";
+import { MobileMenu } from "./MobileMenu";
 
 const NAV = [
   { href: "/#video", label: "Video" },
   { href: "/#como-funciona", label: "Cómo funciona" },
   { href: "/#ejemplos", label: "Ejemplos" },
   { href: "/#precio", label: "Precio" },
-  { href: "/#faq", label: "Preguntas" },
+  { href: "/preguntas", label: "Preguntas" },
 ];
 
 export default async function MarketingLayout({ children }: { children: React.ReactNode }) {
@@ -21,18 +22,21 @@ export default async function MarketingLayout({ children }: { children: React.Re
         <style>{".reveal{opacity:1;transform:none}"}</style>
       </noscript>
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           <Link href="/" className="transition-opacity hover:opacity-80" aria-label="MarketingAI, inicio">
             <Logo />
           </Link>
-          <nav className="hidden items-center gap-6 text-sm font-medium text-muted md:flex">
+          <nav className="hidden items-center gap-6 text-sm font-medium text-muted lg:flex">
             {NAV.map((n) => (
               <Link key={n.href} href={n.href} className="transition-colors hover:text-foreground">
                 {n.label}
               </Link>
             ))}
           </nav>
-          <AuthNav userEmail={session?.user.email ?? null} />
+          <div className="flex items-center gap-2">
+            <AuthNav userEmail={session?.user.email ?? null} />
+            <MobileMenu items={NAV} signedIn={session != null} />
+          </div>
         </div>
       </header>
 

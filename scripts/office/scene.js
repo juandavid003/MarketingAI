@@ -8,21 +8,24 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 export const DURATION = 60;
 
 // What is said, by whom and when (seconds). The texts are drawn by the page
-// over the video, so they stay sharp; `step` is the department at work.
+// over the video, so they stay sharp. `who` is the department; `by`, the
+// person when it isn't the one in charge. Short and formal: one idea each.
 export const LINES = [
-  { from: 1.0, to: 4.4, who: "negocio", text: "Esto vende el negocio y estos son sus precios." },
-  { from: 5.8, to: 9.0, who: "ideas", text: "La competencia no ofrece nada los viernes. Hagamos un 2x1." },
-  { from: 12.1, to: 14.8, who: "crear", text: "Escribo el guion y grabo un video de 30 segundos." },
-  { from: 15.0, to: 17.0, who: "ideas", text: "Que empiece con la masa." },
-  { from: 19.9, to: 22.3, who: "crear", text: "Así quedó. ¿Lo publicamos?" },
-  { from: 22.6, to: 24.6, who: "tu", text: "Aprobado" },
-  { from: 27.2, to: 30.5, who: "publicar", text: "Al calendario: viernes a las 6, en las cuatro redes." },
-  { from: 32.3, to: 35.3, who: "responder", text: "Preguntan el precio. Respondo con lo que aprobó el negocio." },
-  { from: 35.8, to: 38.2, who: "responder", text: "Mesa reservada, viernes a las 8." },
-  { from: 38.6, to: 41.3, who: "responder", text: "Si alguien no reserva, le escribo después, con su permiso." },
-  { from: 43.0, to: 46.0, who: "medir", text: "31 consultas y 12 ventas. Fue lo que más vendió." },
-  { from: 48.6, to: 51.8, who: "negocio", text: "Lo guardo: aquí funcionan los viernes y los videos de la masa." },
-  { from: 54.3, to: 57.2, who: "ideas", text: "Ya sé qué proponer la próxima semana." },
+  { from: 1.2, to: 4.0, who: "negocio", text: "Este es el negocio: qué vende y a quién." },
+  { from: 6.6, to: 8.9, who: "ideas", by: "ideas2", text: "La competencia no publica los viernes." },
+  { from: 9.1, to: 11.2, who: "ideas", text: "Propongo un 2x1 los viernes." },
+  { from: 14.3, to: 16.6, who: "crear", text: "Preparamos guion, textos y video." },
+  { from: 17.0, to: 19.0, who: "crear", by: "crear2", text: "El video está listo." },
+  { from: 21.8, to: 23.6, who: "crear", text: "¿Lo aprueba?" },
+  { from: 23.9, to: 25.7, who: "tu", text: "Aprobado" },
+  { from: 28.3, to: 30.7, who: "publicar", text: "Programado en las cuatro redes." },
+  { from: 31.0, to: 33.1, who: "publicar", by: "publicar2", text: "Publicado. Ya hay comentarios." },
+  { from: 35.2, to: 37.4, who: "responder", by: "responder2", text: "Un cliente pregunta el precio." },
+  { from: 37.8, to: 40.4, who: "responder", text: "Respondido. Mesa reservada." },
+  { from: 43.2, to: 45.5, who: "medir", by: "medir2", text: "31 consultas y 12 ventas." },
+  { from: 45.8, to: 48.1, who: "medir", text: "El 2x1 funciona. Hay que repetirlo." },
+  { from: 50.8, to: 53.2, who: "negocio", text: "Guardado: ya sabemos qué funciona." },
+  { from: 55.6, to: 58.0, who: "ideas", text: "Preparamos el próximo mes." },
 ];
 
 const C = {
@@ -226,61 +229,88 @@ const east = (x, z) => [x + HALF, z];
 const TABLE = east(0, 0);
 const HOME = {
   negocio: west(-5.6, -2.6), ideas: east(-6.4, -2.4), crear: east(5.5, -1.7),
-  medir: west(-3.3, 1.9), responder: east(-7.0, 4.1), publicar: east(1.9, 4.1),
+  medir: west(-2.6, 2.2), responder: east(-7.0, 4.1), publicar: east(1.9, 4.1),
 };
 const MEET = { ideas: east(...spot(-1.6, -0.75)), responder: east(...spot(-2.0, 0.95)), crear: east(...spot(1.6, -0.75)), publicar: east(...spot(2.05, 0.95)) };
-const VISIT = { ideas: east(2.55, -2.35), medir: west(-3.9, -2.1), negocio: [-3.7, -1.5] };
+const VISIT = { negocio: [-3.7, -1.5], ideas: east(2.55, -2.35), publicar: east(0.0, 4.3), responder: west(-0.7, 2.6), medir: west(-3.9, -2.1) };
+const FRONT = CAMERA_SIDE * 0.6;
 
+// Those in charge. The work goes around in their hands:
+// negocio → ideas → crear → (the table) → publicar → responder → medir → negocio.
 const LEADS = {
   negocio: {
     look: { skin: "#c98f68", hair: "#2a2230", top: "#2f7f8f", legs: C.noche, style: "short" },
     walks: [
-      { from: 51.9, to: 54.2, path: [HOME.negocio, [-8.4, -1.2], [-6.0, -1.0], VISIT.negocio] },
-      { from: 57.2, to: 59.5, path: [VISIT.negocio, [-6.0, -1.0], [-8.4, -1.2], HOME.negocio] },
+      { from: 4.0, to: 6.4, path: [HOME.negocio, [-8.4, -1.2], [-6.0, -1.0], VISIT.negocio], card: "Perfil" },
+      { from: 13.0, to: 15.4, path: [VISIT.negocio, [-6.0, -1.0], [-8.4, -1.2], HOME.negocio] },
     ],
-    looks: [[0, CAMERA_SIDE * 0.6], [48.0, VISIT.medir], [54.2, HOME.ideas], [59.5, CAMERA_SIDE * 0.6]],
+    looks: [[0, FRONT], [6.4, HOME.ideas], [15.4, FRONT], [50.4, VISIT.medir], [54.6, FRONT]],
   },
   ideas: {
     look: { skin: "#e8b48f", hair: "#4a2c20", top: C.brisa, legs: C.crepusculo, style: "long" },
     walks: [
-      { from: 8.9, to: 12.0, path: [HOME.ideas, east(-3.8, -1.4), east(0.2, -1.75), VISIT.ideas] },
-      { from: 17.1, to: 19.6, path: [VISIT.ideas, east(0.2, -2.1), east(-1.3, -1.2), MEET.ideas] },
-      { from: 24.7, to: 27.4, path: [MEET.ideas, east(-3.0, -1.2), HOME.ideas] },
+      { from: 11.2, to: 14.2, path: [HOME.ideas, east(-4.0, -0.9), east(-1.6, -0.6), east(0.5, -1.6), VISIT.ideas], card: "2x1" },
+      { from: 19.1, to: 21.6, path: [VISIT.ideas, east(0.2, -2.1), east(-1.3, -1.2), MEET.ideas] },
+      { from: 25.8, to: 28.5, path: [MEET.ideas, east(-3.0, -0.6), HOME.ideas] },
     ],
-    looks: [[0, CAMERA_SIDE * 0.6], [12.0, 1.45], [19.6, TABLE], [27.4, CAMERA_SIDE * 0.6], [53.4, VISIT.negocio], [57.4, CAMERA_SIDE * 0.6]],
+    looks: [[0, FRONT], [6.0, VISIT.negocio], [6.9, east(-1.0, -2.6)], [9.2, FRONT], [14.2, 1.45], [21.6, TABLE], [28.5, FRONT]],
   },
   crear: {
     look: { skin: "#a8704c", hair: "#1d1a22", top: C.orange, legs: "#2c3f5e", style: "beard" },
     walks: [
-      { from: 17.4, to: 19.7, path: [HOME.crear, east(2.6, -1.7), MEET.crear] },
-      { from: 24.7, to: 27.0, path: [MEET.crear, east(2.6, -1.7), HOME.crear] },
+      { from: 19.3, to: 21.6, path: [HOME.crear, east(2.6, -1.7), MEET.crear], card: "Video" },
+      { from: 25.8, to: 28.1, path: [MEET.crear, east(2.6, -1.7), HOME.crear] },
     ],
-    looks: [[0, 2.6], [10.9, -1.4], [12.5, -0.5], [14.9, -1.2], [19.7, CAMERA_SIDE * 0.4], [22.5, TABLE], [27.0, 2.6]],
+    looks: [[0, 2.6], [13.4, -1.4], [14.6, -0.5], [16.8, 2.9], [21.6, CAMERA_SIDE * 0.4], [23.8, TABLE], [28.1, 2.6]],
   },
   publicar: {
     look: { skin: "#f0c8a6", hair: "#c07a3e", top: C.crepusculo, legs: "#7f93b2", style: "bun" },
     walks: [
-      { from: 17.0, to: 19.5, path: [HOME.publicar, east(1.3, 2.2), east(2.2, 0.8), MEET.publicar] },
-      { from: 24.7, to: 26.9, path: [MEET.publicar, east(2.2, 0.8), east(1.3, 2.2), HOME.publicar] },
+      { from: 18.9, to: 21.5, path: [HOME.publicar, east(0.5, 2.9), east(1.0, 1.4), east(2.2, 0.75), MEET.publicar] },
+      { from: 25.8, to: 28.2, path: [MEET.publicar, east(2.2, 0.75), east(1.0, 1.4), east(0.5, 2.9), HOME.publicar], card: "Video" },
+      { from: 33.2, to: 34.9, path: [HOME.publicar, VISIT.publicar], card: "Clientes" },
+      { from: 38.6, to: 40.3, path: [VISIT.publicar, HOME.publicar] },
     ],
-    looks: [[0, 2.4], [19.5, TABLE], [26.9, CAMERA_SIDE * 1.3], [31.0, 2.4]],
+    looks: [[0, 2.4], [21.5, TABLE], [28.2, CAMERA_SIDE * 1.3], [31.0, -2.6], [34.9, -1.4], [40.3, 2.4]],
   },
   responder: {
     look: { skin: "#e8b48f", hair: "#1d1a22", top: "#1f9d6b", legs: "#2c3f5e", style: "short", headset: true },
     walks: [
-      { from: 16.2, to: 19.6, path: [HOME.responder, east(-6.9, 1.6), east(-4.0, 0.7), MEET.responder] },
-      { from: 24.7, to: 28.2, path: [MEET.responder, east(-4.0, 0.7), east(-6.9, 1.6), HOME.responder] },
+      { from: 18.0, to: 21.6, path: [HOME.responder, east(-6.65, 2.4), east(-6.2, 1.2), east(-4.0, 0.7), MEET.responder] },
+      { from: 25.8, to: 29.4, path: [MEET.responder, east(-4.0, 0.7), east(-6.2, 1.2), east(-6.65, 2.4), HOME.responder] },
+      { from: 40.6, to: 42.9, path: [HOME.responder, VISIT.responder], card: "Ventas" },
+      { from: 48.6, to: 50.8, path: [VISIT.responder, HOME.responder] },
     ],
-    looks: [[0, 2.2], [19.6, TABLE], [28.2, 2.2], [32.0, CAMERA_SIDE * 1.3], [41.6, 2.2]],
+    looks: [[0, 2.2], [21.6, TABLE], [29.4, 2.2], [37.6, CAMERA_SIDE * 1.3], [42.9, HOME.medir], [50.8, 2.2]],
   },
   medir: {
     look: { skin: "#7d4f36", hair: "#17141a", top: "#5f8fd0", legs: C.noche, style: "curly" },
     walks: [
-      { from: 46.0, to: 48.3, path: [HOME.medir, west(-3.7, 0), VISIT.medir] },
-      { from: 52.2, to: 54.5, path: [VISIT.medir, west(-3.7, 0), HOME.medir] },
+      { from: 48.2, to: 50.6, path: [HOME.medir, west(-3.7, 0), VISIT.medir], card: "2x1 ✓" },
+      { from: 54.6, to: 57.0, path: [VISIT.medir, west(-3.7, 0), HOME.medir] },
     ],
-    looks: [[0, -1.4], [42.4, CAMERA_SIDE * 1.2], [48.3, HOME.negocio], [54.5, -1.4]],
+    looks: [[0, -1.4], [42.4, VISIT.responder], [43.2, west(-5.0, 0.7)], [45.6, CAMERA_SIDE * 1.2], [50.6, HOME.negocio], [57.0, -1.4]],
   },
+};
+
+// The rest of each team: they talk among themselves and turn to whoever
+// speaks in their department.
+const SKIN = ["#e8b48f", "#a8704c", "#f0c8a6", "#7d4f36", "#c98f68"];
+const HAIR = ["#4a2c20", "#17141a", "#8a5a34", "#2a2230", "#6d7079"];
+const mate = (who, at, angle, i, top, style, extra) => ({ who, at, angle, look: { skin: SKIN[i % 5], hair: HAIR[(i * 2) % 5], top, legs: i % 2 ? C.noche : C.zafiro, style, ...extra }, seed: i * 1.31 + 0.4 });
+const TEAM = {
+  negocio2: mate("negocio", west(-5.2, -5.3), Math.PI, 0, C.brisa, "bun"),
+  negocio3: mate("negocio", west(-6.6, -4.7), 1.9, 1, "#e8eef6", "short"),
+  ideas2: mate("ideas", east(-1.0, -2.6), -1.6, 2, "#5f8fd0", "short"),
+  ideas3: mate("ideas", east(-7.0, -4.7), 2.3, 3, C.white, "curly"),
+  crear3: mate("crear", east(4.4, -4.8), -1.4, 4, "#ffd9a8", "long"),
+  crear4: mate("crear", east(7.1, -3.1), -1.3, 1, C.crepusculo, "short"),
+  publicar2: mate("publicar", east(1.2, 2.5), 0.9, 3, C.brisa, "short"),
+  publicar3: mate("publicar", east(7.2, 4.9), -1.9, 0, "#5f8fd0", "beard"),
+  responder2: mate("responder", east(-7.6, 2.4), 1.3, 2, "#cbe8da", "long", { headset: true }),
+  responder3: mate("responder", east(-0.9, 4.3), -1.9, 4, "#1f7d5a", "bun", { headset: true }),
+  medir2: mate("medir", west(-5.0, 0.7), 0.6, 0, C.white, "long"),
+  medir3: mate("medir", west(-6.4, 2.6), -1.6, 1, C.crepusculo, "beard"),
 };
 
 for (const lead of Object.values(LEADS)) {
@@ -317,9 +347,15 @@ function facing(lead, t) {
   }
   return Math.atan2(x, z);
 }
-const talking = (who, t) => {
-  const l = LINES.find((x) => x.who === who && t > x.from - 0.1 && t < x.to);
+const speaker = (l) => l.by ?? l.who;
+const talking = (id, t) => {
+  const l = LINES.find((x) => speaker(x) === id && t > x.from - 0.1 && t < x.to);
   return l ? Math.min(1, (t - l.from + 0.1) / 0.3, (l.to - t) / 0.5) : 0;
+};
+// Small talk in the background, by turns, quiet while their department speaks.
+const chatting = (m, t) => {
+  if (LINES.some((l) => l.who === m.who && t > l.from - 0.6 && t < l.to + 0.4)) return 0;
+  return clamp(wave(t, 9, m.seed * 2.3) * 3 - 1) * 0.65;
 };
 
 // ---------------------------------------------------------------------------
@@ -328,11 +364,11 @@ const talking = (who, t) => {
 
 const WIDE = [-0.35, -0.35, 20.8];
 const SHOTS = [
-  [0, WIDE], [0.4, WIDE], [2.0, [-7.9, -3.6, 8.3]], [4.5, [-7.8, -3.6, 8.1]], [6.2, [0.5, -3.6, 8.2]], [8.9, [0.6, -3.6, 8]],
-  [11.9, [7.9, -2.9, 8.2]], [17.0, [8.05, -3.0, 7.8]], [19.6, [HALF, 0, 7.2]], [24.6, [HALF, 0, 6.9]],
-  [27.2, [7.7, 2.8, 8.2]], [30.5, [7.8, 2.8, 7.9]], [32.3, [-0.7, 2.9, 7.6]], [41.3, [-0.7, 2.9, 7.2]],
-  [43.0, [-9.25, 2.4, 8.2]], [46.0, [-9.25, 2.2, 8]], [48.2, [-8.0, -3.3, 8]], [51.8, [-7.9, -3.3, 7.8]],
-  [54.2, [-0.4, -3.3, 8.2]], [57.2, [-0.3, -3.3, 8]], [59.5, WIDE], [DURATION, WIDE],
+  [0, WIDE], [0.4, WIDE], [2.0, [-7.9, -3.6, 8.3]], [4.2, [-7.8, -3.6, 8.1]], [6.6, [0.4, -3.4, 8.3]], [11.2, [0.5, -3.4, 8]],
+  [14.2, [7.9, -2.9, 8.2]], [19.0, [8.05, -3.0, 7.9]], [21.6, [HALF, 0, 7.2]], [25.7, [HALF, 0, 6.9]],
+  [28.3, [7.4, 2.7, 8.4]], [33.0, [7.3, 2.8, 8.1]], [35.1, [-0.7, 2.7, 8]], [40.5, [-0.7, 2.8, 7.7]],
+  [43.0, [-8.9, 2.3, 8.4]], [48.1, [-8.9, 2.2, 8.2]], [50.6, [-7.9, -3.3, 8.2]], [53.3, [-7.8, -3.3, 8.1]],
+  [55.6, [0.2, -3.4, 9]], [57.8, [0.2, -3.4, 9.2]], [59.6, WIDE], [DURATION, WIDE],
 ];
 function shot(t) {
   const i = SHOTS.findIndex(([at]) => at > t);
@@ -381,13 +417,15 @@ function chair(p, x, z, turn, color) {
 
 // Someone at a desk, facing the camera's side.
 const seated = [];
-function worker(p, x, z, turn, look, seed, chairColor = C.zafiro) {
+const people = {}; // by name, to know where whoever speaks is
+function worker(p, x, z, turn, look, seed, chairColor = C.zafiro, name = null) {
   const g = group(p, x, 0, z, turn);
   chair(g, 0, -0.75, 0, chairColor);
   const who = person(look);
   who.root.position.set(0, 0, -0.7);
   g.add(who.root);
-  seated.push({ who, seed });
+  seated.push({ who, seed, name });
+  if (name) people[name] = who;
   const d = desk(g, 0, 0, 0);
   laptop(d, 0, -0.05);
   mug(d, 0.62, 0.08, seed % 2 ? C.orange : C.crepusculo);
@@ -459,7 +497,7 @@ export function build(canvas, width, height) {
     rr(c, 450, 108, w - 480, h - 134, 18, "#e1f1f1");
     label(c, "Lo que mejor funciona", 474, 146, 32, "#1f6573");
     ["Viernes 2x1", "Videos de la masa", "A las 6 de la tarde"].forEach((text, i) => {
-      const k = Math.min(between(t, 48.8 + i * 0.7, 49.4 + i * 0.7), 1 - between(t, 58.6, 59.5));
+      const k = Math.min(between(t, 50.9 + i * 0.6, 51.4 + i * 0.6), 1 - between(t, 58.6, 59.5));
       rr(c, 474, 180 + i * 78, w - 528, 62, 12, "#ffffff");
       c.globalAlpha = k;
       rr(c, 474, 180 + i * 78, w - 528, 62, 12, "#2f7f8f");
@@ -485,7 +523,7 @@ export function build(canvas, width, height) {
       rr(c, 56 + i * 150, 124 + j * 160, 92, 11, 5, "rgba(11,26,51,.35)");
       rr(c, 56 + i * 150, 148 + j * 160, 66, 11, 5, "rgba(11,26,51,.22)");
     }
-    const k = Math.min(between(t, 6.6, 7.4), 1 - between(t, 58.8, 59.6));
+    const k = Math.min(between(t, 9.1, 9.8), 1 - between(t, 58.8, 59.6));
     c.save();
     c.translate(690, 260);
     c.scale(0.7 + 0.3 * k, 0.7 + 0.3 * k);
@@ -548,7 +586,7 @@ export function build(canvas, width, height) {
   // Editing on the wall
   screen(W, 2.3, 1.35, 5.9, 1.8, -6.22, (c, w, h, t) => {
     rr(c, 0, 0, w, h, 0, "#13233f");
-    const done = clamp((t - 12.5) / 6);
+    const done = clamp((t - 14.3) / 3.6);
     rr(c, 20, 20, w - 40, 212, 10, "#f2994a");
     pizza(c, w / 2, 126, 84 + 8 * wave(t, 6), t * 0.12);
     ["#9dcbff", "#f2994a", "#5f8fd0"].forEach((color, row) => {
@@ -557,7 +595,7 @@ export function build(canvas, width, height) {
     const x = 20 + ((t * 45) % (w - 40));
     rr(c, x, 242, 4, 100, 2, "#ffffff");
   });
-  worker(W, 6.2, -4.75, Math.PI, { skin: "#d99f78", hair: "#17141a", top: "#cfe3fb", legs: C.crepusculo, style: "curly" }, 5, C.orange);
+  worker(W, 6.2, -4.75, Math.PI, { skin: "#d99f78", hair: "#17141a", top: "#cfe3fb", legs: C.crepusculo, style: "curly" }, 5, C.orange, "crear2");
   plant(W, 7.2, -1.9, 1.05);
 
   // ── Publicar: the four networks and the hour of each ──
@@ -566,7 +604,7 @@ export function build(canvas, width, height) {
   box(wall, 5.3, 0.1, 0.5, C.noche, 0, 0.08, 0, 0.03);
   box(wall, 0.08, 0.5, 0.06, C.noche, -2.08, 0.32, -0.05, 0.02);
   screen(wall, 0.92, 1.5, -2.08, 1.25, 0, (c, w, h, t) => {
-    const set = Math.min(between(t, 27.4, 27.9), 1 - between(t, 58.4, 59.2));
+    const set = Math.min(between(t, 28.2, 28.7), 1 - between(t, 58.4, 59.2));
     rr(c, 0, 0, w, h, 0, "#ffffff");
     rr(c, 0, 0, w, 62, 0, C.crepusculo);
     label(c, "Calendario", w / 2, 32, 33, "#ffffff", "center");
@@ -580,7 +618,7 @@ export function build(canvas, width, height) {
     const x = -1.04 + i * 1.04;
     box(wall, 0.08, 0.5, 0.06, C.noche, x, 0.32, -0.05, 0.02);
     screen(wall, 0.9, 1.5, x, 1.25, 0, (c, w, h, t) => {
-      const live = Math.min(between(t, 28.0 + i * 0.5, 28.4 + i * 0.5), 1 - between(t, 58.4, 59.2));
+      const live = Math.min(between(t, 28.8 + i * 0.4, 29.2 + i * 0.4), 1 - between(t, 58.4, 59.2));
       rr(c, 0, 0, w, h, 0, "#ffffff");
       const g = c.createLinearGradient(0, 0, w, 0);
       g.addColorStop(0, a);
@@ -592,12 +630,12 @@ export function build(canvas, width, height) {
       pizza(c, w / 2, 178, 66, i);
       rr(c, 16, 292, w - 32, 12, 6, "#c2d7ef");
       rr(c, 16, 314, w - 90, 12, 6, "#dbe8f7");
-      rr(c, 16, h - 50, w - 32, 38, 10, live > 0.5 ? "#1f9d6b" : "#e1efff");
-      label(c, live > 0.5 ? "Vie 18:00 ✓" : "Por programar", w / 2, h - 30, live > 0.5 ? 27 : 23, live > 0.5 ? "#ffffff" : C.zafiro, "center");
+      rr(c, 16, h - 50, w - 32, 38, 10, live > 0.5 ? (t > 31 + i * 0.25 ? "#1f9d6b" : C.crepusculo) : "#e1efff");
+      label(c, live > 0.5 ? (t > 31 + i * 0.25 ? "Publicado ✓" : "Vie 18:00") : "Por programar", w / 2, h - 30, live > 0.5 ? 27 : 23, live > 0.5 ? "#ffffff" : C.zafiro, "center");
     });
   });
   worker(W, 5.5, 5.0, CAMERA_SIDE * 0.7, { skin: "#8d5a3c", hair: "#1a1518", top: "#cfe3fb", legs: C.crepusculo, style: "long" }, 2);
-  plant(W, 7.25, 3.4, 0.9);
+  plant(W, 7.4, 1.1, 0.85);
 
   // ── Responder (coming soon): from the question to the booking ──
   const desk3 = group(W, -3.95, 0, 2.35);
@@ -609,7 +647,7 @@ export function build(canvas, width, height) {
     rr(c, 0, 0, w, 62, 0, "#d6417f");
     label(c, "Comentarios", w / 2, 32, 33, "#ffffff", "center");
     ["¿Precio?", "¡Qué rico!", "¿Reservan?"].forEach((text, i) => {
-      const k = Math.min(between(t, 31.6 + i * 0.7, 32.0 + i * 0.7), fade(t));
+      const k = Math.min(between(t, 32.0 + i * 0.7, 32.4 + i * 0.7), fade(t));
       c.globalAlpha = 0.25 + 0.75 * k;
       c.beginPath();
       c.arc(36, 112 + i * 106, 19, 0, 7);
@@ -617,7 +655,7 @@ export function build(canvas, width, height) {
       c.fill();
       rr(c, 64, 86 + i * 106, w - 80, 50, 12, "#e1efff");
       label(c, text, 76, 112 + i * 106, 27, C.noche);
-      if (k > 0.9 && t > 33.4 + i * 0.5) label(c, "Respondido ✓", 68, 154 + i * 106, 22, "#1f9d6b");
+      if (k > 0.9 && t > 38.0 + i * 0.5) label(c, "Respondido ✓", 68, 154 + i * 106, 22, "#1f9d6b");
     });
     c.globalAlpha = 1;
   });
@@ -625,7 +663,7 @@ export function build(canvas, width, height) {
     rr(c, 0, 0, w, h, 0, "#e9f3ec");
     rr(c, 0, 0, w, 66, 0, "#1f7d5a");
     label(c, "WhatsApp", 24, 35, 38, "#ffffff");
-    [[32.0, false, "¿Cuánto cuesta el 2x1?"], [33.4, true, "Dos pizzas por $12."], [34.2, true, "¿Te reservo mesa?"], [35.2, false, "Sí, a las 8"], [35.9, true, "¡Reservada! ✓"]].forEach(([at, mine, text], i) => {
+    [[35.0, false, "¿Cuánto cuesta el 2x1?"], [37.0, true, "Dos pizzas por $12."], [37.6, true, "¿Le reservo mesa?"], [38.4, false, "Sí, a las 8"], [39.0, true, "Mesa reservada ✓"]].forEach(([at, mine, text], i) => {
       const k = Math.min(between(t, at, at + 0.4), fade(t));
       if (k <= 0) return;
       c.font = '800 31px Manrope, "Segoe UI", Arial, sans-serif';
@@ -643,7 +681,7 @@ export function build(canvas, width, height) {
     rr(c, 0, 0, w, 62, 0, C.crepusculo);
     label(c, "Reservas", w / 2, 32, 34, "#ffffff", "center");
     ["18:00", "19:00", "20:00", "21:00"].forEach((hour, i) => {
-      const k = i === 2 ? Math.min(between(t, 36.0, 36.6), fade(t)) : 0;
+      const k = i === 2 ? Math.min(between(t, 39.1, 39.6), fade(t)) : 0;
       rr(c, 16, 80 + i * 82, w - 32, 66, 12, "#e1efff");
       c.globalAlpha = k;
       rr(c, 16, 80 + i * 82, w - 32, 66, 12, "#1f9d6b");
@@ -658,7 +696,7 @@ export function build(canvas, width, height) {
   screen(M, 3.6, 1.85, -7.74, 1.62, 3.2, (c, w, h, t) => {
     rr(c, 0, 0, w, h, 0, "#ffffff");
     label(c, "Consultas", 44, 58, 46, C.noche);
-    const k = Math.min(between(t, 42.4, 44.0), 1 - between(t, 58.4, 59.4));
+    const k = Math.min(between(t, 43.0, 44.4), 1 - between(t, 58.4, 59.4));
     label(c, String(Math.round(9 + 22 * k)), w - 44, 66, 92, C.crepusculo, "right");
     c.globalAlpha = k;
     rr(c, 44, 96, 232, 62, 14, "#1f9d6b");
@@ -680,8 +718,8 @@ export function build(canvas, width, height) {
   const stand = group(W, 0, 0, 0, CAMERA_SIDE);
   box(stand, 0.5, 0.06, 0.3, C.noche, 0, 0.69, -0.02, 0.02);
   const preview = screen(stand, 0.86, 1.4, 0, 1.45, 0, (c, w, h, t) => {
-    const on = Math.min(between(t, 18.8, 19.6), 1 - between(t, 26.0, 26.8));
-    const ok = Math.min(between(t, 22.6, 23.1), 1 - between(t, 26.0, 26.8));
+    const on = Math.min(between(t, 20.8, 21.6), 1 - between(t, 27.0, 27.8));
+    const ok = Math.min(between(t, 23.9, 24.4), 1 - between(t, 27.0, 27.8));
     rr(c, 0, 0, w, h, 0, C.crepusculo);
     label(c, "Tu contenido", w / 2, h / 2, 29, C.brisa, "center");
     c.globalAlpha = on;
@@ -694,7 +732,7 @@ export function build(canvas, width, height) {
     label(c, "Viernes", w / 2, 44, 34, "#ffffff", "center");
     label(c, "2x1", w / 2, h - 82, 66, "#ffffff", "center");
     rr(c, 18, h - 28, w - 36, 9, 4, "rgba(255,255,255,.4)");
-    rr(c, 18, h - 28, (w - 36) * clamp((t - 19.4) / 5.5), 9, 4, "#ffffff");
+    rr(c, 18, h - 28, (w - 36) * clamp((t - 21.2) / 4.5), 9, 4, "#ffffff");
     if (ok > 0) {
       c.globalAlpha = ok;
       c.fillStyle = "rgba(11,26,51,.45)";
@@ -726,13 +764,28 @@ export function build(canvas, width, height) {
       return [key, { lead, who }];
     })
   );
-  // The idea, on a card that goes from hand to hand.
-  const card = group(cast.ideas.who.torso, 0, 0.3, 0.42);
-  card.rotation.x = -0.35;
-  screen(card, 0.42, 0.3, 0, 0, 0, (c, w, h) => {
-    rr(c, 0, 0, w, h, 0, C.crepusculo);
-    label(c, "2x1", w / 2, h / 2, 48, C.brisa, "center");
-  }, { frame: C.white });
+  for (const [name, m] of Object.entries(TEAM)) {
+    const who = person(m.look);
+    who.root.position.set(m.at[0], 0.04, m.at[1]);
+    scene.add(who.root);
+    people[name] = who;
+  }
+  for (const [name, { who }] of Object.entries(cast)) people[name] = who;
+  // What each one hands to the next department.
+  const cards = [];
+  for (const { lead, who } of Object.values(cast)) {
+    for (const w of lead.walks) {
+      if (!w.card) continue;
+      const g = group(who.torso, 0, 0.3, 0.42);
+      g.rotation.x = -0.35;
+      screen(g, 0.5, 0.32, 0, 0, 0, (c, cw, ch) => {
+        rr(c, 0, 0, cw, ch, 0, C.crepusculo);
+        label(c, w.card, cw / 2, ch / 2, w.card.length > 6 ? 27 : w.card.length > 3 ? 34 : 48, C.brisa, "center");
+      }, { frame: C.white });
+      cards.push({ g, w });
+    }
+  }
+  const carrying = (w, t) => (w.card ? Math.min(between(t, w.from - 0.4, w.from + 0.1), 1 - between(t, w.to + 0.3, w.to + 0.8)) : 0);
 
   const v = new THREE.Vector3();
   const project = (obj, dy) => {
@@ -752,14 +805,35 @@ export function build(canvas, width, height) {
       const at = placeOf(lead, t);
       who.root.position.set(at.x, 0.04, at.z);
       who.root.rotation.y = facing(lead, t);
-      const carry = key === "ideas" ? Math.min(between(t, 8.6, 9.1), 1 - between(t, 12.5, 13.0)) : 0;
+      const carry = Math.max(...lead.walks.map((w) => carrying(w, t)));
       pose(who, { ...at, t, seed: i * 1.7 + 0.6, talk: talking(key, t), carry });
-      if (key === "ideas") {
-        card.visible = carry > 0.02;
-        card.scale.setScalar(Math.max(0.01, carry));
-      }
     });
-    seated.forEach(({ who, seed }) => pose(who, { t, seed, sit: true, type: 1 }));
+    for (const { g, w } of cards) {
+      const k = carrying(w, t);
+      g.visible = k > 0.02;
+      g.scale.setScalar(Math.max(0.01, k));
+    }
+    for (const [name, m] of Object.entries(TEAM)) {
+      const who = people[name];
+      // Turns to whoever speaks in the department, and back.
+      let x = Math.sin(m.angle), z = Math.cos(m.angle);
+      for (const l of LINES) {
+        if (l.who !== m.who) continue;
+        const k = 1.6 * Math.min(between(t, l.from - 0.5, l.from + 0.2), 1 - between(t, l.to + 0.1, l.to + 0.8));
+        if (k <= 0) continue;
+        const own = speaker(l) === name;
+        const to = own ? null : people[speaker(l)].root.getWorldPosition(new THREE.Vector3());
+        const a = own ? CAMERA_SIDE : Math.atan2(to.x - m.at[0], to.z - m.at[1]);
+        x = x * (1 - k / 1.6) + Math.sin(a) * k;
+        z = z * (1 - k / 1.6) + Math.cos(a) * k;
+      }
+      who.root.rotation.y = Math.atan2(x, z);
+      pose(who, { t, seed: m.seed, talk: Math.max(talking(name, t), chatting(m, t)) });
+    }
+    seated.forEach(({ who, seed, name }) => {
+      const talk = name ? talking(name, t) : 0;
+      pose(who, { t, seed, sit: true, type: talk > 0 ? 0 : 1, talk });
+    });
     pose(filmer, { t, seed: 5, carry: 0.92 });
     rec.visible = Math.sin(t * 5) > -0.3;
     pie.rotation.y = (2 * Math.PI * 3 * t) / DURATION;
@@ -773,8 +847,8 @@ export function build(canvas, width, height) {
     renderer.render(scene, camera);
   }
   // Where the balloon of whoever speaks points to, from 0 to 1.
-  function anchor(who) {
-    return who === "tu" ? project(preview, 0.82) : project(cast[who].who.head, 0.44);
+  function anchor(line) {
+    return line.who === "tu" ? project(preview, 0.82) : project(people[speaker(line)].head, 0.44);
   }
   return { draw, anchor };
 }

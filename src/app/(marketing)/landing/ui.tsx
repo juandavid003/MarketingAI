@@ -1,10 +1,9 @@
 "use client";
 
-import { useId, useRef, useSyncExternalStore } from "react";
-import { cn } from "@/components/ui/cn";
+import { useRef, useSyncExternalStore } from "react";
 
-// Shared controls of the landing page: tabs and slider, both
-// usable with the keyboard and announced to screen readers.
+// Shared controls of the landing page: tabs, usable
+// with the keyboard and announced to screen readers.
 
 const REDUCED = "(prefers-reduced-motion: reduce)";
 export function useReducedMotion(): boolean {
@@ -89,49 +88,3 @@ export const panelProps = (base: string, value: string) => ({
   "aria-labelledby": `${base}-tab-${value}`,
   tabIndex: 0,
 });
-
-export function Slider({
-  label,
-  value,
-  min,
-  max,
-  step = 1,
-  format,
-  onChange,
-  inverted,
-}: {
-  label: string;
-  value: number;
-  min: number;
-  max: number;
-  step?: number;
-  format: (v: number) => string;
-  onChange: (v: number) => void;
-  inverted?: boolean; // on the blue panel
-}) {
-  const id = useId();
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-4">
-        <label htmlFor={id} className={cn("text-sm font-medium", inverted ? "text-white" : "text-muted")}>
-          {label}
-        </label>
-        <output htmlFor={id} className="shrink-0 text-lg font-bold tabular-nums">
-          {format(value)}
-        </output>
-      </div>
-      <input
-        id={id}
-        type="range"
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        aria-valuetext={format(value)}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className={cn("mai-range", inverted && "mai-range-inverted")}
-        style={{ "--fill": `${((value - min) / (max - min)) * 100}%` } as React.CSSProperties}
-      />
-    </div>
-  );
-}

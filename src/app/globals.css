@@ -224,53 +224,12 @@ html {
   transform: none;
 }
 
-/* Landing page: pressable controls, sliders and what moves with the scroll. */
+/* Landing page: pressable controls and what moves with the scroll. */
 .press {
   transition: color 0.2s, background-color 0.2s, border-color 0.2s, box-shadow 0.25s, opacity 0.2s,
     transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .press:active { transform: scale(0.97); }
-
-.mai-range {
-  --track: var(--border-strong);
-  --on: var(--brand);
-  --thumb: var(--foreground);
-  appearance: none;
-  display: block;
-  width: 100%;
-  height: 32px;
-  background: transparent;
-  cursor: pointer;
-  touch-action: pan-y;
-}
-.mai-range-inverted { --track: rgba(255, 255, 255, 0.3); --on: #9dcbff; --thumb: #ffffff; }
-.mai-range::-webkit-slider-runnable-track {
-  height: 6px;
-  background: linear-gradient(to right, var(--on) var(--fill), var(--track) var(--fill));
-}
-.mai-range::-moz-range-track { height: 6px; background: var(--track); }
-.mai-range::-moz-range-progress { height: 6px; background: var(--on); }
-.mai-range::-webkit-slider-thumb {
-  appearance: none;
-  width: 24px;
-  height: 24px;
-  margin-top: -9px;
-  border-radius: 6px;
-  background: var(--thumb);
-  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.mai-range::-moz-range-thumb {
-  width: 24px;
-  height: 24px;
-  border: 0;
-  border-radius: 6px;
-  background: var(--thumb);
-  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
-}
-.mai-range:hover::-webkit-slider-thumb { transform: scale(1.12); }
-.mai-range:hover::-moz-range-thumb { transform: scale(1.12); }
-.mai-range:active::-webkit-slider-thumb { transform: scale(0.94); }
-.mai-range:active::-moz-range-thumb { transform: scale(0.94); }
 
 /* Steps pinned while the page advances (landing/ScrollStory.tsx). */
 .story-track { height: 420svh; }
@@ -305,7 +264,7 @@ html {
     animation: none !important;
   }
   .widen, .drift { animation: none; }
-  .press, .story-caption, .mai-range::-webkit-slider-thumb, .mai-range::-moz-range-thumb { transition: none; }
+  .press, .story-caption { transition: none; }
   .press:active { transform: none; }
   .reveal { opacity: 1; transform: none; transition: none; }
 }

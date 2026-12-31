@@ -4,7 +4,6 @@ import { ArrowRight, PlayCircle } from "lucide-react";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getPlanSettings } from "@/lib/credits";
-import { CREDIT_PACKS, planParts, planReels } from "@/lib/plan";
 import { parseLandingVideo } from "@/lib/landing";
 import { NetworkIcon, NETWORK_NAME, type Network } from "@/components/NetworkIcon";
 import { Backdrop } from "./landing/Backdrop";
@@ -25,47 +24,30 @@ export default async function Home() {
     getPlanSettings(),
     prisma.appSetting.findUnique({ where: { key: "landing_video_url" } }),
   ]);
-  const price = plan.priceCents / 100;
-  const { systemUsd, creditsWorthUsd } = planParts(plan);
   const explainer = parseLandingVideo(video?.value);
   const href = session ? "/start" : "/signup";
   const cta = session ? "Ir a mi cuenta" : "Empezar ahora";
 
-  const faq: [string, string][] = [
-    [
-      "¿Qué incluyen los créditos?",
-      `De los $${price}, $${systemUsd} son el sistema y $${creditsWorthUsd} son créditos para crear con IA: unos ${planReels(plan.creditsUsd)} videos de 30 segundos. Se renuevan cada mes y no se acumulan.`,
-    ],
-    [
-      "¿Y si se me acaban?",
-      `Recargas cuando quieras, desde $${CREDIT_PACKS[0].priceCents / 100}, mientras tu plan esté activo. Lo que recargas no vence.`,
-    ],
-    [
-      "¿Cómo serán las respuestas con IA?",
-      "Están en camino. Responderán con la información que tú apruebes, sin inventar precios, promociones ni disponibilidad, y harán seguimiento solo a quien lo autorice.",
-    ],
-    ["¿Necesito saber de marketing?", "No. El sistema propone y tú apruebas."],
-    ["¿Garantizan más ventas?", "No. Tienes constancia y datos para saber qué funciona; vender depende también de tu oferta."],
-    ["¿Puedo cancelar?", "Sí. Pagas mes a mes. Si no renuevas, el negocio se pausa."],
-  ];
-
   return (
     <main className="relative isolate flex-1 overflow-x-clip">
       <Backdrop />
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pt-12 pb-20 sm:px-6 lg:grid-cols-[1fr_1.3fr] lg:gap-10 lg:pt-20 lg:pb-24">
-        <div>
-          <h1 className="text-[2.75rem] leading-[1.03] font-extrabold tracking-tight text-balance sm:text-6xl xl:text-7xl">
+      {/* On phones the office goes right under the title, before the buttons. */}
+      <section className="mx-auto grid max-w-6xl gap-x-10 gap-y-5 px-4 pt-6 pb-14 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-[1fr_1.3fr] lg:gap-y-8 lg:pt-20 lg:pb-24">
+        <div className="lg:self-end">
+          <h1 className="text-[2.1rem] leading-[1.05] font-extrabold tracking-tight text-balance sm:text-6xl xl:text-7xl">
             Deja de improvisar <span className="text-brand">tu contenido.</span>
           </h1>
-          <p className="mt-5 max-w-md text-lg text-muted sm:text-xl">Tu agencia de marketing, pero digital. Sus agentes de IA crean, publican, miden y aprenden qué le funciona a tu negocio. Tú apruebas.</p>
-          <div className="mt-8 flex flex-wrap items-center gap-3">
-            <Cta href={href}>{cta}</Cta>
-            <a href="#video" className="press inline-flex items-center gap-2 rounded-xl border border-border-strong bg-surface px-5 py-3.5 font-semibold hover:border-brand hover:text-brand">
-              <PlayCircle className="size-5" aria-hidden /> Ver cómo funciona
-            </a>
-          </div>
+          <p className="mt-2 max-w-md text-muted sm:mt-5 sm:text-xl">Tu agencia de marketing, pero digital: agentes de IA que trabajan en equipo. Tú apruebas.</p>
         </div>
-        <OfficeScene />
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <OfficeScene />
+        </div>
+        <div className="grid gap-3 sm:flex sm:flex-wrap sm:justify-center lg:justify-start lg:self-start">
+          <Cta href={href}>{cta}</Cta>
+          <a href="#video" className="press inline-flex items-center justify-center gap-2 rounded-xl border border-border-strong bg-surface px-5 py-3.5 font-semibold hover:border-brand hover:text-brand">
+            <PlayCircle className="size-5" aria-hidden /> Ver cómo funciona
+          </a>
+        </div>
       </section>
 
       <section aria-label="Redes en las que publica y mide" className="border-y border-border bg-surface py-6">
@@ -114,23 +96,6 @@ export default async function Home() {
         </Reveal>
         </div>
       </section>
-
-      <section id="faq" className="mx-auto max-w-3xl scroll-mt-16 px-4 pb-24 sm:px-6">
-        <Title>Preguntas</Title>
-        <div className="mt-8 divide-y divide-border border-y border-border">
-          {faq.map(([q, a]) => (
-            <details key={q} name="faq" className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-5 text-lg font-bold transition-colors hover:text-brand">
-                {q}
-                <span className="text-2xl leading-none font-light transition-transform duration-300 group-open:rotate-45" aria-hidden>
-                  +
-                </span>
-              </summary>
-              <p className="pb-5 text-muted">{a}</p>
-            </details>
-          ))}
-        </div>
-      </section>
     </main>
   );
 }
@@ -141,7 +106,7 @@ function Title({ children }: { children: React.ReactNode }) {
 
 function Cta({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="press brand-gradient group inline-flex items-center gap-2 rounded-xl px-6 py-3.5 font-semibold text-white hover:shadow-md">
+    <Link href={href} className="press brand-gradient group inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 font-semibold text-white hover:shadow-md">
       {children}
       <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
     </Link>
