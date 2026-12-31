@@ -76,7 +76,7 @@ export default async function Home() {
 
       <section id="como-funciona" data-rail className="scroll-mt-16 pt-20 sm:pt-28">
         <Title>Así trabaja cada mes</Title>
-        <p className="mt-3 px-4 text-center text-lg text-muted">Este es el sistema por dentro, con un negocio de ejemplo.</p>
+        <p className="mt-3 px-4 text-center text-lg text-muted">Este es el sistema por dentro, con una clínica dental de ejemplo.</p>
         <ScrollStory />
       </section>
 

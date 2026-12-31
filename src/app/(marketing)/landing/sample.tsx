@@ -17,7 +17,7 @@ import { NETWORK_NAME, type Network } from "@/components/NetworkIcon";
 import { addDays, dayFromIso, isoDay, monthGrid } from "@/lib/planCalendar";
 import { fillDays } from "@/lib/dayCounts";
 
-// Sample screens for AppWindow: an invented pizzeria in the app's own views.
+// Sample screens for AppWindow: an invented dental clinic in the app's own views.
 // A fixed month, so the server and the browser draw the same thing.
 
 const TODAY = "2026-12-09";
@@ -28,10 +28,10 @@ function Heading({ children }: { children: React.ReactNode }) {
 
 export function ProfileScreen() {
   const fields = [
-    ["¿Qué vendes?", "Pizza de masa madre, combo 2x1 de viernes, postres"],
-    ["¿A quién?", "Familias y oficinas a 3 km"],
-    ["¿Qué te hace distinto?", "La masa reposa 48 horas"],
-    ["Tono de marca", "Cercano y con humor"],
+    ["¿Qué vendes?", "Limpieza dental, blanqueamiento, ortodoncia"],
+    ["¿A quién?", "Familias y oficinas de la zona"],
+    ["¿Qué te hace distinto?", "Citas puntuales y precios claros"],
+    ["Tono de marca", "Cercano y profesional"],
   ];
   return (
     <>
@@ -51,20 +51,20 @@ export function ProfileScreen() {
 }
 
 const PLAN: [offset: number, format: string, platform: Network, title: string][] = [
-  [0, "reel", "instagram", "La masa de 48 horas"],
-  [2, "story", "instagram", "¿Borde de queso?"],
-  [4, "post", "facebook", "Viernes 2x1"],
-  [7, "reel", "tiktok", "Del horno a tu mesa"],
-  [9, "carousel", "instagram", "4 pizzas, 4 planes"],
-  [11, "post", "facebook", "Viernes 2x1"],
-  [12, "reel", "youtube", "Así se estira la masa"],
-  [14, "reel", "instagram", "La cena resuelta"],
-  [16, "story", "instagram", "Detrás del horno"],
-  [18, "post", "facebook", "Viernes 2x1"],
-  [21, "reel", "tiktok", "Combo de oficina"],
-  [23, "carousel", "instagram", "Menú de Navidad"],
-  [25, "post", "facebook", "Viernes 2x1"],
-  [28, "reel", "instagram", "Fin de año en casa"],
+  [1, "reel", "instagram", "Limpieza en 30 min"],
+  [3, "story", "instagram", "¿Cada cuánto vas?"],
+  [5, "post", "facebook", "Conoce al equipo"],
+  [7, "reel", "tiktok", "Mitos del cepillado"],
+  [8, "post", "facebook", "Limpieza dental"],
+  [10, "carousel", "instagram", "4 hábitos diarios"],
+  [12, "reel", "youtube", "Cómo usar el hilo"],
+  [15, "reel", "instagram", "Limpieza dental"],
+  [17, "story", "instagram", "Un día en la clínica"],
+  [19, "post", "facebook", "Citas de sábado"],
+  [22, "reel", "tiktok", "Limpieza dental"],
+  [24, "carousel", "instagram", "Cuidado en fiestas"],
+  [26, "story", "instagram", "Tu primera visita"],
+  [29, "reel", "instagram", "Agenda de enero"],
 ];
 
 function planByDay(first: string): Map<string, PlanEntry[]> {
@@ -88,9 +88,9 @@ export function CalendarScreen() {
 }
 
 const VIDEOS: [title: string, cover: string][] = [
-  ["La masa de 48 horas", "from-orange-500 to-rose-600"],
-  ["Del horno a tu mesa", "from-amber-500 to-orange-700"],
-  ["Viernes 2x1", "from-zafiro to-crepusculo"],
+  ["Limpieza en 30 min", "from-teal-500 to-cyan-800"],
+  ["Mitos del cepillado", "from-sky-400 to-zafiro"],
+  ["Tu primera visita", "from-zafiro to-crepusculo"],
 ];
 
 export function VideosScreen({ scripts = true }: { scripts?: boolean }) {
@@ -106,9 +106,9 @@ export function VideosScreen({ scripts = true }: { scripts?: boolean }) {
       </div>
       {scripts && (
         <Panel title="Guiones" className="mt-5" bodyClassName="divide-y divide-border p-0">
-          <ScriptRow hook="¿Sabías que nuestra masa reposa 48 horas?" meta="Reel 30 s · 3 escenas" status="Video armado" tone="success" />
-          <ScriptRow hook="La cena del viernes ya está resuelta" meta="Reel 30 s · 3 escenas" status="2/3 tomas" tone="warning" />
-          <ScriptRow hook="El postre que nadie quiere compartir" meta="Historia · 2 escenas" status="Por grabar" tone="neutral" />
+          <ScriptRow hook="¿Hace cuánto no te haces una limpieza?" meta="Reel 30 s · 3 escenas" status="Video armado" tone="success" />
+          <ScriptRow hook="Tres mitos del cepillado" meta="Reel 30 s · 3 escenas" status="2/3 tomas" tone="warning" />
+          <ScriptRow hook="Así es tu primera visita" meta="Historia · 2 escenas" status="Por grabar" tone="neutral" />
         </Panel>
       )}
     </>
@@ -116,10 +116,10 @@ export function VideosScreen({ scripts = true }: { scripts?: boolean }) {
 }
 
 const POSTS: [network: Network, when: string][] = [
-  ["instagram", "vie 6:00 pm"],
-  ["facebook", "vie 6:00 pm"],
-  ["tiktok", "vie 7:30 pm"],
-  ["youtube", "sáb 11:00 am"],
+  ["instagram", "mar 6:00 pm"],
+  ["facebook", "mar 6:00 pm"],
+  ["tiktok", "mar 7:30 pm"],
+  ["youtube", "mié 11:00 am"],
 ];
 
 export function PublishingScreen() {
@@ -129,19 +129,19 @@ export function PublishingScreen() {
       <Panel title="Programadas" bodyClassName="divide-y divide-border p-0">
         {POSTS.map(([n, when], i) => (
           <div key={n} className="animate-pop" style={{ animationDelay: `${i * 140}ms` }}>
-            <PublicationRow platform={n} destination={`${NETWORK_NAME[n]} · Pizzería Don Leo`} detail="La masa de 48 horas · texto adaptado" when={when} status="Programado" tone="brand" />
+            <PublicationRow platform={n} destination={`${NETWORK_NAME[n]} · Clínica Dental Sonrisa`} detail="Limpieza en 30 min · texto adaptado" when={when} status="Programado" tone="brand" />
           </div>
         ))}
       </Panel>
       <Panel title="Publicadas" className="mt-5" bodyClassName="divide-y divide-border p-0">
-        <PublicationRow platform="instagram" destination="Instagram · Pizzería Don Leo" detail="Viernes 2x1" when="vie 4, 6:00 pm" status="Publicado" tone="success" />
-        <PublicationRow platform="tiktok" destination="TikTok · Pizzería Don Leo" detail="Del horno a tu mesa" when="mié 2, 7:30 pm" status="Publicado" tone="success" />
+        <PublicationRow platform="instagram" destination="Instagram · Clínica Dental Sonrisa" detail="Limpieza dental" when="mar 8, 6:00 pm" status="Publicado" tone="success" />
+        <PublicationRow platform="tiktok" destination="TikTok · Clínica Dental Sonrisa" detail="Mitos del cepillado" when="lun 7, 7:30 pm" status="Publicado" tone="success" />
       </Panel>
     </>
   );
 }
 
-const PER_DAY = [2, 1, 3, 2, 6, 4, 2, 3, 2, 4, 3, 9, 6, 3, 4, 3, 5, 4, 11, 7, 4, 5, 4, 6, 5, 13, 9, 5, 6, 7];
+const PER_DAY = [5, 3, 2, 2, 1, 3, 2, 6, 4, 2, 3, 2, 4, 3, 9, 6, 3, 4, 3, 5, 4, 11, 7, 4, 5, 4, 6, 5, 13, 9];
 const END = new Date(Date.UTC(2026, 11, 30));
 const DAYS = fillDays(new Map(PER_DAY.map((n, i) => [isoDay(addDays(END, i - 29)), n])), 30, END);
 const TOTAL = { clicks: PER_DAY.reduce((a, b) => a + b, 0), leads: 46, won: 17 };
@@ -153,8 +153,8 @@ export function ResultsScreen() {
       <div className="grid grid-cols-2 gap-4 group-data-[menu=true]/win:grid-cols-4">
         <Stat icon={MousePointerClick} label="Clics" value={TOTAL.clicks} delta={24} />
         <Stat icon={MessageCircle} label="Consultas" value={TOTAL.leads} delta={18} />
-        <Stat icon={ShoppingBag} label="Clientes" value={TOTAL.won} delta={12} />
-        <Stat icon={Banknote} label="Ventas" value="$408" delta={15} />
+        <Stat icon={ShoppingBag} label="Citas" value={TOTAL.won} delta={12} />
+        <Stat icon={Banknote} label="Ventas" value="$595" delta={15} />
       </div>
       <div className="mt-4 grid gap-4 group-data-[menu=true]/win:grid-cols-2">
         <Panel title="Del clic a la venta">
@@ -166,8 +166,8 @@ export function ResultsScreen() {
       </div>
       <div className="mt-4 rounded-xl border border-border bg-surface shadow-xs">
         <CampaignCard
-          title="Viernes 2x1: la masa de 48 horas"
-          goal="30 pedidos esta semana"
+          title="Limpieza dental"
+          goal="12 citas esta semana"
           stage={4}
           label="Generando ventas"
           f={{ pieces: 4, published: 9, clicks: 96, leads: 31, won: 12 }}

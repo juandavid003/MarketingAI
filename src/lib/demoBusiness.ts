@@ -2,7 +2,7 @@ import "server-only";
 import { prisma } from "@/lib/prisma";
 import { newSlug } from "@/lib/links";
 
-// "Negocio de demostración": a fictional bakery with competitors, a tracked
+// "Negocio de demostración": a fictional dental clinic with competitors, a tracked
 // link, a promo code and some leads, so a new pilot user can walk through
 // every module before loading their own data. Everything is invented and the
 // business is flagged isDemo (labeled "(demo)" in the sidebar); it never has
@@ -22,33 +22,33 @@ export async function createDemoBusiness(userId: string): Promise<string> {
     data: {
       userId,
       isDemo: true,
-      name: "Panadería Dulce Hogar (demo)",
-      industry: "Panadería y cafetería",
+      name: "Clínica Dental Sonrisa (demo)",
+      industry: "Odontología / Salud dental",
       description:
-        "Panadería de barrio con pan de masa madre, pasteles por encargo y café de especialidad. Negocio ficticio para explorar la app.",
-      targetAudience: "Familias y oficinistas del sector, 25–45 años, que compran pan a diario y pasteles para ocasiones especiales.",
+        "Clínica dental de barrio: limpieza, blanqueamiento y ortodoncia. Negocio ficticio para explorar la app.",
+      targetAudience: "Familias y oficinistas del sector, 25–45 años, que quieren cuidar su sonrisa.",
       location: "Quito, Ecuador",
-      avgTicket: 8,
-      objective: "Vender más pasteles por encargo",
-      valueProposition: "Pan horneado cada mañana con masa madre y pasteles personalizados con 48 h de anticipación.",
-      brandTone: "Cercano, cálido y casero",
-      brandColors: "#B45309, #1F2937",
+      avgTicket: 35,
+      objective: "Conseguir más citas de limpieza dental",
+      valueProposition: "Citas puntuales, precios claros y revisión incluida en cada limpieza.",
+      brandTone: "Cercano, claro y profesional",
+      brandColors: "#2F7F8F, #1E3A8A",
       mainPlatforms: ["instagram", "facebook", "tiktok"],
-      preferredCtas: "Escríbenos por WhatsApp para tu pedido",
+      preferredCtas: "Escríbenos por WhatsApp y agenda tu cita",
       whatsapp: "+593 99 000 0000",
-      conversionGoal: "Pedido de pastel confirmado por WhatsApp",
+      conversionGoal: "Cita confirmada por WhatsApp",
       products: {
-        create: [{ name: "Pan de masa madre" }, { name: "Pasteles por encargo" }, { name: "Café de especialidad" }],
+        create: [{ name: "Limpieza dental" }, { name: "Blanqueamiento" }, { name: "Ortodoncia" }],
       },
       competitors: {
         create: [
           {
-            name: "Pastelería del Parque (ficticia)",
+            name: "Dental del Parque (ficticia)",
             posts: {
               create: [
                 {
                   source: "manual",
-                  caption: "¿Sabías que nuestro pastel de chocolate lleva 3 días de preparación? Te mostramos el proceso 👇",
+                  caption: "¿Sabes qué pasa en una consulta de ortodoncia? Te mostramos el proceso 👇",
                   mediaType: "REELS",
                   likeCount: 412,
                   commentsCount: 38,
@@ -57,7 +57,7 @@ export async function createDemoBusiness(userId: string): Promise<string> {
                 },
                 {
                   source: "manual",
-                  caption: "Promo de fin de mes: 2x1 en cupcakes los jueves. Solo en local.",
+                  caption: "Promo de fin de mes: 20% en blanqueamiento los jueves.",
                   mediaType: "IMAGE",
                   likeCount: 96,
                   commentsCount: 7,
@@ -68,12 +68,12 @@ export async function createDemoBusiness(userId: string): Promise<string> {
             },
           },
           {
-            name: "Café Norte (ficticio)",
+            name: "Odontología Norte (ficticia)",
             posts: {
               create: [
                 {
                   source: "manual",
-                  caption: "3 errores que cometes al preparar café en casa (el #2 lo hace todo el mundo)",
+                  caption: "3 errores que cometes al cepillarte (el #2 lo hace todo el mundo)",
                   mediaType: "REELS",
                   likeCount: 655,
                   commentsCount: 74,
@@ -85,7 +85,7 @@ export async function createDemoBusiness(userId: string): Promise<string> {
           },
         ],
       },
-      promoCodes: { create: [{ code: "DULCE10", description: "10% en pasteles por encargo (demo)" }] },
+      promoCodes: { create: [{ code: "SONRISA10", description: "10% en limpieza dental (demo)" }] },
     },
   });
 
@@ -97,7 +97,7 @@ export async function createDemoBusiness(userId: string): Promise<string> {
       destinationUrl: "https://example.com/",
       utmSource: "instagram",
       utmMedium: "social",
-      utmCampaign: "pasteles-encargo",
+      utmCampaign: "limpieza-dental",
       clicks: {
         create: Array.from({ length: 23 }, (_, i) => ({
           device: i % 4 === 0 ? "desktop" : "mobile",
@@ -111,11 +111,11 @@ export async function createDemoBusiness(userId: string): Promise<string> {
 
   await prisma.lead.createMany({
     data: [
-      { name: "Cliente A (demo)", source: "tracked_link", trackedLinkId: link.id, status: "won", value: 35, attribution: "high", occurredAt: ago(2) },
-      { name: "Cliente B (demo)", source: "promo_code", promoCodeId: promo.id, status: "won", value: 28, attribution: "high", occurredAt: ago(5) },
-      { name: "Cliente C (demo)", source: "whatsapp", status: "contacted", attribution: "low", occurredAt: ago(1) },
-      { name: "Cliente D (demo)", source: "instagram", status: "qualified", value: 40, attribution: "low", occurredAt: ago(8) },
-      { name: "Cliente E (demo)", source: "walk_in", status: "lost", attribution: "low", occurredAt: ago(10) },
+      { name: "Paciente A (demo)", source: "tracked_link", trackedLinkId: link.id, status: "won", value: 35, attribution: "high", occurredAt: ago(2) },
+      { name: "Paciente B (demo)", source: "promo_code", promoCodeId: promo.id, status: "won", value: 28, attribution: "high", occurredAt: ago(5) },
+      { name: "Paciente C (demo)", source: "whatsapp", status: "contacted", attribution: "low", occurredAt: ago(1) },
+      { name: "Paciente D (demo)", source: "instagram", status: "qualified", value: 40, attribution: "low", occurredAt: ago(8) },
+      { name: "Paciente E (demo)", source: "walk_in", status: "lost", attribution: "low", occurredAt: ago(10) },
     ].map((lead) => ({ ...lead, businessId: business.id })),
   });
 

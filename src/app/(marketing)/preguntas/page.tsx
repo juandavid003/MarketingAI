@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { getPlanSettings } from "@/lib/credits";
 import { CREDIT_PACKS, planParts, planReels } from "@/lib/plan";
 
@@ -32,10 +30,7 @@ export default async function QuestionsPage() {
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8 sm:px-6 sm:py-14">
-      <Link href="/" className="press inline-flex items-center gap-2 rounded-lg py-2 font-semibold text-brand hover:text-brand-hover">
-        <ArrowLeft className="size-4" aria-hidden /> Volver al inicio
-      </Link>
-      <h1 className="mt-6 text-4xl font-extrabold tracking-tight sm:text-5xl">Preguntas</h1>
+      <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl">Preguntas</h1>
       <div className="mt-8 divide-y divide-border border-y border-border">
         {faq.map(([q, a]) => (
           <details key={q} name="faq" className="group">

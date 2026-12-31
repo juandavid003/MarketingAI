@@ -1,6 +1,6 @@
 // Draws the landing's office (scene.js) with Chrome and encodes it. README.md.
 //   node render.mjs stills 1,12,20   → stills in ./out
-//   node render.mjs                  → the video, its poster and its timeline (needs musica.wav, by music.py)
+//   node render.mjs                  → the video, its poster and its timeline
 import { createServer } from "node:http";
 import { spawn } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -99,7 +99,7 @@ try {
     const dest = join(ROOT, "public/office");
     mkdirSync(dest, { recursive: true });
     const encode = (size, crf, name) =>
-      run(["-framerate", String(FPS), "-i", join(OUT, "f%05d.jpg"), "-i", join(DEPS, "musica.wav"), "-vf", toVideo(size), ...BT709, "-c:v", "libx264", "-preset", "slow", "-crf", crf, "-tune", "animation", "-c:a", "aac", "-b:a", "96k", "-shortest", "-movflags", "+faststart", join(dest, name)]);
+      run(["-framerate", String(FPS), "-i", join(OUT, "f%05d.jpg"), "-vf", toVideo(size), ...BT709, "-c:v", "libx264", "-preset", "slow", "-crf", crf, "-tune", "animation", "-movflags", "+faststart", join(dest, name)]);
     await Promise.all([
       encode("1280:960", "29", "oficina.mp4"),
       encode("800:600", "28", "oficina-movil.mp4"),

@@ -17,8 +17,8 @@ export default async function OnboardingPage() {
       />
       <Card className="mb-8 flex flex-wrap items-center justify-between gap-3 p-4 text-sm">
         <p className="min-w-0 flex-1 text-muted">
-          ¿Quieres ver primero cómo funciona? Crea una panadería de ejemplo con competidores, enlaces y
-          leads inventados. La puedes eliminar cuando quieras.
+          ¿Quieres ver primero cómo funciona? Crea una clínica dental de ejemplo con competidores, enlaces y
+          pacientes inventados. La puedes eliminar cuando quieras.
         </p>
         <form action={createDemo}>
           <Button type="submit" size="sm" variant="secondary">

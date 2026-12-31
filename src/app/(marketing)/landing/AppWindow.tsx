@@ -55,10 +55,10 @@ export function AppWindow({
         <aside className="side-dark w-[262px] shrink-0 bg-surface px-3 py-4 group-data-[menu=false]/win:hidden">
           <Logo className="px-2" />
           <div className="mt-5 flex items-center gap-2.5 rounded-xl border border-border bg-surface-2 p-2.5">
-            <BusinessBadge name="Pizzería Don Leo" />
+            <BusinessBadge name="Clínica Dental Sonrisa" />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">Pizzería Don Leo</p>
-              <p className="truncate text-xs text-faint">Restaurante</p>
+              <p className="truncate text-sm font-semibold">Clínica Dental Sonrisa</p>
+              <p className="truncate text-xs text-faint">Clínica dental</p>
             </div>
             <ChevronsUpDown className="size-4 text-faint" />
           </div>

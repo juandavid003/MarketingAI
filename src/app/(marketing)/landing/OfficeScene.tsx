@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MessagesSquare, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { MessagesSquare, Pause, Play } from "lucide-react";
 import { MODULE_GROUPS } from "@/components/business/modules";
 import office from "./office.json";
 import { useReducedMotion } from "./ui";
 
-// The first thing a visitor sees: the system as an agency's office, with a
-// department per module of the app (plus the coming replies) that pass a
-// sample campaign to each other.
+// The first thing a visitor sees: the system as an agency, with an office per
+// module of the app (plus the coming replies). They meet, each one does its
+// part of a sample campaign and they meet again with the results.
 // The video and office.json (who speaks, when and where) are made together by
 // scripts/office; the balloons are drawn here so the text stays sharp.
 
@@ -23,21 +23,24 @@ const DEPARTMENTS = [
   fromApp("ideas", "opportunities"),
   fromApp("crear", "create"),
   fromApp("publicar", "distribute"),
-  { who: "responder", label: "Responder", icon: MessagesSquare, does: ["Comentarios", "Mensajes", "Reservas", "Seguimiento con permiso"], soon: true },
+  { who: "responder", label: "Responder", icon: MessagesSquare, does: ["Comentarios", "Mensajes", "Citas", "Seguimiento con permiso"], soon: true },
   fromApp("medir", "learn"),
 ];
-// Which department has the work, and from what second.
-const TURNS = [
-  { at: 0, who: "negocio" },
-  { at: 6, who: "ideas" },
-  { at: 13.6, who: "crear" },
-  { at: 27.6, who: "publicar" },
-  { at: 34.6, who: "responder" },
-  { at: 42.4, who: "medir" },
-  { at: 49.8, who: "negocio" },
-  { at: 55, who: "ideas" },
+// Which office has the work, and from what second. Without one, they are all
+// in the meeting room.
+const TURNS: { at: number; who?: string; meeting?: string }[] = [
+  { at: 0, meeting: "El equipo acuerda el objetivo" },
+  { at: 11.4, who: "negocio" },
+  { at: 15.3, who: "ideas" },
+  { at: 21.3, who: "crear" },
+  { at: 29.4, who: "publicar" },
+  { at: 33.2, who: "responder" },
+  { at: 39.6, who: "medir" },
+  { at: 44, meeting: "El equipo revisa los resultados" },
 ];
 const NAMES: Record<string, string> = { ...Object.fromEntries(DEPARTMENTS.map((d) => [d.who, d.soon ? `${d.label} · Próximamente` : d.label])), tu: "Tú" };
+
+const LINES: { from: number; to: number; who: string; text: string; below?: boolean; at: number[][] }[] = office.lines;
 
 const turnAt = (t: number) => TURNS.reduce((found, turn, i) => (t >= turn.at ? i : found), 0);
 
@@ -48,7 +51,6 @@ export function OfficeScene() {
   const balloon = useRef<HTMLDivElement>(null);
   const stopped = useRef(false); // by the visitor
   const [playing, setPlaying] = useState(false);
-  const [muted, setMuted] = useState(true); // browsers only start a video by themselves without sound
   const [line, setLine] = useState(-1);
   const [turn, setTurn] = useState(0);
 
@@ -73,12 +75,12 @@ export function OfficeScene() {
     let raf = 0;
     const tick = () => {
       const t = video.current?.currentTime ?? 0;
-      const i = office.lines.findIndex((l) => t >= l.from && t < l.to);
+      const i = LINES.findIndex((l) => t >= l.from && t < l.to);
       setLine(i);
       setTurn(turnAt(t));
       const el = balloon.current;
       if (el && box.current && i >= 0 && el.dataset.line === String(i)) {
-        const { at, from } = office.lines[i];
+        const { at, from, below } = LINES[i];
         const k = Math.min(at.length - 1, (t - from) / 0.2);
         const a = at[Math.floor(k)];
         const b = at[Math.ceil(k)];
@@ -87,7 +89,7 @@ export function OfficeScene() {
         const x = (a[0] + (b[0] - a[0]) * (k % 1)) * w;
         const y = (a[1] + (b[1] - a[1]) * (k % 1)) * h;
         const left = Math.min(w - el.offsetWidth - 10, Math.max(10, x - el.offsetWidth / 2));
-        el.style.transform = `translate(${left}px, ${Math.max(10, y - el.offsetHeight - 10)}px)`;
+        el.style.transform = `translate(${left}px, ${below ? Math.min(h - el.offsetHeight - 10, y + 10) : Math.max(10, y - el.offsetHeight - 10)}px)`;
         el.style.setProperty("--tail", `${Math.min(el.offsetWidth - 20, Math.max(20, x - left))}px`);
         el.style.visibility = "visible";
       }
@@ -104,17 +106,6 @@ export function OfficeScene() {
     if (el.paused) el.play().catch(() => {});
     else el.pause();
   };
-  const toggleSound = () => {
-    const el = video.current;
-    if (!el) return;
-    el.volume = 0.6;
-    el.muted = !muted;
-    setMuted(!muted);
-    if (muted) {
-      stopped.current = false;
-      el.play().catch(() => {});
-    }
-  };
   const go = (who: string) => {
     const el = video.current;
     if (!el) return;
@@ -123,15 +114,15 @@ export function OfficeScene() {
     el.play().catch(() => {});
   };
 
-  const active = DEPARTMENTS.find((d) => d.who === TURNS[turn].who)!;
-  const said = line >= 0 ? office.lines[line] : null;
+  const active = DEPARTMENTS.find((d) => d.who === TURNS[turn].who);
+  const said = line >= 0 ? LINES[line] : null;
   return (
     <figure className="w-full">
       <div ref={box} className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-border-strong bg-[#dcebfb] shadow-lg">
         <video
           ref={video}
           poster="/office/oficina.jpg"
-          muted={muted}
+          muted
           loop
           playsInline
           preload="metadata"
@@ -151,18 +142,10 @@ export function OfficeScene() {
             >
               <span className={`block text-xs font-extrabold ${said.who === "tu" ? "text-white/90" : "text-zafiro"}`}>{NAMES[said.who]}</span>
               {said.text}
-              <span className={`absolute -bottom-1.5 left-[var(--tail)] size-3 -translate-x-1/2 rotate-45 ${said.who === "tu" ? "bg-emerald-700" : "bg-white"}`} />
+              <span className={`absolute ${said.below ? "-top-1.5" : "-bottom-1.5"} left-[var(--tail)] size-3 -translate-x-1/2 rotate-45 ${said.who === "tu" ? "bg-emerald-700" : "bg-white"}`} />
             </div>
           </div>
         )}
-        <button
-          type="button"
-          onClick={toggleSound}
-          aria-label={muted ? "Activar la música" : "Silenciar la música"}
-          className="press absolute bottom-3 left-3 inline-flex h-11 items-center gap-2 rounded-full bg-noche/80 px-4 text-sm font-semibold text-white hover:bg-noche"
-        >
-          {muted ? <VolumeX className="size-4" aria-hidden /> : <Volume2 className="size-4" aria-hidden />} Música
-        </button>
         <button
           type="button"
           onClick={toggle}
@@ -173,9 +156,9 @@ export function OfficeScene() {
         </button>
       </div>
 
-      <div role="group" aria-label="Departamentos" className="mt-2 grid grid-cols-6 rounded-2xl sm:mt-3 sm:gap-1 border border-border bg-surface p-1 shadow-sm">
+      <div role="group" aria-label="Oficinas" className="mt-2 grid grid-cols-6 rounded-2xl sm:mt-3 sm:gap-1 border border-border bg-surface p-1 shadow-sm">
         {DEPARTMENTS.map(({ who, label, icon: Icon, soon }) => {
-          const on = active.who === who;
+          const on = active?.who === who;
           return (
             <button
               key={who}
@@ -192,16 +175,17 @@ export function OfficeScene() {
         })}
       </div>
       <p className="mt-3 flex min-h-14 flex-wrap content-start justify-center gap-1.5 text-xs font-semibold sm:min-h-7">
-        {active.soon && <span className="rounded-md bg-emerald-700 px-2 py-1 text-white">Próximamente</span>}
-        {active.does.map((d) => (
+        {TURNS[turn].meeting && <span className="px-2 py-1 text-sm text-brand">{TURNS[turn].meeting}</span>}
+        {active?.soon && <span className="rounded-md bg-emerald-700 px-2 py-1 text-white">Próximamente</span>}
+        {active?.does.map((d) => (
           <span key={d} className="rounded-md bg-brand-soft px-2 py-1 text-brand">
             {d}
           </span>
         ))}
       </p>
       <figcaption className="mt-1 text-center text-sm text-balance text-muted sm:mt-3">
-        Tu agencia digital en una campaña de ejemplo
-        <span className="sr-only">. {office.lines.map((l) => `${NAMES[l.who]}: ${l.text}`).join(" ")}</span>
+        Una campaña de ejemplo para una clínica dental
+        <span className="sr-only">. {LINES.map((l) => `${NAMES[l.who]}: ${l.text}`).join(" ")}</span>
       </figcaption>
     </figure>
   );
